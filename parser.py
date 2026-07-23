@@ -1464,6 +1464,15 @@ class PatternMatcher:
             return ["DESTROY { FILTER { CATEGORY: NONLAND CONTROLLER: OPPONENT SELECTION: ALL } }"]
 
         # ── EXILE ─────────────────────────────────────────────────────────
+        if re.match(r"^exile target player'?s graveyard", ll):
+            return [
+                "EXILE {",
+                "  TARGET { TARGET_CLASSES: [PLAYER] } AS $target",
+                "  FILTER { SELECTION: ALL }",
+                "  FROM: $target.graveyard",
+                "}",
+            ]
+
         m = re.match(
             r'^exile target ((?:nonland |noncreature )?(?:permanent|creature|artifact|enchantment|planeswalker))(?: (?:an opponent|you don\'t) controls?)?',
             ll)
@@ -1540,6 +1549,19 @@ class PatternMatcher:
             return [f"# SPEC_GAP: life loss amount: {text}"]
 
         # ── DAMAGE ────────────────────────────────────────────────────────
+        # "Each creature deals N damage to its controller" — mass, per-object source and recipient
+        m = re.match(r'^each creature deals (\d+) damage to its controller', ll)
+        if m:
+            amount = m.group(1)
+            return [
+                "DAMAGE {",
+                '  EACH AS $creature { FILTER { TYPE: "Creature" } }',
+                "  $creature.controller",
+                "  SOURCE: $creature",
+                f"  AMOUNT: {amount}",
+                "}",
+            ]
+
         m = re.match(
             r'^(?:\w[\w\s,]+ )?deals? (\d+|\$\w+|that much) damage to (?:each creature|each opponent|each player|target|that player|you|' + re.escape(
                 card_name) + r')', ll)
@@ -2104,6 +2126,26 @@ class PatternMatcher:
                 f"    ZONE: {zone}",
                 f"    FILTER {{ {type_filter} }}",
                 "  } AS $exiled",
+                "}",
+            ]
+
+        # ── COMPOUND: DRAW + PUT BACK (Brainstorm) ─────────────────────────
+        # "Draw N cards, then put M cards from your hand on top of your library in any order"
+        m = re.match(
+            r'^draw (\w+) cards?,? then put (\w+) cards? from your hand on top of your library in any order', ll)
+        if m:
+            draw_n = _word_to_num(m.group(1))
+            put_n = _word_to_num(m.group(2))
+            return [
+                f"DRAW {{ PLAYER: YOU COUNT: {draw_n} }}",
+                "CHOOSE AS $chosen {",
+                "  FROM: YOU.hand",
+                f"  COUNT: {put_n}",
+                "}",
+                "MOVE {",
+                "  $chosen",
+                "  TO: YOU.library",
+                "  LOCATION: TOP_ANY_ORDER",
                 "}",
             ]
 
