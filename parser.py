@@ -2152,31 +2152,42 @@ class PatternMatcher:
                 "}",
             ]
 
-        # ── LOOK AT LIBRARY ───────────────────────────────────────────────
-        # "Look at the top N cards of your library. You may put a [type] card
-        #  from among them onto the battlefield. Put the rest on the bottom..."
-        m = re.match(r'^look at the top (\w+) cards? of your library', ll)
+        # ── LOOK/REVEAL AT LIBRARY ─────────────────────────────────────────
+        # "Look at/Reveal the top N cards of your library. You may put a
+        #  [type] card from among them onto the battlefield/into your hand.
+        #  Put the rest on the bottom/into your graveyard..."
+        m = re.match(r'^(look at|reveal) the top (\w+) cards? of your library', ll)
         if m:
-            n = _word_to_num(m.group(1))
-            lines = [f"LOOK {{ ZONE: YOU.library COUNT: {n} }} AS $top"]
-            # Check for "put onto battlefield" option
-            btf_m = re.search(
-                r'you may put (?:a |an? )?([\w\-]+ )?(?:non-human )?(\w+) card from among them onto the battlefield',
+            verb, n_word = m.groups()
+            n = _word_to_num(n_word)
+            prim = "LOOK" if verb == "look at" else "REVEAL"
+            # Only "from among them" (a single group, one optional pick) is
+            # handled here — "for each card type, you may put a card of that
+            # type from among the revealed cards" (Atraxa) is a distinct
+            # multi-select-per-category shape this pattern doesn't attempt to
+            # guess at; if the destination clause isn't recognized, fall
+            # through rather than emit a MOVE referencing an unbound $chosen.
+            dest_m = re.search(
+                r'you may put (?:a |an? )?([\w\-]+ )?(?:non-human )?(\w+) cards? from among them '
+                r'(onto the battlefield|into your hand)',
                 ll)
-            if btf_m:
-                type_str = (btf_m.group(2) or "creature").title()
-                lines += [
+            if dest_m:
+                type_str = (dest_m.group(2) or "creature").title()
+                dest = "BATTLEFIELD" if dest_m.group(3) == "onto the battlefield" else "YOU.hand"
+                lines = [
+                    f"{prim} {{ FROM: YOU.library COUNT: {n} }} AS $top",
                     "CHOOSE {",
                     "  FROM: $top",
                     "  COUNT: RANGE 0..1",
                     f'  FILTER {{ TYPE: "{type_str}" }}',
                     "} AS $chosen",
-                    "MOVE { $chosen TO: BATTLEFIELD }",
+                    f"MOVE {{ $chosen TO: {dest} }}",
                 ]
-            # Put rest on bottom
-            if "bottom of your library" in ll:
-                lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.library LOCATION: BOTTOM ORDER: RANDOM }")
-            return lines
+                if "bottom of your library" in ll:
+                    lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.library LOCATION: BOTTOM ORDER: RANDOM }")
+                elif "into your graveyard" in ll and "put the rest" in ll:
+                    lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.graveyard }")
+                return lines
 
         # ── COPY SPELL ────────────────────────────────────────────────────
         # "Copy target instant or sorcery spell you control. You may choose new targets."
@@ -3388,7 +3399,7 @@ def _build_exile_filter(ll: str) -> str:
 
 def _word_to_num(word: str) -> int:
     m = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-         "six": 6, "seven": 7, "eight": 8, "a": 1, "an": 1}
+         "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a": 1, "an": 1}
     if isinstance(word, str) and word.lower() in m:
         return m[word.lower()]
     try:
