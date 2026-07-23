@@ -1686,8 +1686,24 @@ class PatternMatcher:
                 f"DESTROY {{\n  TARGET {{\n    TARGET_CLASSES: [PERMANENT]\n    FILTER {{ {filter_str} }}\n  }} AS $target\n}}")
             return result
 
-        if re.match(r'^destroy all creatures', ll):
-            return ["DESTROY { FILTER { TYPE: \"Creature\" SELECTION: ALL } }"]
+        # "Destroy all artifacts/enchantments/creatures[/permanents]
+        #  [with mana value N or greater/less]" — mass, untargeted.
+        # NOTE: must extract the MV qualifier even for plain "destroy all
+        # creatures" — Austere Command's two creature modes ("mana value 3
+        # or less" / "4 or greater") previously both matched the bare
+        # "destroy all creatures" prefix check and silently lost the MV
+        # split, making both modes emit identical output.
+        m = re.match(
+            r'^destroy all (artifacts|enchantments|creatures|permanents)'
+            r'(?: with mana value (\d+) or (greater|less))?$', ll)
+        if m:
+            type_word, mv_num, mv_dir = m.groups()
+            parts = [] if type_word == "permanents" else [f'TYPE: "{type_word[:-1].title()}"']
+            parts.append("SELECTION: ALL")
+            if mv_num:
+                op = "GTE" if mv_dir == "greater" else "LTE"
+                parts.append(f"MV: {op} {mv_num}")
+            return [f"DESTROY {{ FILTER {{ {' '.join(parts)} }} }}"]
 
         if re.match(r'^destroy all nonland permanents your opponents control', ll):
             return ["DESTROY { FILTER { CATEGORY: NONLAND CONTROLLER: OPPONENT SELECTION: ALL } }"]
@@ -1701,6 +1717,17 @@ class PatternMatcher:
                 "  FROM: $target.graveyard",
                 "}",
             ]
+
+        # "Exile all artifacts/creatures/enchantments/permanents" — mass, untargeted
+        m = re.match(r'^exile all (artifacts|creatures|enchantments|permanents)$', ll)
+        if m:
+            type_word = m.group(1)
+            parts = [] if type_word == "permanents" else [f'TYPE: "{type_word[:-1].title()}"']
+            parts.append("SELECTION: ALL")
+            return [f"EXILE {{ FILTER {{ {' '.join(parts)} }} }}"]
+
+        if re.match(r'^exile all graveyards$', ll):
+            return ["EXILE { FILTER { SELECTION: ALL } FROM: ALL.graveyard }"]
 
         m = re.match(
             r'^exile target ((?:nonland |noncreature )?(?:permanent|creature|artifact|enchantment|planeswalker))(?: (?:an opponent|you don\'t) controls?)?',
