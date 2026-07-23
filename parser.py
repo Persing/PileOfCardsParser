@@ -2628,13 +2628,19 @@ def _parse_mana_cost(cost_raw: str) -> list[str]:
         elif re.match(r'^\{[^}]+\}$', token):
             lines.append(f'MANA: "{token}"')
         elif re.match(r'^sacrifice', tl):
-            m2 = re.match(r'^sacrifice (?:a |an? |this )?(.+)', tl)
-            subj = m2.group(1).strip().title() if m2 else "Permanent"
             if 'this' in tl:
                 lines.append('SACRIFICE: SELF')
             else:
+                m2 = re.match(r'^sacrifice (a|an|one|two|three|four|five|six|\d+) (\w+?)s?\b', tl)
+                if m2:
+                    count = _word_to_num(m2.group(1))
+                    subj = m2.group(2).title()
+                else:
+                    m2 = re.match(r'^sacrifice (?:a |an? )?(.+)', tl)
+                    count = 1
+                    subj = m2.group(1).strip().title() if m2 else "Permanent"
                 lines.append(
-                    f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: 1 FILTER {{ TYPE: "{subj}" CONTROLLER: YOU }} }}')
+                    f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: {count} FILTER {{ TYPE: "{subj}" CONTROLLER: YOU }} }}')
         elif re.match(r'^remove', tl):
             m2 = re.match(r'^remove (?:a |an? )?(\w+) counter', tl)
             counter = m2.group(1) if m2 else "charge"
@@ -2884,6 +2890,14 @@ def _parse_cost(cost_raw: str) -> list[str]:
             lines.append(f'MANA: "{part}"')
         elif re.match(r'^sacrifice this', part, re.IGNORECASE):
             lines.append("SACRIFICE: SELF")
+        elif re.match(r'^sacrifice (a|an|one|two|three|four|five|six|\d+) (\w+)', part, re.IGNORECASE):
+            # "sacrifice a creature", "sacrifice two artifacts",
+            # "sacrifice six creatures named X" ...
+            m = re.match(r'^sacrifice (a|an|one|two|three|four|five|six|\d+) (\w+?)s?\b', part, re.IGNORECASE)
+            count = _word_to_num(m.group(1))
+            type_name = m.group(2).title()
+            lines.append(
+                f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: {count} FILTER {{ TYPE: "{type_name}" CONTROLLER: YOU }} }}')
         elif re.match(r'^sacrifice (?:a |an )?(\w+)', part, re.IGNORECASE):
             m = re.match(r'^sacrifice (?:a |an )?(.+)', part, re.IGNORECASE)
             type_name = m.group(1).title() if m else "Permanent"
