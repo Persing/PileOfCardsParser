@@ -790,6 +790,16 @@ class PatternMatcher:
 
     def match_triggered(self, line: str, card: dict) -> list[str]:
         """Parse trigger condition and effect."""
+        # Strip a named-category prefix ("Eminence -", "Landfall -",
+        # "Alliance -", "Cheer -", "Trance -", "Station -", ...). Per
+        # ability_categories.md Sec. "Named/Category Triggers": this is a
+        # flavor/category label, not a separate ability, whenever the text
+        # after the dash begins with When/Whenever/At.
+        m = re.match(r"^[A-Z][\w' ]*? [—-]\s*((?:when(?:ever)?|at)\b.*)$", line, re.IGNORECASE)
+        if m:
+            line = m.group(1)
+            line = line[0].upper() + line[1:] if line else line
+
         ll = line.lower()
         card_name = card.get("name", "")
 
