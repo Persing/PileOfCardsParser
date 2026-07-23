@@ -881,6 +881,15 @@ class PatternMatcher:
         """Convert trigger condition text to CDL event block."""
         ll = trigger_text.lower().strip()
         card_name = card.get("name", "").lower()
+        # Legendary creatures self-reference by a short "nickname" in oracle
+        # text (e.g. "Yorion, Sky Nomad" -> "Yorion") rather than their full
+        # printed name. Match either form for self-referencing triggers.
+        if "," in card_name:
+            short_name = card_name.split(",", 1)[0].strip()
+        else:
+            short_name = card_name.split()[0] if card_name.split() else card_name
+        name_pattern = re.escape(card_name) if short_name == card_name else \
+            f'(?:{re.escape(card_name)}|{re.escape(short_name)})'
 
         # ── Phase/step events ──────────────────────────────────────────────
         if re.match(r'at the beginning of your upkeep', ll):
@@ -899,12 +908,8 @@ class PatternMatcher:
             return ["WHEN_COMBAT_BEGIN { FILTER { YOU } }"]
 
         # ── ETB events ─────────────────────────────────────────────────────
-        if re.match(r'when(?:ever)? (?:this (?:creature|permanent|artifact|enchantment|equipment)|' + re.escape(
-                card_name) + r') enters', ll):
-            return ["@WHEN_ETB { FILTER { SELF } }"]
-
-        # When X enters (named card referring to self)
-        if re.match(r'when ' + re.escape(card_name) + r' enters', ll):
+        if re.match(r'when(?:ever)? (?:this (?:creature|permanent|artifact|enchantment|equipment)|' +
+                    name_pattern + r') enters', ll):
             return ["@WHEN_ETB { FILTER { SELF } }"]
 
         # ETB with a power filter — "a creature you control with power N or greater enters"
@@ -913,7 +918,7 @@ class PatternMatcher:
             return [f'WHEN_ETB {{ FILTER {{ TYPE: "Creature" CONTROLLER: YOU POWER: GTE {m.group(1)} }} }}']
 
         # ── Dies events ────────────────────────────────────────────────────
-        if re.match(r'when(?:ever)? (?:this creature|' + re.escape(card_name) + r') dies', ll):
+        if re.match(r'when(?:ever)? (?:this creature|' + name_pattern + r') dies', ll):
             return ["WHEN_DIES { FILTER { SELF } }"]
         if re.match(r'when(?:ever)? (?:a|another) creature (?:you control )?dies', ll):
             ctrl = "YOU" if "you control" in ll else "ANY"
@@ -921,7 +926,7 @@ class PatternMatcher:
             return [f"WHEN_DIES {{ FILTER {{ TYPE: \"Creature\" CONTROLLER: {ctrl}{excl} }} }}"]
 
         # ── Attack events ──────────────────────────────────────────────────
-        if re.match(r'when(?:ever)? (?:this (?:creature|vehicle)|' + re.escape(card_name) + r') attacks', ll):
+        if re.match(r'when(?:ever)? (?:this (?:creature|vehicle)|' + name_pattern + r') attacks', ll):
             return ["WHEN_ATTACKS { FILTER { SELF } }"]
         if re.match(r'when(?:ever)? (?:a |another )?creature you control attacks', ll):
             excl = " EXCEPT: SELF" if "another" in ll else ""
