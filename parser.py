@@ -974,7 +974,9 @@ class PatternMatcher:
             return [f"WHEN_DIES {{ FILTER {{ TYPE: \"{type_word}\" CONTROLLER: {ctrl}{excl} }} }}"]
 
         # ── Attack events ──────────────────────────────────────────────────
-        if re.match(r'when(?:ever)? (?:this (?:creature|vehicle)|' + name_pattern + r') attacks', ll):
+        # "attacks?" — compound/partner names ("Raph & Mikey") take the
+        # plural verb form ("Raph & Mikey attack") even for a single card.
+        if re.match(r'when(?:ever)? (?:this (?:creature|vehicle)|' + name_pattern + r') attacks?', ll):
             return ["WHEN_ATTACKS { FILTER { SELF } }"]
         if re.match(r'when(?:ever)? (?:a |another )?creature you control attacks', ll):
             excl = " EXCEPT: SELF" if "another" in ll else ""
@@ -2188,6 +2190,25 @@ class PatternMatcher:
                 elif "into your graveyard" in ll and "put the rest" in ll:
                     lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.graveyard }")
                 return lines
+
+        # "Reveal cards from the top of your library until you reveal a
+        #  <type> card. Put that card onto the battlefield [tapped and
+        #  attacking] and the rest on the bottom of your library in a
+        #  random order." — REVEAL COUNT: UNTIL (Section 15.18a, v0.54).
+        m = re.match(
+            r'^reveal cards from the top of your library until you reveal a (\w+) card\.\s*'
+            r'put that card onto the battlefield( tapped and attacking)?'
+            r' and the rest on the bottom of your library in a random order',
+            ll)
+        if m:
+            type_word, tapped_attacking = m.groups()
+            type_str = type_word.title()
+            state = " STATE: ATTACKING" if tapped_attacking else ""
+            return [
+                f'REVEAL {{ FROM: YOU.library COUNT: UNTIL {{ FILTER {{ TYPE: "{type_str}" }} AS $match }} }} AS $revealed',
+                f"MOVE {{ $match TO: BATTLEFIELD{state} }}",
+                "MOVE { $revealed EXCEPT: $match TO: YOU.library LOCATION: BOTTOM ORDER: RANDOM }",
+            ]
 
         # ── COPY SPELL ────────────────────────────────────────────────────
         # "Copy target instant or sorcery spell you control. You may choose new targets."
