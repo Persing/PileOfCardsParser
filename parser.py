@@ -927,13 +927,30 @@ class PatternMatcher:
         if m:
             return [f'WHEN_ETB {{ FILTER {{ TYPE: "Creature" CONTROLLER: YOU POWER: GTE {m.group(1)} }} }}']
 
+        # "(a|another) [nontoken] [legendary] <Type> you control [with <keyword>] enters"
+        m = re.match(
+            r'when(?:ever)? (?:a|another) (nontoken )?(legendary )?(\w+) you control(?: with (\w+))? enters', ll)
+        if m:
+            nontoken, legendary, type_word, keyword = m.groups()
+            type_val = f'["Legendary", "{type_word.title()}"]' if legendary else f'"{type_word.title()}"'
+            filter_parts = [f"TYPE: {type_val}", "CONTROLLER: YOU"]
+            if nontoken:
+                filter_parts.append("CATEGORY: NONTOKEN")
+            if keyword:
+                filter_parts.append(f"HAS_KEYWORD: @{keyword.upper()}")
+            if "another" in ll:
+                filter_parts.append("EXCEPT: SELF")
+            return [f'WHEN_ETB {{ FILTER {{ {" ".join(filter_parts)} }} }}']
+
         # ── Dies events ────────────────────────────────────────────────────
         if re.match(r'when(?:ever)? (?:this creature|' + name_pattern + r') dies', ll):
             return ["WHEN_DIES { FILTER { SELF } }"]
-        if re.match(r'when(?:ever)? (?:a|another) creature (?:you control )?dies', ll):
+        m = re.match(r'when(?:ever)? (?:a|an|another) (\w+) (?:you control )?dies', ll)
+        if m:
+            type_word = m.group(1).title()
             ctrl = "YOU" if "you control" in ll else "ANY"
             excl = " EXCEPT: SELF" if "another" in ll else ""
-            return [f"WHEN_DIES {{ FILTER {{ TYPE: \"Creature\" CONTROLLER: {ctrl}{excl} }} }}"]
+            return [f"WHEN_DIES {{ FILTER {{ TYPE: \"{type_word}\" CONTROLLER: {ctrl}{excl} }} }}"]
 
         # ── Attack events ──────────────────────────────────────────────────
         if re.match(r'when(?:ever)? (?:this (?:creature|vehicle)|' + name_pattern + r') attacks', ll):
