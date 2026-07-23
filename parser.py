@@ -992,6 +992,34 @@ class PatternMatcher:
             ]
         if "you cast a myr spell" in ll:
             return ['WHEN_CAST { FILTER { TYPE: "Myr" CONTROLLER: YOU } }']
+        # "Whenever you cast a/an/another <color|card-type|creature-type> spell
+        #  [with mana value N or greater/less]" — Aragorn (color), Animar/Helga
+        # (card type, optional MV), K'rrik (color), Rin and Seri (creature type),
+        # Edgar Markov/Ulalek ("another"/indefinite creature type).
+        m = re.match(
+            r'when(?:ever)? you cast (a|an|another) (\w+) spell'
+            r'(?: with mana value (\d+) or (greater|less))?$', ll)
+        if m:
+            article, word, mv_num, mv_dir = m.groups()
+            color_map = {"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"}
+            type_clause = f"COLOR: {color_map[word]}" if word in color_map else f'TYPE: "{word.title()}"'
+            parts = [type_clause, "CONTROLLER: YOU"]
+            if article == "another":
+                parts.append("EXCEPT: SELF")
+            if mv_num:
+                op = "GTE" if mv_dir == "greater" else "LTE"
+                parts.append(f"MV: {op} {mv_num}")
+            return [f'WHEN_CAST {{ FILTER {{ {" ".join(parts)} }} }}']
+        # "Whenever you cast your first/second/third spell each turn" (Stella Lee)
+        m = re.match(r"when(?:ever)? you cast your (first|second|third) spell each turn$", ll)
+        if m:
+            ordinal = {"first": 1, "second": 2, "third": 3}[m.group(1)]
+            return [
+                'WHEN_CAST {',
+                '  FILTER { CONTROLLER: YOU }',
+                f'  CONDITION: COUNT(YOU.spells_this_turn) EQ {ordinal}',
+                '}',
+            ]
 
         # ── Draw events ────────────────────────────────────────────────────
         if "you draw a card" in ll:
