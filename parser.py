@@ -1078,6 +1078,79 @@ class PatternMatcher:
                 "  }",
             ]
 
+        # "[Other/Nontoken] <Type> you control have/get <grant>"
+        # (generalizes beyond the hardcoded "creatures"/"artifact creatures"
+        # cases above to arbitrary subtypes — Dwarves, Horrors, artifacts, ...)
+        m = re.match(r'^(other |nontoken )?(\w+) you control (?:have|has|get|gain) (.+)', ll)
+        if m:
+            qualifier, type_word, grant_text = m.groups()
+            grant_text = grant_text.rstrip('.')
+            type_name = _singularize(type_word).title()
+            excl = " EXCEPT: SELF" if qualifier and "other" in qualifier else ""
+            filter_line = f'        FILTER {{ TYPE: "{type_name}" CONTROLLER: YOU SELECTION: ALL{excl} }}'
+            pump_m = re.match(r'^([+\-]\d+)/([+\-]\d+)$', grant_text)
+            if pump_m:
+                body = [f"        POWER: {pump_m.group(1)}", f"        TOUGHNESS: {pump_m.group(2)}"]
+            else:
+                body = [f"        {g}" for g in self._parse_keyword_grants(grant_text)]
+            return ["  STATIC {", "    EFFECT: [", "      GRANT {", filter_line] + body + [
+                "      }", "    ]", "  }",
+            ]
+
+        # "<Type> tokens you control have/get <grant>" (Teysa Karlov)
+        m = re.match(r'^(\w+) tokens you control (?:have|has|get|gain) (.+)', ll)
+        if m:
+            type_word, grant_text = m.groups()
+            grant_text = grant_text.rstrip('.')
+            type_name = _singularize(type_word).title()
+            grants = self._parse_keyword_grants(grant_text)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                f'        FILTER {{ TYPE: "{type_name}" CATEGORY: TOKEN CONTROLLER: YOU SELECTION: ALL }}',
+            ] + [f"        {g}" for g in grants] + [
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "All <Type> creatures have/get <grant>" (Sidewinder Sliver — no "you control")
+        m = re.match(r'^all (\w+) creatures (?:have|has|get|gain) (.+)', ll)
+        if m:
+            type_word, grant_text = m.groups()
+            grant_text = grant_text.rstrip('.')
+            type_name = _singularize(type_word).title()
+            grants = self._parse_keyword_grants(grant_text)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                f'        FILTER {{ AND {{ TYPE: "{type_name}" TYPE: "Creature" }} SELECTION: ALL }}',
+            ] + [f"        {g}" for g in grants] + [
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "<Type> spells you cast have/gain <grant>" (First Sliver, Ezio)
+        m = re.match(r'^(\w+) spells you cast (?:have|gain) (.+)', ll)
+        if m:
+            type_word, grant_text = m.groups()
+            grant_text = grant_text.rstrip('.')
+            type_name = _singularize(type_word).title()
+            grants = self._parse_keyword_grants(grant_text)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                f'        FILTER {{ TYPE: "{type_name}" CATEGORY: SPELL CONTROLLER: YOU SELECTION: ALL }}',
+            ] + [f"        {g}" for g in grants] + [
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
         # "Other creatures you control with flying get +1/+0"
         m = re.match(r'^other (\w+ )?creatures you control(?: with (\w+))? get ([+\-]\d+)/([+\-]\d+)', ll)
         if m:
@@ -3136,6 +3209,18 @@ def _word_to_num(word: str) -> int:
         return int(word)
     except (ValueError, TypeError):
         return 1
+
+
+def _singularize(word: str) -> str:
+    """Best-effort singular form of an English creature-type plural
+    ("Dwarves" -> "Dwarf", "Slivers" -> "Sliver", "Horrors" -> "Horror")."""
+    if word.endswith("ves"):
+        return word[:-3] + "f"
+    if word.endswith("ies"):
+        return word[:-3] + "y"
+    if word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
 
 
 def _color_word_to_symbol(word: str) -> str:

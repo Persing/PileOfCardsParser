@@ -321,7 +321,21 @@
   "Affinity for artifact creatures": {
     "form": "complex",
     "pattern": "^[Aa]ffinity for artifact creatures$",
-    "cdl_template": "@AFFINITY(FILTER { TYPE: [\"Artifact\", \"Creature\"] })",
+    "cdl_template": "@AFFINITY(FILTER { AND { TYPE: \"Artifact\" TYPE: \"Creature\" } })",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Riot": {
+    "form": "simple",
+    "pattern": "^[Rr]iot$",
+    "cdl_template": "@RIOT",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Flanking": {
+    "form": "simple",
+    "pattern": "^[Ff]lanking$",
+    "cdl_template": "@FLANKING",
     "source": "builtin",
     "reviewed": true
   }
