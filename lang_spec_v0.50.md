@@ -2404,6 +2404,43 @@ EFFECT: [
 ]
 ```
 
+### 15.44 TRIGGER_COUNT
+
+A static effect: triggered abilities belonging to matched permanents fire a set number of times instead of once ("that ability triggers an additional time").
+
+```
+TRIGGER_COUNT {
+  FILTER { <filter criteria> }     # which permanents' triggered abilities are affected
+  CAUSE?: <event type>             # optional — scope to one triggering event type (WHEN_ATTACKS, WHEN_DIES, ...); omit to affect any triggered ability
+  COUNT: <N>                       # total times the ability resolves; 2 = "an additional time"
+}
+```
+
+`FILTER` scopes which permanents' abilities are affected, using the same criteria as any other `FILTER` block (Section 14.1). `CAUSE` is optional — when present, it restricts the effect to triggered abilities caused by that specific event type (using the same `WHEN_*`/`AS_*` vocabulary as Section 5); when absent, every triggered ability of a matched permanent is affected, regardless of what triggers it.
+
+```
+# Annie Joins Up — any triggered ability of a legendary creature you control
+STATIC {
+  EFFECT: [
+    TRIGGER_COUNT {
+      FILTER { AND { TYPE: "Legendary" TYPE: "Creature" } CONTROLLER: YOU }
+      COUNT: 2
+    }
+  ]
+}
+
+# Isshin, Two Heavens as One — only triggers caused by a creature attacking
+STATIC {
+  EFFECT: [
+    TRIGGER_COUNT {
+      FILTER { CONTROLLER: YOU }
+      CAUSE: WHEN_ATTACKS
+      COUNT: 2
+    }
+  ]
+}
+```
+
 -----
 
 ## 16. Conditional Expressions
@@ -3054,6 +3091,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.53       |`TRIGGER_COUNT` primitive added (Section 15.44) — static effect causing matched permanents' triggered abilities to fire N times instead of once ("triggers an additional time"), with an optional `CAUSE` field scoping it to one triggering event type; no prior primitive could express ability-trigger duplication, distinct from `REPLACE`'s event-replacement semantics (state-based events, not "an ability triggering"); encoded: Annie Joins Up, Splinter Radical Rat, Isshin Two Heavens as One, Teysa Karlov                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 |v0.52       |Section 14.1 clarified: `TYPE: [list]` is OR/IN semantics only (distinct alternatives — "instant or sorcery"); a single object requiring multiple type-line words at once ("basic land", "artifact creature", "legendary creature") must use `AND { TYPE: "X" TYPE: "Y" }` instead — `AND { }` existed in the grammar but had no worked example and was going unused, leading to three parser sites emitting `TYPE: ["Basic", "Land"]`-style lists (OR) where AND was needed; encoded: Rampant Growth, Cultivate, Kodama's Reach, Sakura-Tribe Elder, Solemn Simulacrum, Vibrant Cityscape, Path to Exile, Assassin's Trophy, Myriad Landscape, Urza Chief Artificer, Crown of Gondor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 |v0.51       |`SELF.controller` removed as a direct event accessor — events have sources, not controllers; the caster-binding idiom is now `SELF.source.controller AS $name` (two examples in Section 5 updated); `$event.source` on `WHEN_CAST` explicitly documented as the spell object on the stack; "may [effect] unless [player] pays [cost]" idiom clarified to use a two-option `CHOICE` (one costed `OPTION` with no `EFFECT`, one uncosted `OPTION` with the fallback `EFFECT`) — no new primitive required; encoded: Rhystic Study, Smothering Tithe, Esper Sentinel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 |v0.50       |`ALTER` primitive added (Section 15.43) — mutates properties of stack objects; `PROPERTIES` wrapper disambiguates subject from new definition; `GRANT_ON_SPEND` prose clarified with worked example (Delighted Halfling pattern — `SPEND_ONLY` + `GRANT_ON_SPEND: CANT { EFFECTS: [COUNTER] }`); Appendix D added — Engine-Required Property Accessors, tracking resolved and unresolved accessors; two unresolved accessors logged: `$player.lands` and `<collection>.producible_colors` (Fellwar Stone); encoded: Azorius Signet, Boros Signet, Dimir Signet, Despark, Deflecting Swat, Delighted Halfling, Fellwar Stone |
@@ -3113,4 +3151,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.52. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.53. All prior versions are superseded.*

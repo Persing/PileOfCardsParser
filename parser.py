@@ -1,6 +1,6 @@
 """
 CDL Parser v0.1
-Deterministic rule-based translator from MTG card data to CDL v0.52.
+Deterministic rule-based translator from MTG card data to CDL v0.53.
 
 Architecture:
   1. Header builder     — structured fields → CDL header
@@ -1045,6 +1045,43 @@ class PatternMatcher:
     def match_static(self, line: str, card: dict) -> list[str]:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
+
+        # "If [a creature attacking/dying] causes a triggered ability of
+        # <subject> to trigger, that ability triggers an additional time"
+        m = re.match(
+            r'^if (?:a |an )?(.+?) causes an? (?:triggered )?ability of (.+?) to trigger, '
+            r'that ability triggers an additional time', ll)
+        if m:
+            cause_text, subject_text = m.groups()
+            cause = None
+            if "attacking" in cause_text:
+                cause = "WHEN_ATTACKS"
+            elif "dying" in cause_text or "dies" in cause_text:
+                cause = "WHEN_DIES"
+            filter_clause = _filter_for_subject_phrase(subject_text)
+            lines = ["  STATIC {", "    EFFECT: [", "      TRIGGER_COUNT {", f"        {filter_clause}"]
+            if cause:
+                lines.append(f"        CAUSE: {cause}")
+            lines += ["        COUNT: 2", "      }", "    ]", "  }"]
+            return lines
+
+        # "If a/an [triggered] ability of <subject> triggers, that ability
+        # triggers an additional time" (no CAUSE — any triggered ability)
+        m = re.match(
+            r'^if an? (?:triggered )?ability of (.+?) triggers, '
+            r'that ability triggers an additional time', ll)
+        if m:
+            filter_clause = _filter_for_subject_phrase(m.group(1))
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      TRIGGER_COUNT {",
+                f"        {filter_clause}",
+                "        COUNT: 2",
+                "      }",
+                "    ]",
+                "  }",
+            ]
 
         # "Ward—<non-mana cost>" (mana-cost Ward, e.g. "Ward {2}", is a
         # simple parameterized keyword already handled via keyword_store).
@@ -2310,7 +2347,7 @@ class PatternMatcher:
 
         # ── ROLL DIE ──────────────────────────────────────────────────────
         if re.search(r'roll a (?:six-sided |\d+-sided )?die', ll):
-            return [f"# SPEC_GAP: ROLL_DIE — no primitive in spec v0.52: {text}"]
+            return [f"# SPEC_GAP: ROLL_DIE — no primitive in spec v0.53: {text}"]
 
         # ── COMPOUND: DRAW + DISCARD (simple) ─────────────────────────────
         # "Draw two cards, then discard a card"  (already handled above but
@@ -3245,6 +3282,29 @@ def _word_to_num(word: str) -> int:
         return 1
 
 
+def _filter_for_subject_phrase(phrase: str) -> str:
+    """
+    Convert a bare subject phrase like "a legendary creature you control",
+    "a permanent you control", or "a Ninja creature you control" into a
+    FILTER {...} clause. "permanent" alone carries no type-line constraint
+    (any permanent) since "Permanent" isn't a real type word.
+    """
+    p = phrase.strip().rstrip('.')
+    ctrl = "CONTROLLER: YOU" if "you control" in p else ""
+    p = re.sub(r'\s*you control\s*$', '', p).strip()
+    p = re.sub(r'^(a|an)\s+', '', p, flags=re.IGNORECASE)
+    words = [w.title() for w in p.split() if w.lower() != "permanent"]
+
+    parts = []
+    if len(words) == 1:
+        parts.append(f'TYPE: "{words[0]}"')
+    elif len(words) > 1:
+        parts.append("AND { " + " ".join(f'TYPE: "{w}"' for w in words) + " }")
+    if ctrl:
+        parts.append(ctrl)
+    return "FILTER { " + " ".join(parts) + " }"
+
+
 def _singularize(word: str) -> str:
     """Best-effort singular form of an English creature-type plural
     ("Dwarves" -> "Dwarf", "Slivers" -> "Sliver", "Horrors" -> "Horror")."""
@@ -3773,7 +3833,7 @@ Generate a CDL keyword store entry for it. The entry must:
 1. Include a "pattern" regex field matching the keyword in oracle text
 2. Include a "cdl_template" field with the CDL output
 3. Include "form": one of "simple", "parameterized", "block_parameterized", "complex"
-4. Use only constructs defined in the CDL spec v0.52
+4. Use only constructs defined in the CDL spec v0.53
 
 Respond with ONLY a JSON object (no markdown, no prose):
 {{
@@ -3847,7 +3907,7 @@ def encode_card_by_name(name: str, cards: list[dict], store: KeywordStore, boots
 if __name__ == "__main__":
     import argparse
 
-    ap = argparse.ArgumentParser(description="CDL Parser — encode MTG cards to CDL v0.52")
+    ap = argparse.ArgumentParser(description="CDL Parser — encode MTG cards to CDL v0.53")
     ap.add_argument("card", nargs="?", help="Card name to encode")
     ap.add_argument("--cards", default=os.path.join(PARSER_DIR, "cards.json"), help="Path to cards.json")
     ap.add_argument("--store", default=KEYWORD_STORE_PATH, help="Path to keyword_store.json")
