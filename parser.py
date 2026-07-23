@@ -3150,11 +3150,19 @@ def _infer_counter_subject(ll: str) -> str:
 
 
 def _target_class_for(text: str) -> str:
-    if "planeswalker" in text:
-        return "PLANESWALKER"
+    """Return the TARGET_CLASSES value(s) mentioned in text — handles
+    compound phrasing like "target player or planeswalker" (Boros Charm,
+    Breya), not just a single noun."""
+    classes = []
     if "creature" in text:
-        return "CREATURE"
-    return "PLAYER"
+        classes.append("CREATURE")
+    if "planeswalker" in text:
+        classes.append("PLANESWALKER")
+    if "player" in text:
+        classes.append("PLAYER")
+    if "battle" in text:
+        classes.append("BATTLE")
+    return ", ".join(classes) if classes else "PLAYER"
 
 
 # ── CDL assembler ─────────────────────────────────────────────────────────────
