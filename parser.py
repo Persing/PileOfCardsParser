@@ -1046,6 +1046,40 @@ class PatternMatcher:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
 
+        # "Ward—<non-mana cost>" (mana-cost Ward, e.g. "Ward {2}", is a
+        # simple parameterized keyword already handled via keyword_store).
+        # Per the v0.46 changelog, @WARD expands to
+        # GRANT { SELF WHEN_TARGET { } ADDL_COST: MANA: "<cost>" } - only
+        # the ADDL_COST value's shape depends on the cost type here.
+        m = re.match(r'^ward[—-]\s*(.+)$', ll)
+        if m:
+            cost_text = m.group(1).rstrip('.')
+            addl_cost = None
+            lm = re.match(r'^pay (\d+) life$', cost_text)
+            if lm:
+                addl_cost = f"PAY_LIFE: {lm.group(1)}"
+            else:
+                sm = re.match(r'^sacrifice (a|an) (\w+)$', cost_text)
+                if sm:
+                    addl_cost = (f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: 1 '
+                                 f'FILTER {{ TYPE: "{sm.group(2).title()}" CONTROLLER: YOU }} }}')
+            if addl_cost:
+                return [
+                    "  STATIC {",
+                    "    EFFECT: [",
+                    "      GRANT {",
+                    "        SELF",
+                    "        WHEN_TARGET { }",
+                    f"        ADDL_COST: {addl_cost}",
+                    "      }",
+                    "    ]",
+                    "  }",
+                ]
+            # Compound/unrecognized Ward cost (e.g. "sacrifice a legendary
+            # artifact or legendary creature", or a novel cost type like
+            # "Blight 2") - fall through to the generic gap rather than
+            # guess at a FILTER that would silently drop the "or" clause.
+
         # "Creatures you control have haste"
         m = re.match(r'^creatures you control (?:have|gain) (.+)', ll)
         if m:
