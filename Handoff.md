@@ -21,22 +21,36 @@ Earlier revisions of this document described a workflow of copying the spec and 
 
 ## Current state (verify with `python parser.py --all` — don't trust this number as-is)
 
-As of the last commit in this repo: **237 SPEC_GAP markers across 294 cards**, spec at **v0.53**.
+As of the last commit in this repo: **198 SPEC_GAP markers across 294 cards**, spec at **v0.54**.
 
 Gap breakdown by message type:
 
 | Type | Count |
 |---|---|
-| `effect not matched` | 103 |
-| `static pattern unmatched` | 54 |
-| `event not matched` | 53 |
+| `effect not matched` | 79 |
+| `static pattern unmatched` | 53 |
+| `event not matched` | 40 |
 | `orphan choice option` | 9 |
-| `create token pattern unmatched` | 5 |
+| `create token pattern unmatched` | 6 |
+| `ETB replacement` | 4 |
 | `damage pattern unmatched` | 2 |
-| `conditional attack restriction` | 2 |
+| `CHOICE block needed` | 1 |
 | `replacement` | 1 |
+| `replacement (instead)` | 1 |
+| `ROLL_DIE — no primitive` | 1 |
+| `zone-entry replacement` | 1 |
 
 Plus 13 `UNKNOWN_KEYWORD` markers (mostly reminder-text-derived tokens on Psychic Paper, Slime Against Humanity, Urza's Avenger, and two parameterized keywords not yet in the store — `freerunning {cost}`, `offspring {cost}`).
+
+**2026-07-23 gap-filling session (237 → 198):** worked through generalizable patterns rather than single-card fixes — see `git log` for the full list (12 commits). Highlights: generalized "cast a `<color/type>` spell" and "Nth spell each turn" triggers; added the `ADD_MANA` effect-list form (Section 15.24); generalized mass `DESTROY`/`EXILE ALL`; added the "pay `{cost}`. If you do, effect" optional-cost idiom; generalized the `LOOK`/`REVEAL`-at-library pattern; added the new `REVEAL`/`LOOK` `COUNT: UNTIL { }` primitive (**v0.54**, user-approved) for "reveal until you find X"; fixed free-cast `ALT_COST` detection on spells; added `BECOME_MONARCH`, the no-monarch condition, and the Propaganda attack-tax pattern (an existing spec worked example that had never been wired up). **Several real correctness bugs were found and fixed along the way, not just gaps closed** — worth knowing about since they affected output that wasn't flagged as a gap:
+- `_bind_event_block` was corrupting unmatched-event gap messages by appending `AS $event` to them.
+- The "return target creature ... to hand" bounce pattern matched on prefix alone with no destination check, so a graveyard-reanimation clause ("return target creature card ... from your graveyard to the battlefield tapped") could silently mismatch as a bounce-to-hand.
+- The graveyard-reanimation `MOVE` pattern silently dropped "with power N or greater/less" and tapped-state qualifiers.
+- Austere Command's two mana-value-qualified creature-destruction modes ("mana value 3 or less" / "4 or greater") both silently collapsed to the same unqualified `DESTROY`, losing the MV split with no gap marker.
+- The `LOOK`-at-library pattern emitted `ZONE:` instead of the spec's `FROM:` field (dead code — unreachable in this corpus until generalized), and unconditionally emitted a `MOVE` referencing an unbound `$chosen` when the destination clause didn't match (Birthing Ritual was hitting this silently, no gap marker, before the fix).
+- `_word_to_num` had no entries past "eight", silently defaulting to 1 for "nine"/"ten" — now fixed for both.
+
+A follow-up task was flagged (not yet done): several other bare `$target` references in `match_effect` (e.g. "target player draws N cards", "target opponent gains life") have no `TARGET {}` block declaring them anywhere in their ability's output — same class of bug as the ones above, found but out of scope for this session. Confirmed affected: Cerebral Vortex, Merciless Javelineer, Cinderhaze Wretch, The Wise Mothman.
 
 `--bootstrap` (LLM-assisted keyword expansion) is still non-functional — `bootstrap_keyword()`'s HTTP request never sets `x-api-key`/`anthropic-version` headers and nothing reads an API key from the environment. Every call fails and is silently swallowed by a broad `except`. Fix it or add missing keywords to `keyword_store.json` by hand (that's what happened for `Riot`/`Flanking` this session).
 
@@ -68,7 +82,7 @@ CDL output + SPEC_GAP markers for unhandled lines
 | `parser.py` | Main parser — tokenizer, classifier, all emitters |
 | `keyword_store.json` | Keyword definition store — patterns and CDL templates |
 | `ability_categories.md` | Rules-derived corpus defining each ability category |
-| `lang_spec_v0.50.md` | The spec — filename is stale (kept for continuity), content is current as of v0.53, see its own closing line |
+| `lang_spec_v0.50.md` | The spec — filename is stale (kept for continuity), content is current as of v0.54, see its own closing line |
 | `mtg_card.txt` | Raw 294-card corpus, plain-text block format |
 | `cards.json` | Same 294 cards, converted to the JSON list `parser.py` reads — regenerate via `convert_cards.py` if missing |
 | `convert_cards.py` | One-off `mtg_card.txt` → `cards.json` converter |
@@ -224,9 +238,9 @@ Most remaining gaps are in `match_effect`, shared across TRIGGERED, ACTIVATED, a
 | Auntie Ool, Cursewretch | "Ward—Blight 2" — unrecognized cost mechanic |
 | Cards with Saga | Chapter triggers work; Q6 (phased enabling) still open |
 
-## Spec structure overview (v0.53)
+## Spec structure overview (v0.54)
 
-Section 1: Syntax conventions · Section 2: Card structure (2.1 `COST_REDUCTION`, 2.2 `ALT_COST`, 2.3 `ADDL_COST`, 2.4 `KEYWORD` blocks, 2.5 `CONSTRUCTED_OVERRIDE`) · Section 3: Ability block types · Sections 4–7.6: ACTIVATED, TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY · Section 8: TARGET · Section 9: CHOOSE · Section 10: CHOICE · Section 11: Variable binding · Section 12: Collections · Section 13: Scalar functions + property accessors (13.1 power/toughness model) · Section 14: FILTER (14.1 now has an `AND {}` vs. `TYPE: [list]` worked example — read it before writing a new type-filter pattern) · Section 15: Effect vocabulary (... 15.42 `DELAYED_TRIGGER`, 15.43 `ALTER`, **15.44 `TRIGGER_COUNT` — new this session**) · Section 16: Conditional expressions (`CASE`) · Section 17: `REPLACE` · Section 18: `CANT` · Section 19: Temporal expressions · Sections 20–22: Player descriptors, Object descriptors, `MAY` · Section 23: Keywords · Section 24: Open questions · Section 25: Version history (now through v0.53) · Appendix A: Keyword & macro definitions · Appendix B: Common token definitions · Appendix C: Counter definitions · Appendix D: Engine-required property accessors.
+Section 1: Syntax conventions · Section 2: Card structure (2.1 `COST_REDUCTION`, 2.2 `ALT_COST`, 2.3 `ADDL_COST`, 2.4 `KEYWORD` blocks, 2.5 `CONSTRUCTED_OVERRIDE`) · Section 3: Ability block types · Sections 4–7.6: ACTIVATED, TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY · Section 8: TARGET · Section 9: CHOOSE · Section 10: CHOICE · Section 11: Variable binding · Section 12: Collections · Section 13: Scalar functions + property accessors (13.1 power/toughness model) · Section 14: FILTER (14.1 now has an `AND {}` vs. `TYPE: [list]` worked example — read it before writing a new type-filter pattern) · Section 15: Effect vocabulary (... 15.18a `REVEAL`/`LOOK` — **`COUNT: UNTIL { FILTER { } AS $match? }` new in v0.54**, for "reveal from the top until you find X" ... 15.42 `DELAYED_TRIGGER`, 15.43 `ALTER`, 15.44 `TRIGGER_COUNT`) · Section 16: Conditional expressions (`CASE`) · Section 17: `REPLACE` · Section 18: `CANT` · Section 19: Temporal expressions · Sections 20–22: Player descriptors, Object descriptors, `MAY` · Section 23: Keywords · Section 24: Open questions · Section 25: Version history (now through v0.54) · Appendix A: Keyword & macro definitions · Appendix B: Common token definitions · Appendix C: Counter definitions · Appendix D: Engine-required property accessors.
 
 ## On the "cards already encoded" list from prior handoffs
 
