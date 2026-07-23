@@ -848,6 +848,26 @@ class PatternMatcher:
         el = text.strip().rstrip('.')
         ll = el.lower()
 
+        # "[you may] pay <cost>. If/When you do, <effect>" — the Section 10
+        # "Optional cost pattern" worked example: a single OPTION carrying
+        # both COST and EFFECT, COUNT: RANGE 0..1 (distinct from the
+        # two-OPTION "unless"/"doesn't" shape below, where the cost and the
+        # fallback effect belong to different players/branches).
+        m = re.match(r"^(?:you may )?pay ((?:\{[^}]+\})+)\.\s*(?:if|when) you do,\s*(.+)$", ll)
+        if m:
+            pay_cost = el[m.start(1):m.end(1)]
+            pay_effect = el[m.start(2):m.end(2)].strip()
+            effect_lines = self.match_effect(pay_effect, card)
+            return [
+                "CHOICE {",
+                "  TIMING: RESOLUTION",
+                "  PLAYER: YOU",
+                "  COUNT: RANGE 0..1",
+                "  OPTION {",
+                f'    COST: MANA: "{pay_cost}"',
+                "    EFFECT: [",
+            ] + [f"      {e}" for e in effect_lines] + ["    ]", "  }", "}"]
+
         cost = None
         inner_effect = None
 
@@ -1748,8 +1768,13 @@ class PatternMatcher:
                 "EXILE {\n  TARGET {\n    TARGET_CLASSES: [CARD]\n    ZONE: ALL.graveyard\n    FILTER { TYPE: \"Creature\" }\n  } AS $exiled\n  FROM: ALL.graveyard\n}"]
 
         # ── RETURN TO HAND ────────────────────────────────────────────────
+        # Guard on "hand" appearing in the clause — the bare prefix also
+        # matches graveyard-reanimation clauses like "return target creature
+        # card ... from your graveyard to the battlefield tapped" (Terra,
+        # Herald of Hope), which is not a bounce and must not fall through
+        # to this MOVE-to-hand pattern.
         m = re.match(r'^return target (nonland )?(permanent|creature)', ll)
-        if m:
+        if m and "hand" in ll:
             type_filter = "CATEGORY: NONLAND" if m.group(1) else 'TYPE: "Creature"'
             ctrl = "CONTROLLER: OPPONENT" if "you don't control" in ll or "opponent controls" in ll else ""
             filter_parts = " ".join(filter(None, [type_filter, ctrl]))
@@ -2091,9 +2116,11 @@ class PatternMatcher:
         if m:
             type_str = m.group(1).title()
             mv = _extract_mv_constraint(ll)
-            filter_parts = " ".join(filter(None, [f'TYPE: "{type_str}"', mv]))
+            pw = re.search(r'with power (\d+) or (greater|less)', ll)
+            power = f"POWER: {'GTE' if pw.group(2) == 'greater' else 'LTE'} {pw.group(1)}" if pw else ""
+            filter_parts = " ".join(filter(None, [f'TYPE: "{type_str}"', mv, power]))
             ctrl_dest = "$target.owner.control" if "owner's control" in ll else "YOU.control"
-            return [
+            lines = [
                 "MOVE {",
                 "  TARGET {",
                 "    TARGET_CLASSES: [CARD]",
@@ -2102,8 +2129,11 @@ class PatternMatcher:
                 "  } AS $target",
                 "  TO: BATTLEFIELD",
                 f"  CONTROLLER: YOU",
-                "}",
             ]
+            if "tapped" in ll:
+                lines.append("  STATE: TAPPED")
+            lines.append("}")
+            return lines
 
         # "Put target creature card from a graveyard onto the battlefield"
         m = re.match(r'^put target (creature|permanent) card from (?:a |your )?graveyard onto the battlefield', ll)
@@ -3259,8 +3289,12 @@ def _inject_may_true(effect_lines: list[str]) -> list[str]:
 def _bind_event_block(event_block: list[str], var_name: str) -> list[str]:
     """Append 'AS $name' to the closing brace of an event block so later
     effect lines can reference the bound event (e.g. $event.source.controller).
-    No-op if the block is already bound to that name."""
+    No-op if the block is already bound to that name, or if the "event block"
+    is actually an unmatched-event gap marker (nothing to bind to — appending
+    would corrupt the gap message)."""
     last = event_block[-1]
+    if "# SPEC_GAP:" in last:
+        return event_block
     if last.rstrip().endswith(f"AS {var_name}"):
         return event_block
     return event_block[:-1] + [last + f" AS {var_name}"]
