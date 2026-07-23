@@ -1636,6 +1636,30 @@ class PatternMatcher:
             n = _word_to_num(m.group(1)) if m.group(1) else 1
             return [f"DISCARD {{ PLAYER: $target COUNT: {n} }}"]
 
+        # ── ADD MANA (spell/side-effect form, Section 15.24) ──────────────
+        # "Add {R} for each card in target opponent's hand" — variable count
+        m = re.match(r"^add (\{[^}]+\}) for each card in target opponent'?s hand$", ll)
+        if m:
+            sym = re.search(r'\{[^}]+\}', text.strip().rstrip('.')).group(0)
+            return [
+                "TARGET { TARGET_CLASSES: [PLAYER] FILTER { OPPONENT } } AS $target",
+                f'ADD_MANA {{ PLAYER: YOU AMOUNT: {{ "{sym}" COUNT: COUNT($target.hand) }} }}',
+            ]
+
+        # "Add {B}{B}{B}" / "Add {G}{G}{G}" — repeated or mixed symbol literals
+        m = re.match(r'^add ((?:\{[^}]+\})+)$', ll)
+        if m:
+            orig = text.strip().rstrip('.')
+            orig_m = re.match(r'^add ((?:\{[^}]+\})+)$', orig, re.IGNORECASE)
+            syms = re.findall(r'\{[^}]+\}', orig_m.group(1) if orig_m else m.group(1))
+            if len(set(syms)) == 1 and len(syms) > 1:
+                amount = f'{{ "{syms[0]}" COUNT: {len(syms)} }}'
+            elif len(syms) == 1:
+                amount = f'{{ "{syms[0]}" }}'
+            else:
+                amount = "{ [" + ", ".join(f'"{s}"' for s in syms) + "] }"
+            return [f"ADD_MANA {{ PLAYER: YOU AMOUNT: {amount} }}"]
+
         # ── COUNTER ───────────────────────────────────────────────────────
         if re.match(r'^counter target (?:noncreature )?(?:spell|instant|sorcery|enchantment|artifact)', ll):
             filter_clause = _build_counter_filter(ll)
