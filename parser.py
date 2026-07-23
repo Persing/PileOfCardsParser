@@ -1,6 +1,6 @@
 """
 CDL Parser v0.1
-Deterministic rule-based translator from MTG card data to CDL v0.51.
+Deterministic rule-based translator from MTG card data to CDL v0.52.
 
 Architecture:
   1. Header builder     — structured fields → CDL header
@@ -932,8 +932,9 @@ class PatternMatcher:
             r'when(?:ever)? (?:a|another) (nontoken )?(legendary )?(\w+) you control(?: with (\w+))? enters', ll)
         if m:
             nontoken, legendary, type_word, keyword = m.groups()
-            type_val = f'["Legendary", "{type_word.title()}"]' if legendary else f'"{type_word.title()}"'
-            filter_parts = [f"TYPE: {type_val}", "CONTROLLER: YOU"]
+            type_clause = f'AND {{ TYPE: "Legendary" TYPE: "{type_word.title()}" }}' if legendary \
+                else f'TYPE: "{type_word.title()}"'
+            filter_parts = [type_clause, "CONTROLLER: YOU"]
             if nontoken:
                 filter_parts.append("CATEGORY: NONTOKEN")
             if keyword:
@@ -1070,7 +1071,7 @@ class PatternMatcher:
                 "  STATIC {",
                 "    EFFECT: [",
                 "      GRANT {",
-                '        FILTER { TYPE: ["Artifact", "Creature"] CONTROLLER: YOU SELECTION: ALL }',
+                '        FILTER { AND { TYPE: "Artifact" TYPE: "Creature" } CONTROLLER: YOU SELECTION: ALL }',
             ] + [f"        {g}" for g in grants] + [
                 "      }",
                 "    ]",
@@ -2202,7 +2203,7 @@ class PatternMatcher:
 
         # ── ROLL DIE ──────────────────────────────────────────────────────
         if re.search(r'roll a (?:six-sided |\d+-sided )?die', ll):
-            return [f"# SPEC_GAP: ROLL_DIE — no primitive in spec v0.51: {text}"]
+            return [f"# SPEC_GAP: ROLL_DIE — no primitive in spec v0.52: {text}"]
 
         # ── COMPOUND: DRAW + DISCARD (simple) ─────────────────────────────
         # "Draw two cards, then discard a card"  (already handled above but
@@ -2370,7 +2371,7 @@ class PatternMatcher:
         # determine filter
         filter_parts = []
         if "basic land" in ll:
-            filter_parts = ['TYPE: ["Basic", "Land"]']
+            filter_parts = ['AND { TYPE: "Basic" TYPE: "Land" }']
         elif "forest" in ll and "plains" not in ll:
             filter_parts = ['TYPE: "Forest"']
         elif "plains, island, swamp, or mountain" in ll:
@@ -3653,7 +3654,7 @@ Generate a CDL keyword store entry for it. The entry must:
 1. Include a "pattern" regex field matching the keyword in oracle text
 2. Include a "cdl_template" field with the CDL output
 3. Include "form": one of "simple", "parameterized", "block_parameterized", "complex"
-4. Use only constructs defined in the CDL spec v0.51
+4. Use only constructs defined in the CDL spec v0.52
 
 Respond with ONLY a JSON object (no markdown, no prose):
 {{
@@ -3727,7 +3728,7 @@ def encode_card_by_name(name: str, cards: list[dict], store: KeywordStore, boots
 if __name__ == "__main__":
     import argparse
 
-    ap = argparse.ArgumentParser(description="CDL Parser — encode MTG cards to CDL v0.51")
+    ap = argparse.ArgumentParser(description="CDL Parser — encode MTG cards to CDL v0.52")
     ap.add_argument("card", nargs="?", help="Card name to encode")
     ap.add_argument("--cards", default=os.path.join(PARSER_DIR, "cards.json"), help="Path to cards.json")
     ap.add_argument("--store", default=KEYWORD_STORE_PATH, help="Path to keyword_store.json")
