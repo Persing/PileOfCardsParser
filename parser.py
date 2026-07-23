@@ -638,6 +638,12 @@ def _is_single_keyword(word: str) -> bool:
     first = word.split()[0]
     if first in _PARAMETERIZED_KEYWORD_STARTS:
         remainder = word[len(first):].strip()
+        # "protection from X[, from Y][, and from Z]" — its own bounded
+        # parameter grammar, exempted from the generic 4-word cutoff below
+        # ("from white and from black" is 5 words but still just a parameter,
+        # not a sentence).
+        if first == "protection" and remainder.startswith("from "):
+            return True
         # Valid: empty, or a mana cost like "{3}{R}", or a number like "2"
         # Invalid: a sentence like "costs you pay {1} less for each..."
         return _is_cost_or_empty(remainder)
