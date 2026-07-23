@@ -1446,8 +1446,9 @@ class PatternMatcher:
             # Additional cost → ADDL_COST at header level
             if ll.startswith("as an additional cost"):
                 continue
-            # Alternate cost (Force of Will pattern) → ALT_COST at header level
-            if "rather than pay this spell's mana cost" in ll:
+            # Alternate cost (Force of Will pattern, free-cast pattern) → ALT_COST at header level
+            if ("rather than pay this spell's mana cost" in ll or
+                    "without paying its mana cost" in ll or "without paying their mana cost" in ll):
                 continue
             # Cost reduction for spell itself
             if "this spell costs" in ll and "less" in ll:
@@ -2208,6 +2209,20 @@ class PatternMatcher:
                 f'REVEAL {{ FROM: YOU.library COUNT: UNTIL {{ FILTER {{ TYPE: "{type_str}" }} AS $match }} }} AS $revealed',
                 f"MOVE {{ $match TO: BATTLEFIELD{state} }}",
                 "MOVE { $revealed EXCEPT: $match TO: YOU.library LOCATION: BOTTOM ORDER: RANDOM }",
+            ]
+
+        # "You may choose new targets for target spell or ability" (Deflecting
+        # Swat) — Section 15.43 ALTER worked example. An empty PROPERTIES
+        # TARGET {} means the controller may choose any currently legal
+        # targets (including the existing ones), so no separate MAY needed.
+        if ll == "you may choose new targets for target spell or ability":
+            return [
+                "ALTER {",
+                "  TARGET { TARGET_CLASSES: [SPELL, ABILITY] } AS $obj",
+                "  PROPERTIES {",
+                "    TARGET { }",
+                "  }",
+                "}",
             ]
 
         # ── COPY SPELL ────────────────────────────────────────────────────
@@ -3565,7 +3580,8 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
         if ll.startswith("as an additional cost"):
             field, extras = match_addl_cost(line, card)
             addl_costs.append(field)
-        if "rather than pay this spell's mana cost" in ll:
+        if ("rather than pay this spell's mana cost" in ll or
+                "without paying its mana cost" in ll or "without paying their mana cost" in ll):
             alt_costs.append(line)
         if re.match(r'^this spell costs? .+ less', ll):
             m = re.search(r'(\{[^}]+\}) less', ll)
