@@ -1404,9 +1404,26 @@ class PatternMatcher:
                 "  }",
             ]
 
-        # "Creatures can't attack you unless ..." (Windborn Muse pattern)
-        if "creatures can't attack you unless" in ll:
-            return [f"  # SPEC_GAP: conditional attack restriction: {line}"]
+        # "Creatures can't attack you unless their controller pays {N} for
+        # each creature they control that's attacking you" — the spec's own
+        # "Propaganda pattern" worked example (Section 15.26 GRANT WHEN_
+        # modifier blocks): an attack tax via WHEN_ATTACK's ADDL_COST.
+        m = re.match(
+            r"^creatures can'?t attack you unless their controller pays (\{[^}]+\}) "
+            r"for each creature they control that'?s attacking you", ll)
+        if m:
+            cost = m.group(1)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                '        FILTER { TYPE: "Creature" SELECTION: ALL }',
+                "        WHEN_ATTACK { DEFENDING: YOU }",
+                f'        ADDL_COST: MANA: "{cost}"',
+                "      }",
+                "    ]",
+                "  }",
+            ]
 
         # "This artifact doesn't untap during your untap step"
         if "doesn't untap during your untap step" in ll:
@@ -1817,6 +1834,10 @@ class PatternMatcher:
                 "  TO: $target.owner.hand",
                 "}",
             ]
+
+        # ── MONARCH ──────────────────────────────────────────────────────
+        if ll == "you become the monarch":
+            return ["BECOME_MONARCH { PLAYER: YOU }"]
 
         # ── GAIN/LOSE LIFE ────────────────────────────────────────────────
         m = re.match(r'^you gain (\d+|\$\w+) life', ll)
@@ -3291,7 +3312,7 @@ def _split_trigger(line: str) -> tuple[str, str, str]:
 def _extract_condition(text: str) -> Optional[str]:
     """Extract 'if X' guard condition from beginning of effect text."""
     ll = text.lower()
-    m = re.match(r'^if (an opponent is the monarch|you control a commander|you control a creature)', ll)
+    m = re.match(r'^if (an opponent is the monarch|you control a commander|you control a creature|there is no monarch)', ll)
     if m:
         cond_text = m.group(1)
         if cond_text == "an opponent is the monarch":
@@ -3300,6 +3321,8 @@ def _extract_condition(text: str) -> Optional[str]:
             return "COUNT(YOU.commanders) GTE 1"
         if cond_text == "you control a creature":
             return 'COUNT(BATTLEFIELD FILTER { TYPE: "Creature" CONTROLLER: YOU }) GTE 1'
+        if cond_text == "there is no monarch":
+            return "COUNT(ALL FILTER { is_monarch: TRUE }) EQ 0"
     return None
 
 
