@@ -1876,7 +1876,7 @@ class PatternMatcher:
         # "Target creature gains flying until end of turn"
         # "Until end of turn, target creature gains trample and..."
         m = re.match(
-            r'^(?:until end of turn, )?(?:(creatures you control|target (?:creature|permanent)|all creatures|each creature you control|that creature|it))\s+(?:gains?|have)\s+(.+?)\s+until end of turn',
+            r'^(?:until end of turn, )?(?:(creatures you control|permanents you control|target (?:creature|permanent)|all creatures|each creature you control|that creature|it))\s+(?:gains?|have)\s+(.+?)\s+until end of turn',
             ll)
         if not m:
             m = re.match(
@@ -3203,6 +3203,8 @@ def _resolve_pump_subject(subj_text: str) -> str:
         return 'FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }'
     if "each creature you control" in sl:
         return 'FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }'
+    if "permanents you control" in sl:
+        return 'FILTER { CONTROLLER: YOU SELECTION: ALL }'
     return "SELF"
 
 
