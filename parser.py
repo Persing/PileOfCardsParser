@@ -817,15 +817,8 @@ class PatternMatcher:
             result.append(f"    CONDITION: {condition}")
         result.append("    EFFECT: [")
         if may:
-            # wrap each effect with MAY: TRUE on the first one
-            for i, e in enumerate(effect_lines):
-                if i == 0:
-                    result.append(f"      {e}")
-                    result.append("      MAY: TRUE")
-                else:
-                    result.append(f"      {e}")
-        else:
-            result += [f"      {e}" for e in effect_lines]
+            effect_lines = _inject_may_true(effect_lines)
+        result += [f"      {e}" for e in effect_lines]
         result.append("    ]")
         result.append("  }")
         return result
@@ -914,6 +907,11 @@ class PatternMatcher:
         if re.match(r'when ' + re.escape(card_name) + r' enters', ll):
             return ["@WHEN_ETB { FILTER { SELF } }"]
 
+        # ETB with a power filter — "a creature you control with power N or greater enters"
+        m = re.match(r'when(?:ever)? a creature you control with power (\d+) or greater enters', ll)
+        if m:
+            return [f'WHEN_ETB {{ FILTER {{ TYPE: "Creature" CONTROLLER: YOU POWER: GTE {m.group(1)} }} }}']
+
         # ── Dies events ────────────────────────────────────────────────────
         if re.match(r'when(?:ever)? (?:this creature|' + re.escape(card_name) + r') dies', ll):
             return ["WHEN_DIES { FILTER { SELF } }"]
@@ -936,8 +934,21 @@ class PatternMatcher:
             return ['WHEN_CAST { FILTER { TYPE: ["Instant", "Sorcery"] CONTROLLER: YOU } }']
         if "you cast a noncreature spell" in ll:
             return ['WHEN_CAST { FILTER { NOT { TYPE: "Creature" } CONTROLLER: YOU } }']
+        if "an opponent casts a noncreature spell" in ll:
+            return ['WHEN_CAST { FILTER { NOT { TYPE: "Creature" } CONTROLLER: OPPONENT } }']
         if "an opponent casts a spell" in ll:
             return ['WHEN_CAST { FILTER { CONTROLLER: OPPONENT } }']
+        # "an opponent casts their first/second/third noncreature spell each turn"
+        m = re.match(r'when(?:ever)? an opponent casts their (first|second|third) noncreature spell each turn', ll)
+        if m:
+            ordinal = {"first": 1, "second": 2, "third": 3}[m.group(1)]
+            return [
+                'WHEN_CAST {',
+                '  SELF.source.controller AS $caster',
+                '  FILTER { NOT { TYPE: "Creature" } CONTROLLER: OPPONENT }',
+                f'  CONDITION: COUNT($caster.spells_this_turn) EQ {ordinal}',
+                '}',
+            ]
         if "a player casts" in ll and "second spell" in ll:
             return [
                 'WHEN_CAST {',
@@ -964,7 +975,17 @@ class PatternMatcher:
             return [f"WHEN_DAMAGE_DEALT {{ FILTER {{ SELF }} COMBAT: TRUE TARGET_TYPE: {tgt} }}"]
 
         # ── Counter events ─────────────────────────────────────────────────
-        if "counter is put on a creature you control" in ll or "one or more.*counters.*put on" in ll:
+        # "Whenever you put one or more <type> counters on a creature you control"
+        m = re.match(r'when(?:ever)? you put one or more (\S+) counters? on a creature you control', ll)
+        if m:
+            counter_type = m.group(1)
+            return [
+                'WHEN_COUNTER_ADDED {',
+                '  FILTER { TYPE: "Creature" CONTROLLER: YOU }',
+                f'  CONDITION: $event.counters."{counter_type}" GTE 1',
+                '} AS $event',
+            ]
+        if "counter is put on a creature you control" in ll:
             return ['WHEN_COUNTER_ADDED { FILTER { TYPE: "Creature" CONTROLLER: YOU } }']
 
         # ── Discard events ─────────────────────────────────────────────────
@@ -1768,6 +1789,18 @@ class PatternMatcher:
         # "Return this card from your graveyard to your hand"
         if re.match(r'^return this card from your graveyard to your hand', ll):
             return ["MOVE { SELF FROM: YOU.graveyard TO: YOU.hand }"]
+
+        # "Return target card from your graveyard to your hand" (Eternal Witness)
+        if re.match(r'^return target card from your graveyard to your hand', ll):
+            return [
+                "MOVE {",
+                "  TARGET {",
+                "    TARGET_CLASSES: [CARD]",
+                "    ZONE: YOU.graveyard",
+                "  } AS $target",
+                "  TO: YOU.hand",
+                "}",
+            ]
 
         # "Return target creature card from a graveyard to the battlefield"
         m = re.match(
@@ -2881,10 +2914,40 @@ def _extract_may(text: str) -> tuple[bool, str]:
     return (False, text)
 
 
+def _inject_may_true(effect_lines: list[str]) -> list[str]:
+    """
+    Insert MAY: TRUE as a field inside the first effect block's braces
+    (Section 22: "MAY: TRUE" belongs inside the block, not as a bare
+    trailing line — e.g. DRAW { PLAYER: YOU COUNT: 1 MAY: TRUE }).
+    Handles both single-line blocks and multi-line blocks by tracking
+    brace depth to find the block's own closing line.
+    """
+    if not effect_lines:
+        return effect_lines
+
+    first = effect_lines[0].rstrip()
+    if first.endswith("}"):
+        body = first[:-1].rstrip()
+        return [f"{body} MAY: TRUE }}"] + effect_lines[1:]
+
+    depth = first.count("{") - first.count("}")
+    for i in range(1, len(effect_lines)):
+        depth += effect_lines[i].count("{") - effect_lines[i].count("}")
+        if depth == 0:
+            indent = effect_lines[i][:len(effect_lines[i]) - len(effect_lines[i].lstrip())]
+            return effect_lines[:i] + [f"{indent}  MAY: TRUE"] + effect_lines[i:]
+
+    return effect_lines + ["MAY: TRUE"]
+
+
 def _bind_event_block(event_block: list[str], var_name: str) -> list[str]:
     """Append 'AS $name' to the closing brace of an event block so later
-    effect lines can reference the bound event (e.g. $event.source.controller)."""
-    return event_block[:-1] + [event_block[-1] + f" AS {var_name}"]
+    effect lines can reference the bound event (e.g. $event.source.controller).
+    No-op if the block is already bound to that name."""
+    last = event_block[-1]
+    if last.rstrip().endswith(f"AS {var_name}"):
+        return event_block
+    return event_block[:-1] + [last + f" AS {var_name}"]
 
 
 # ── Filter builders ───────────────────────────────────────────────────────────
