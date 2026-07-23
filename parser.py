@@ -1,0 +1,3453 @@
+"""
+CDL Parser v0.1
+Deterministic rule-based translator from MTG card data to CDL v0.49.
+
+Architecture:
+  1. Header builder     — structured fields → CDL header
+  2. Oracle tokenizer   — oracle text → ability lines
+  3. Ability classifier — each line → ability type
+  4. Pattern matchers   — per type, regex rules → CDL fragments
+  5. CDL assembler      — header + fragments → output
+
+Unmatched lines emit:  # SPEC_GAP: <original text>
+Unknown keywords emit: # UNKNOWN_KEYWORD: <keyword text>
+  (with --bootstrap flag, these trigger LLM expansion + store update)
+"""
+
+import re
+import json
+import os
+import sys
+from typing import Optional
+
+# ── Paths ────────────────────────────────────────────────────────────────────
+
+PARSER_DIR = os.path.dirname(os.path.abspath(__file__))
+KEYWORD_STORE_PATH = os.path.join(PARSER_DIR, "keyword_store.json")
+
+
+# ── Keyword store ─────────────────────────────────────────────────────────────
+
+class KeywordStore:
+    def __init__(self, path: str):
+        self.path = path
+        with open(path, encoding="utf-8") as f:
+            raw = json.load(f)
+        self._meta = raw.pop("_meta", {})
+        self.keywords = raw  # name → definition dict
+
+    def match(self, text: str) -> Optional[str]:
+        """Try to match text against all keyword patterns. Return CDL template or None."""
+        for name, defn in self.keywords.items():
+            pattern = defn["pattern"]
+            m = re.match(pattern, text.strip(), re.IGNORECASE)
+            if m:
+                return self._render(defn["cdl_template"], m)
+        return None
+
+    def _render(self, template: str, match: re.Match) -> str:
+        """Substitute captured groups into the CDL template."""
+        result = template
+        groups = match.groups()
+        if groups:
+            # Named substitutions by position: {cost} for first group, {n} for numeric
+            g = groups[0] if groups else ""
+            # Strip outer braces from mana cost for the template slot
+            # (template uses the raw mana string already quoted)
+            result = result.replace("{cost}", g.lstrip("{").rstrip("}") if g.startswith("{") else g)
+            result = result.replace("{n}", g)
+            # If multiple groups, handle them
+            if len(groups) > 1:
+                result = result.replace("{cost2}", groups[1])
+        return result
+
+    def add_entry(self, name: str, defn: dict):
+        """Add a new keyword definition and persist."""
+        self.keywords[name] = defn
+        self._save()
+
+    def _save(self):
+        data = {"_meta": self._meta, **self.keywords}
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+# ── Mana cost normalization ───────────────────────────────────────────────────
+
+def normalize_mana(raw: str) -> str:
+    """Ensure mana expression is quoted and well-formed."""
+    s = raw.strip().strip('"')
+    return f'"{s}"'
+
+
+# ── Header builder ────────────────────────────────────────────────────────────
+
+def build_header(card: dict) -> list[str]:
+    lines = ["CARD {"]
+    lines.append(f'  NAME: "{card["name"]}"')
+
+    if "cost" in card:
+        lines.append(f"  MANA_COST: {normalize_mana(card['cost'])}")
+
+    if "supertypes" in card:
+        types = parse_list_field(card["supertypes"])
+        if types:
+            lines.append(f"  SUPERTYPES: {format_string_list(types)}")
+
+    if "types" in card:
+        types = parse_list_field(card["types"])
+        lines.append(f"  TYPES: {format_string_list(types)}")
+
+    if "subtypes" in card:
+        subtypes = parse_list_field(card["subtypes"])
+        if subtypes:
+            lines.append(f"  SUBTYPES: {format_string_list(subtypes)}")
+
+    if "power" in card:
+        lines.append(f"  POWER: {card['power']}")
+    if "toughness" in card:
+        lines.append(f"  TOUGHNESS: {card['toughness']}")
+    if "loyalty" in card:
+        lines.append(f"  LOYALTY: {card['loyalty']}")
+    if "defense" in card:
+        lines.append(f"  DEFENSE: {card['defense']}")
+
+    return lines
+
+
+def parse_list_field(val: str) -> list[str]:
+    """Parse '[Creature, Artifact]' or 'Legendary' into a list of strings."""
+    val = val.strip().strip("[]")
+    return [v.strip() for v in val.split(",") if v.strip()]
+
+
+def format_string_list(items: list[str]) -> str:
+    return "[" + ", ".join(f'"{i}"' for i in items) + "]"
+
+
+# ── Oracle text tokenizer ─────────────────────────────────────────────────────
+
+def tokenize_oracle(oracle: str) -> list[str]:
+    """
+    Split oracle text into discrete ability lines.
+    Handles:
+    - Newline-separated abilities
+    - Strips reminder text in parentheses
+    - Splits keyword + inline cost-modifier on the same paragraph
+      e.g. "Disguise {5}{R}. This cost is reduced by {1} for each..."
+           → ["Disguise {5}{R}", "This cost is reduced by {1} for each..."]
+    """
+    lines = []
+    raw_lines = oracle.split("\n")
+
+    for raw in raw_lines:
+        raw = raw.strip()
+        if not raw:
+            continue
+        clean = strip_reminder_text(raw)
+        if not clean:
+            continue
+        # Split keyword + cost-modifier written as one paragraph (rule 113.2c edge case)
+        for part in _split_keyword_modifier(clean):
+            if part.strip():
+                lines.append(part.strip())
+
+    return lines
+
+
+# Cost-modifier phrases that follow a keyword declaration on the same line
+_COST_MODIFIER_SIGNALS = re.compile(
+    r'\.\s+(This (?:ability |spell )?costs? (?:less|more|\{)|'
+    r'This cost is reduced|'
+    r'Activate this ability only|'
+    r'This (?:ability|spell) costs? \{)',
+    re.IGNORECASE
+)
+
+
+def _split_keyword_modifier(line: str) -> list[str]:
+    """
+    If a line is a keyword declaration followed by a cost-modifier sentence,
+    split them into two separate lines.
+
+    Signal: [keyword word(s)] [optional param]. [Cost modifier sentence.]
+
+    Examples:
+      "Disguise {5}{R}. This cost is reduced by {1} for each instant..."
+      "Blitz costs you pay cost {1} less for each time..."
+      "Equip {4}. This ability costs {3} less to activate if you're the monarch."
+    """
+    m = _COST_MODIFIER_SIGNALS.search(line)
+    if not m:
+        return [line]
+
+    # Split at the ". " before the modifier signal
+    split_pos = m.start() + 1  # position of the '.' separator
+    keyword_part = line[:split_pos].strip().rstrip('.')
+    modifier_part = line[split_pos:].strip().lstrip('. ')
+
+    # Sanity check: keyword_part should look like a keyword declaration
+    # (starts with a known keyword word)
+    first_word = keyword_part.split()[0].lower() if keyword_part.split() else ''
+    all_kw_starts = _PARAMETERIZED_KEYWORD_STARTS | _SIMPLE_KEYWORDS
+    if first_word in all_kw_starts:
+        return [keyword_part, modifier_part]
+
+    # Not a keyword — don't split
+    return [line]
+
+
+def strip_reminder_text(line: str) -> str:
+    """
+    Remove reminder text (parenthetical clarifications) from a line.
+    Reminder text typically: appears at end, starts with capital, is a full sentence.
+    Keep parenthetical content that's part of mechanics (e.g., cost expressions).
+    """
+    # Don't strip if line IS entirely a reminder (standalone paren line)
+    if re.match(r'^\([^)]+\)$', line.strip()):
+        return ""  # discard pure reminder lines entirely
+
+    # Strip trailing reminder text: " (This creature...)", " (You may...)"
+    # But NOT cost-modifier parens like "({T}, Sacrifice...)"
+    result = re.sub(
+        r'\s*\([A-Z][^)]{10,}\)\s*$',
+        '',
+        line.strip()
+    )
+    return result.strip()
+
+
+# ── Ability classifier ────────────────────────────────────────────────────────
+#
+# Implements the decision tree from ability_categories.md, derived directly from
+# MTG Comprehensive Rules (April 2026), primarily rules 113.3, 602–606, 614–615.
+#
+# Priority order (strictly applied top to bottom):
+#   LOYALTY → ENTERS_TAPPED → CANT_BE_COUNTERED → ADDL_COST → ALT_COST →
+#   COST_REDUCTION → REPLACEMENT(ETB) → TRIGGERED → ACTIVATED/MANA →
+#   KEYWORD → CHOICE_OPTION → SAGA_CHAPTER → REPLACEMENT → EQUIPPED_GRANT →
+#   SPELL_EFFECT(if spell card) → STATIC
+
+class AbilityType:
+    # Stack-using abilities
+    LOYALTY = "loyalty"  # rule 606 — +N/0/−N planeswalker cost
+    TRIGGERED = "triggered"  # rule 603 — When/Whenever/At
+    ACTIVATED = "activated"  # rule 602 — [Cost]: [Effect]
+    MANA_ABILITY = "mana_ability"  # rule 605 — activated/triggered, no target, adds mana
+    # Non-stack abilities
+    KEYWORD = "keyword"  # rule 702 — named ability with rules expansion
+    STATIC = "static"  # rule 604 — declarative, always true
+    REPLACEMENT = "replacement"  # rule 614 — watches for event, replaces it
+    EQUIPPED_GRANT = "equipped_grant"  # sub-type of static for equip/aura grants
+    # Spell-only
+    SPELL_EFFECT = "spell_effect"  # rule 113.3a — instant/sorcery resolution text
+    CHOICE_OPTION = "choice_option"  # bullet • option within a modal ability
+    # Card-level modifiers (not stack abilities — map to header fields)
+    ADDL_COST = "addl_cost"  # "As an additional cost to cast..."
+    ALT_COST = "alt_cost"  # "rather than pay this spell's mana cost"
+    COST_REDUCTION = "cost_reduction"  # "This spell costs {N} less to cast"
+    CANT_BE_COUNTERED = "cant_be_countered"
+    ENTERS_TAPPED = "enters_tapped"
+    SAGA_CHAPTER = "saga_chapter"  # "N+ | [text]" from our card data encoding
+    UNKNOWN = "unknown"
+
+
+# ── Keyword name registry (rule 702) ─────────────────────────────────────────
+#
+# Simple keywords: the word alone is the complete ability text (after stripping reminder)
+# Parameterized keywords: followed by a cost, number, or type restriction
+# Named-prefix triggers: keyword-like prefix before " — Whenever/When/At"
+#   These are TRIGGERED abilities, not keywords — listed here only to detect and handle
+
+_SIMPLE_KEYWORDS = {
+    "flying", "trample", "vigilance", "haste", "lifelink", "deathtouch",
+    "reach", "hexproof", "shroud", "indestructible", "menace", "flash",
+    "defender", "prowess", "horsemanship", "cascade", "exert", "exalted",
+    "convoke", "delve", "persist", "undying", "infect", "wither",
+    "shadow", "fear", "intimidate", "phasing", "islandwalk", "swampwalk",
+    "forestwalk", "mountainwalk", "plainswalk", "changeling", "devoid",
+    "proliferate", "riot", "first strike", "double strike", "partner",
+    "companion",  # companion has a condition but the word alone on a line is a keyword
+}
+
+_PARAMETERIZED_KEYWORD_STARTS = {
+    # keyword word → True (followed by cost/number/type)
+    "ward", "equip", "crew", "cycling", "swampcycling", "forestcycling",
+    "plainscycling", "islandcycling", "mountaincycling", "flashback", "overload",
+    "kicker", "offspring", "surveil", "toxic", "bushido", "mobilize",
+    "harmonize", "bestow", "affinity", "annihilator", "echo", "emerge",
+    "escape", "adapt", "protection", "flanking", "banding", "freerunning",
+    "blitz", "ninjutsu", "commander ninjutsu", "channel", "evoke", "morph",
+    "disguise", "dash", "buyback", "madness", "miracle", "suspend",
+    "replicate", "transmute", "dredge", "graft", "modular", "amplify",
+    "bloodthirst", "provoke", "rampage", "enchant", "landwalk",
+    # Station is a keyword that expands to an activated ability
+    "station",
+    # Eminence appears before "—" like a named trigger but it IS the keyword name
+    # (handled separately in named-prefix detection)
+}
+
+# Named-prefix triggers: these look like keywords but are actually category labels
+# for triggered abilities. The trigger word (When/Whenever/At) follows the " — ".
+_NAMED_TRIGGER_PREFIXES = {
+    "landfall", "eminence", "alliance", "metalcraft", "threshold",
+    "morbid", "heroic", "raid", "revolt", "ferocious", "formidable",
+    "delirium", "battalion", "tempting offer", "cheer", "trance",
+}
+
+# Named-prefix STATICS: look like triggers but are "As long as" conditions
+_NAMED_STATIC_PREFIXES = {
+    "threshold",  # "Threshold — As long as..."
+}
+
+
+def classify_line(line: str, card: dict) -> str:
+    """
+    Classify a single oracle text line per CR rules 113.3, 602–606, 614.
+    Returns an AbilityType constant.
+
+    Decision tree (strict top-to-bottom priority):
+    1.  Loyalty cost           rule 606
+    2.  Enters tapped          replacement, maps to header
+    3.  Can't be countered     static, maps to header
+    4.  Additional cost        rule 601.2b, maps to header
+    5.  Alternative cost       rule 601.2b, maps to header
+    6.  Cost reduction         rule 601.2e, maps to header
+    7.  ETB replacement        rule 614.1c — "As this [permanent] enters"
+    8.  Triggered ability      rule 603 — When/Whenever/At (incl. named-prefix triggers)
+    9.  Activated/Mana         rule 602/605 — [Cost]: [Effect]
+    10. Keyword ability        rule 702 — named ability word(s)
+    11. Choice option          bullet • sub-option
+    12. Saga chapter           N+ | [text] encoding
+    13. Replacement effect     rule 614 — "instead", "skip", "if X would"
+    14. Equipped/enchanted grant
+    15. Spell effect           rule 113.3a — only if card is instant/sorcery
+    16. Static ability         rule 604 — default
+    """
+    ll = line.lower().strip()
+    card_types = card.get("types", "").lower()
+    is_spell_card = any(t in card_types for t in ["instant", "sorcery"])
+
+    # ── 1. Loyalty ability (rule 606) ─────────────────────────────────────────
+    # Cost is +N, 0, or −N (unicode minus or ascii minus)
+    if re.match(r'^[+\u2212\-]\d+\s*:|^0\s*:', ll):
+        return AbilityType.LOYALTY
+
+    # ── 2. Enters tapped (replacement, header-level) ──────────────────────────
+    # "This [type] enters tapped" or bare "This land enters tapped with..."
+    if re.match(r'^this \w+(?: \w+)? enters(?: the battlefield)? tapped', ll):
+        return AbilityType.ENTERS_TAPPED
+
+    # ── 3. Can't be countered (static, header-level) ──────────────────────────
+    if ll.startswith("this spell can't be countered"):
+        return AbilityType.CANT_BE_COUNTERED
+
+    # ── 4. Additional cost (rule 601.2b, header-level) ────────────────────────
+    if ll.startswith("as an additional cost to cast"):
+        return AbilityType.ADDL_COST
+
+    # ── 5. Alternative cost (rule 601.2b, header-level) ───────────────────────
+    if ("rather than pay this spell" in ll or
+            "without paying its mana cost" in ll or
+            "without paying their mana cost" in ll):
+        return AbilityType.ALT_COST
+
+    # ── 6. Cost reduction (rule 601.2e, header-level) ─────────────────────────
+    if re.match(r'^this spell costs? .+ less to cast', ll):
+        return AbilityType.COST_REDUCTION
+
+    # ── 7. ETB replacement effect (rule 614.1c) ───────────────────────────────
+    # "As this [permanent] enters" / "As it enters" / "As [cardname] is turned face up"
+    if re.match(r'^as (?:this|it)\b', ll) and re.search(r'\benters\b|\bturned face up\b|\bbecomes attached\b', ll):
+        return AbilityType.REPLACEMENT  # ETB replacement — maps to REPLACE { AS_ETB }
+
+    # ── 8. Triggered ability (rule 603) ───────────────────────────────────────
+    # Standard trigger words
+    if re.match(r'^when(?:ever)?\s|^at\s', ll):
+        return AbilityType.TRIGGERED
+
+    # Named-prefix triggers: "Landfall — Whenever...", "Eminence — Whenever..."
+    # Pattern: [Word(s)] — When/Whenever/At ...
+    named_prefix_match = re.match(r'^([a-z][a-z\s\']*?)\s*[—\-]+\s*(when(?:ever)?\s|at\s)', ll)
+    if named_prefix_match:
+        prefix = named_prefix_match.group(1).strip()
+        following = named_prefix_match.group(2).strip()
+        # If what follows the dash is a trigger word → TRIGGERED
+        if re.match(r'^when(?:ever)?|^at\b', following):
+            return AbilityType.TRIGGERED
+        # If what follows is "as long as" → STATIC (Threshold-style)
+        # (falls through to static classification below)
+
+    # Named-prefix statics: "Threshold — As long as..."
+    threshold_match = re.match(r'^([a-z][a-z\s\']*?)\s*[—\-]+\s*as long as\b', ll)
+    if threshold_match:
+        return AbilityType.STATIC
+
+    # ── 9. Activated / Mana ability (rules 602, 605) ──────────────────────────
+    colon_pos = _find_cost_colon(line)
+    if colon_pos is not None:
+        cost_text = line[:colon_pos].strip()
+        effect_text = line[colon_pos + 1:].strip()
+        if _is_mana_ability(cost_text, effect_text):
+            return AbilityType.MANA_ABILITY
+        return AbilityType.ACTIVATED
+
+    # ── 10. Keyword ability (rule 702) ─────────────────────────────────────────
+    # Strip reminder text, then check if what remains is purely keyword words
+    clean = _strip_reminder(line).rstrip('.')
+    if _is_keyword_line(clean):
+        return AbilityType.KEYWORD
+
+    # Special: keyword on spell card (Flashback, Overload, etc.)
+    if is_spell_card and _first_word(ll) in _PARAMETERIZED_KEYWORD_STARTS:
+        return AbilityType.KEYWORD
+
+    # ── 11. Choice option (bullet point) ──────────────────────────────────────
+    if line.strip().startswith('•'):
+        return AbilityType.CHOICE_OPTION
+
+    # ── 12. Saga chapter (our encoding: "N+ | [text]") ───────────────────────
+    if re.match(r'^\d+\+\s*\|', line.strip()):
+        return AbilityType.SAGA_CHAPTER
+
+    # ── 13. Replacement effect (rule 614) ─────────────────────────────────────
+    # 614.1a: "instead"
+    if re.search(r'\binstead\b', ll):
+        return AbilityType.REPLACEMENT
+    # 614.1b: "skip"
+    if re.match(r'^skip\b', ll):
+        return AbilityType.REPLACEMENT
+    # 614.1d: continuous "X enters tapped" / "X enters with"
+    if re.search(r'\benters(?: the battlefield)? (?:tapped|with\b)', ll) and not ll.startswith("this"):
+        return AbilityType.REPLACEMENT
+    # "if [subject] would [event]" pattern (without "instead" — partial replacement)
+    if re.match(r'^if .+\bwould\b', ll) and not re.match(r'^if you would (gain|lose) life', ll):
+        # Check it's really replacement not just a conditional static
+        if re.search(r'\binstead\b|\btwice\b|\bdouble\b', ll):
+            return AbilityType.REPLACEMENT
+
+    # ── 14. Equipped/enchanted creature grant ────────────────────────────────
+    if re.match(r'^equipped creature\b|^enchanted creature\b|^enchanted \w+ gets?\b|^enchanted \w+ has\b', ll):
+        return AbilityType.EQUIPPED_GRANT
+
+    # ── 15. Spell effect (rule 113.3a) ────────────────────────────────────────
+    # Any text on an instant/sorcery that's not one of the above is a spell ability
+    if is_spell_card:
+        return AbilityType.SPELL_EFFECT
+
+    # ── 16. Static ability (rule 604) — default ──────────────────────────────
+    return AbilityType.STATIC
+
+
+# ── Classifier helpers ────────────────────────────────────────────────────────
+
+def _find_cost_colon(line: str) -> Optional[int]:
+    """
+    Find the position of the colon that separates cost from effect in an
+    activated ability. Returns None if no such colon exists.
+
+    Rules:
+    - Cost appears before the colon
+    - Cost tokens: mana symbols {X}, {T}, {Q}, numbers, 'Sacrifice', 'Discard',
+      'Remove', 'Pay', 'Tap', 'Exile', named ability keyword + cost
+    - Colons inside reminder text (parentheses) don't count
+    - Colons in card-name strings don't count
+    - A colon in the middle of effect text (e.g. "choose one —") doesn't count
+    """
+    ll = line.lower()
+
+    # Skip lines that are clearly not activated abilities
+    # (pure reminder text, bullet options, etc.)
+    if line.strip().startswith('(') and line.strip().endswith(')'):
+        return None
+    if line.strip().startswith('•'):
+        return None
+
+    # Find first colon outside parentheses
+    depth = 0
+    first_colon = None
+    for i, ch in enumerate(line):
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+        elif ch == ':' and depth == 0:
+            first_colon = i
+            break
+
+    if first_colon is None:
+        return None
+
+    # Check that the text before the colon looks like a cost
+    cost_candidate = line[:first_colon].strip()
+    if _looks_like_cost(cost_candidate):
+        return first_colon
+
+    return None
+
+
+_COST_LEADING_WORDS = {
+    "sacrifice", "discard", "remove", "pay", "tap", "untap", "exile",
+    "return", "put", "reveal",
+}
+
+_NAMED_ABILITY_PREFIXES = {
+    "channel", "commander ninjutsu", "ninjutsu", "cycling", "evoke",
+    "chapter master", "three autostubs", "in you all things are possible",
+    "the minstrel's ballad",
+}
+
+
+def _looks_like_cost(text: str) -> bool:
+    """
+    Return True if text looks like an activated ability cost.
+    A cost contains at least one of: mana symbol, {T}, {Q}, a cost keyword,
+    or is a named ability keyword followed by a cost.
+    """
+    if not text:
+        return False
+    tl = text.lower().strip()
+
+    # Mana/tap/untap symbols
+    if re.search(r'\{[^}]+\}', text):
+        return True
+
+    # Tap N untapped [X] you control
+    if re.match(r'^tap \w', tl):
+        return True
+
+    # Leading cost verb: "Sacrifice this creature", "Discard a card", etc.
+    first_word = tl.split()[0] if tl.split() else ''
+    if first_word in _COST_LEADING_WORDS:
+        return True
+
+    # Named ability keyword costs: "Channel — {1}{G}, Discard..."
+    # "Commander ninjutsu {U}{B}"
+    for prefix in _NAMED_ABILITY_PREFIXES:
+        if tl.startswith(prefix):
+            return True
+
+    # Loyalty cost form accidentally reaching here (shouldn't, but guard)
+    if re.match(r'^[+\u2212\-]\d+$|^0$', tl):
+        return False
+
+    # Numeric cost alone: "3" or "1" — only valid if followed by comma or is sole cost
+    if re.match(r'^\d+$', tl):
+        return True
+
+    return False
+
+
+def _is_mana_ability(cost_text: str, effect_text: str) -> bool:
+    """
+    Per CR 605.1a, an activated ability is a mana ability if ALL of:
+    1. It doesn't require a target
+    2. It could add mana when it resolves
+    3. It is not a loyalty ability (already filtered before reaching here)
+
+    The 'could add mana' test: does the effect text contain an Add instruction?
+    The 'no target' test: does the cost NOT contain 'target'?
+
+    Key insight from the rules: side effects (damage to self, conditional sacrifice,
+    spending restrictions) do NOT disqualify a mana ability. Only having a target
+    in the cost disqualifies it.
+    """
+    # No target anywhere in the cost
+    if 'target' in cost_text.lower():
+        return False
+
+    # Effect must contain "Add {" or "add one mana" or "add [N] mana"
+    el = effect_text.lower()
+
+    # Split multi-sentence effects; check if ANY sentence adds mana
+    # (Talisman pattern: "Add {U} or {B}. This artifact deals 1 damage.")
+    sentences = re.split(r'\.\s+', el)
+    for sentence in sentences:
+        if re.match(r'^add\b', sentence.strip()):
+            return True
+        # "Add an amount of {G} equal to..."
+        if re.match(r'^add an amount', sentence.strip()):
+            return True
+
+    # "add X mana" patterns
+    if re.search(r'\badd\s+(?:one|two|three|\d+)\s+mana\b', el):
+        return True
+    if re.search(r'\badd\s+\{', el):
+        return True
+
+    # Remove-counter mana abilities (Peat Bog pattern):
+    # "{T}, Remove a depletion counter: Add {B}{B}."
+    # The remove-counter is a cost, not a target — still qualifies
+    if re.search(r'\badd\b', el) and re.search(r'\{[WUBRG0-9C/]+\}', effect_text):
+        return True
+
+    return False
+
+
+def _strip_reminder(line: str) -> str:
+    """Strip parenthetical reminder text from a line, keeping the ability text."""
+    # Remove trailing reminder: " (This creature can't be blocked...)"
+    result = re.sub(r'\s*\([A-Z][^)]{8,}\)\s*$', '', line.strip())
+    # Remove standalone reminder-only parens anywhere (rare)
+    result = re.sub(r'\s*\([A-Z][^)]{8,}\)', '', result)
+    return result.strip()
+
+
+def _is_keyword_line(clean: str) -> bool:
+    """
+    Return True if `clean` (reminder-stripped) consists entirely of keyword
+    ability declarations — i.e., comma-separated keyword words/phrases.
+    """
+    if not clean:
+        return False
+    parts = [p.strip().lower() for p in clean.split(',') if p.strip()]
+    if not parts:
+        return False
+    return all(_is_single_keyword(p) for p in parts)
+
+
+def _is_single_keyword(word: str) -> bool:
+    """
+    Check if a single word/phrase is a keyword ability declaration.
+    The full text (after reminder strip) must be:
+      - the keyword word alone, OR
+      - the keyword word followed by a cost/number parameter only
+    It must NOT be the keyword word followed by sentence text (that's a static).
+    """
+    word = word.lower().strip().rstrip('.')
+    if not word:
+        return True
+
+    # Exact match in simple keywords
+    if word in _SIMPLE_KEYWORDS:
+        return True
+
+    # Multi-word simple keywords
+    if word.startswith("first strike") or word.startswith("double strike"):
+        # Allow "first strike" alone or "first strike, ..." (handled by comma split)
+        remainder = word[len("first strike"):].strip()
+        return not remainder or remainder.startswith(',')
+    if word.startswith("double strike"):
+        remainder = word[len("double strike"):].strip()
+        return not remainder or remainder.startswith(',')
+    if word.startswith("commander ninjutsu"):
+        remainder = word[len("commander ninjutsu"):].strip()
+        return _is_cost_or_empty(remainder)
+
+    # Parameterized keyword: keyword_word followed by cost/number only
+    first = word.split()[0]
+    if first in _PARAMETERIZED_KEYWORD_STARTS:
+        remainder = word[len(first):].strip()
+        # Valid: empty, or a mana cost like "{3}{R}", or a number like "2"
+        # Invalid: a sentence like "costs you pay {1} less for each..."
+        return _is_cost_or_empty(remainder)
+
+    return False
+
+
+def _is_cost_or_empty(text: str) -> bool:
+    """
+    Return True if text is empty or looks like a keyword parameter:
+    a mana cost expression, a number, or a simple type restriction.
+    Return False if it looks like sentence/clause text.
+    """
+    text = text.strip().rstrip('.')
+    if not text:
+        return True
+    # Mana cost: starts with { or is purely mana symbols
+    if re.match(r'^\{[^}]+\}', text):
+        return True
+    # Pure number
+    if re.match(r'^\d+$', text):
+        return True
+    # Simple type restriction: "for artifacts", "for creature spells" — short phrase
+    # but NOT a full sentence with verbs
+    # Heuristic: contains a verb word that makes it a sentence
+    sentence_verbs = {'costs', 'pays', 'less', 'more', 'reduce', 'increases',
+                      'you', 'each', 'control', 'have', 'may', 'can'}
+    first_word = text.split()[0].lower().rstrip(',')
+    if first_word in sentence_verbs:
+        return False
+    # Short type qualifier: "for artifacts", "for enchantments" — up to 4 words, no verb
+    words = text.split()
+    if len(words) <= 4 and not any(w.lower() in sentence_verbs for w in words):
+        return True
+    return False
+
+
+def _first_word(ll: str) -> str:
+    """Return the first word of a lowercased line."""
+    parts = ll.split()
+    return parts[0] if parts else ""
+
+
+# ── Pattern matchers ──────────────────────────────────────────────────────────
+
+class PatternMatcher:
+    """
+    Ordered list of (regex_pattern, cdl_emitter_fn) pairs per ability type.
+    Most specific patterns first.
+    """
+
+    def __init__(self, keyword_store: KeywordStore):
+        self.kw_store = keyword_store
+
+    # ── Keywords ──────────────────────────────────────────────────────────────
+
+    def match_keyword_line(self, line: str) -> list[str]:
+        """Handle a keyword line (may be comma-separated list)."""
+        clean = re.sub(r'\s*\([^)]+\)', '', line).strip().rstrip('.')
+        parts = [p.strip() for p in clean.split(',') if p.strip()]
+        results = []
+        for part in parts:
+            cdl = self.kw_store.match(part)
+            if cdl:
+                results.append(f"  {cdl}")
+            else:
+                results.append(f"  # UNKNOWN_KEYWORD: {part}")
+        return results
+
+    # ── Mana abilities ────────────────────────────────────────────────────────
+    #
+    # Structure: MANA_ABILITY { COST: ... ADD_MANA: ... EFFECT?: [...] }
+    #
+    # Cost shapes (6): TAP, MANA+TAP, MANA+TAP+SAC, TAP+REMOVE, TAP_CREATURES, ZERO
+    # Output shapes (13): see _parse_mana_output
+    # Side effects handled inline — don't disqualify per CR 605.1a
+
+    def match_mana_ability(self, line: str, card: dict) -> list[str]:
+        # Step 1: split cost from effect at the cost colon
+        colon = _find_cost_colon(line)
+        if colon is None:
+            return [f"  # SPEC_GAP: mana ability no colon: {line}"]
+
+        cost_raw = line[:colon].strip()
+        effect_raw = line[colon + 1:].strip()
+
+        # Step 2: parse cost shape
+        cost_cdl = _parse_mana_cost(cost_raw)
+
+        # Step 3: parse output shape + side effects
+        add_mana, side_effects, limit = _parse_mana_output(effect_raw)
+
+        # Step 4: assemble
+        result = ["  MANA_ABILITY {"]
+
+        if limit:
+            result.append(f"    DURING: {limit}")
+
+        if len(cost_cdl) == 1:
+            result.append(f"    COST: {cost_cdl[0]}")
+        else:
+            result.append("    COST {")
+            result += [f"      {c}" for c in cost_cdl]
+            result.append("    }")
+
+        result.append(f"    ADD_MANA: {add_mana}")
+
+        if side_effects:
+            result.append("    EFFECT: [")
+            for se in side_effects:
+                result.append(f"      {se}")
+            result.append("    ]")
+
+        result.append("  }")
+        return result
+
+    # ── Activated abilities ───────────────────────────────────────────────────
+
+    def match_activated(self, line: str, card: dict) -> list[str]:
+        """Parse cost: effect pattern."""
+        # Split on first colon that follows the cost
+        cost_raw, _, effect_raw = line.partition(":")
+        cost_raw = cost_raw.strip()
+        effect_raw = effect_raw.strip()
+
+        if not effect_raw:
+            return [f"  # SPEC_GAP: activated with no effect: {line}"]
+
+        cost_lines = _parse_cost(cost_raw)
+        effect_lines = self.match_effect(effect_raw, card)
+
+        during = _infer_during(effect_raw, line)
+
+        result = ["  ACTIVATED {"]
+        if during:
+            result.append(f"    DURING: {during}")
+        if len(cost_lines) == 1 and cost_lines[0].startswith("MANA:") or cost_lines[0] == "TAP":
+            result.append(f"    COST: {cost_lines[0]}")
+        else:
+            result.append("    COST {")
+            result += [f"      {c}" for c in cost_lines]
+            result.append("    }")
+        result.append("    EFFECT: [")
+        result += [f"      {e}" for e in effect_lines]
+        result.append("    ]")
+        result.append("  }")
+        return result
+
+    # ── Triggered abilities ───────────────────────────────────────────────────
+
+    def match_triggered(self, line: str, card: dict) -> list[str]:
+        """Parse trigger condition and effect."""
+        ll = line.lower()
+        card_name = card.get("name", "")
+
+        # Split on first comma after the trigger condition
+        # "Whenever X, [condition,] effect"
+        trigger_text, _, effect_text = _split_trigger(line)
+        if not effect_text:
+            return [f"  # SPEC_GAP: triggered with no effect: {line}"]
+
+        event_block = self._build_event_block(trigger_text, card)
+        condition = _extract_condition(effect_text)
+        actual_effect = _strip_condition(effect_text) if condition else effect_text
+
+        may, actual_effect = _extract_may(actual_effect)
+        effect_lines = self.match_effect(actual_effect, card)
+
+        result = ["  TRIGGERED {"]
+        result += [f"    {e}" for e in event_block]
+        if condition:
+            result.append(f"    CONDITION: {condition}")
+        result.append("    EFFECT: [")
+        if may:
+            # wrap each effect with MAY: TRUE on the first one
+            for i, e in enumerate(effect_lines):
+                if i == 0:
+                    result.append(f"      {e}")
+                    result.append("      MAY: TRUE")
+                else:
+                    result.append(f"      {e}")
+        else:
+            result += [f"      {e}" for e in effect_lines]
+        result.append("    ]")
+        result.append("  }")
+        return result
+
+    def _build_event_block(self, trigger_text: str, card: dict) -> list[str]:
+        """Convert trigger condition text to CDL event block."""
+        ll = trigger_text.lower().strip()
+        card_name = card.get("name", "").lower()
+
+        # ── Phase/step events ──────────────────────────────────────────────
+        if re.match(r'at the beginning of your upkeep', ll):
+            return ["WHEN_UPKEEP_BEGIN { FILTER { YOU } }"]
+        if re.match(r'at the beginning of your end step', ll):
+            return ["WHEN_END_STEP_BEGIN { FILTER { YOU } }"]
+        if re.match(r'at the beginning of your draw step', ll):
+            return ["WHEN_DRAW_STEP_BEGIN { FILTER { YOU } }"]
+        if re.match(r'at the beginning of each (?:player\'s )?end step', ll):
+            return ["WHEN_END_STEP_BEGIN { }"]
+        if re.match(r"at the beginning of each player's upkeep", ll):
+            return ["WHEN_UPKEEP_BEGIN { }"]
+        if re.match(r"at the beginning of each player's draw step", ll):
+            return ["WHEN_DRAW_STEP_BEGIN { }"]
+        if re.match(r'at the beginning of combat on your turn', ll):
+            return ["WHEN_COMBAT_BEGIN { FILTER { YOU } }"]
+
+        # ── ETB events ─────────────────────────────────────────────────────
+        if re.match(r'when(?:ever)? (?:this (?:creature|permanent|artifact|enchantment|equipment)|' + re.escape(
+                card_name) + r') enters', ll):
+            return ["@WHEN_ETB { FILTER { SELF } }"]
+
+        # When X enters (named card referring to self)
+        if re.match(r'when ' + re.escape(card_name) + r' enters', ll):
+            return ["@WHEN_ETB { FILTER { SELF } }"]
+
+        # ── Dies events ────────────────────────────────────────────────────
+        if re.match(r'when(?:ever)? (?:this creature|' + re.escape(card_name) + r') dies', ll):
+            return ["WHEN_DIES { FILTER { SELF } }"]
+        if re.match(r'when(?:ever)? (?:a|another) creature (?:you control )?dies', ll):
+            ctrl = "YOU" if "you control" in ll else "ANY"
+            excl = " EXCEPT: SELF" if "another" in ll else ""
+            return [f"WHEN_DIES {{ FILTER {{ TYPE: \"Creature\" CONTROLLER: {ctrl}{excl} }} }}"]
+
+        # ── Attack events ──────────────────────────────────────────────────
+        if re.match(r'when(?:ever)? (?:this (?:creature|vehicle)|' + re.escape(card_name) + r') attacks', ll):
+            return ["WHEN_ATTACKS { FILTER { SELF } }"]
+        if re.match(r'when(?:ever)? (?:a |another )?creature you control attacks', ll):
+            excl = " EXCEPT: SELF" if "another" in ll else ""
+            return [f'WHEN_ATTACKS {{ FILTER {{ TYPE: "Creature" CONTROLLER: YOU{excl} }} }}']
+
+        # ── Cast events ────────────────────────────────────────────────────
+        if "you cast an artifact or enchantment spell" in ll:
+            return ['WHEN_CAST { FILTER { TYPE: ["Artifact", "Enchantment"] CONTROLLER: YOU } }']
+        if "you cast an instant or sorcery spell" in ll:
+            return ['WHEN_CAST { FILTER { TYPE: ["Instant", "Sorcery"] CONTROLLER: YOU } }']
+        if "you cast a noncreature spell" in ll:
+            return ['WHEN_CAST { FILTER { NOT { TYPE: "Creature" } CONTROLLER: YOU } }']
+        if "an opponent casts a spell" in ll:
+            return ['WHEN_CAST { FILTER { CONTROLLER: OPPONENT } }']
+        if "a player casts" in ll and "second spell" in ll:
+            return [
+                'WHEN_CAST {',
+                '  SELF.controller AS $caster',
+                '  FILTER { }',
+                '  CONDITION: COUNT($caster.spells_this_turn) EQ 2',
+                '}',
+            ]
+        if "you cast a myr spell" in ll:
+            return ['WHEN_CAST { FILTER { TYPE: "Myr" CONTROLLER: YOU } }']
+
+        # ── Draw events ────────────────────────────────────────────────────
+        if "you draw a card" in ll:
+            return ["@WHEN_DRAW { FILTER { YOU } }"]
+        if "an opponent draws a card" in ll:
+            return ["@WHEN_DRAW { FILTER { CONTROLLER: OPPONENT } }"]
+        if "a player draws a card" in ll or "whenever a player draws" in ll:
+            return ["@WHEN_DRAW { FILTER { ANY } }"]
+
+        # ── Damage events ──────────────────────────────────────────────────
+        if re.search(r'deals combat damage to (an opponent|a player)', ll):
+            subj = card_name if card_name in ll else "SELF"
+            tgt = "PLAYER"
+            return [f"WHEN_DAMAGE_DEALT {{ FILTER {{ SELF }} COMBAT: TRUE TARGET_TYPE: {tgt} }}"]
+
+        # ── Counter events ─────────────────────────────────────────────────
+        if "counter is put on a creature you control" in ll or "one or more.*counters.*put on" in ll:
+            return ['WHEN_COUNTER_ADDED { FILTER { TYPE: "Creature" CONTROLLER: YOU } }']
+
+        # ── Discard events ─────────────────────────────────────────────────
+        if "you discard a card" in ll:
+            return ["WHEN_DISCARD { FILTER { YOU } }"]
+
+        # ── Landfall ──────────────────────────────────────────────────────
+        if "land you control enters" in ll or "a land enters" in ll:
+            return ['WHEN_ZONE_CHANGE { FILTER { TYPE: "Land" CONTROLLER: YOU } TO: BATTLEFIELD }']
+
+        # ── Face-up ────────────────────────────────────────────────────────
+        if "turned face up" in ll:
+            return ["WHEN_ZONE_CHANGE { FILTER { SELF } TO: BATTLEFIELD }  # face-up event"]
+
+        # ── Equip events ───────────────────────────────────────────────────
+        if "whenever equipped creature" in ll and "deals combat damage" in ll:
+            return ["WHEN_DAMAGE_DEALT { FILTER { $equipped } COMBAT: TRUE TARGET_TYPE: PLAYER }"]
+
+        # ── Fallback ───────────────────────────────────────────────────────
+        return [f"# SPEC_GAP: event not matched: {trigger_text}"]
+
+    # ── Static abilities ──────────────────────────────────────────────────────
+
+    def match_static(self, line: str, card: dict) -> list[str]:
+        ll = line.lower().strip()
+        card_name = card.get("name", "").lower()
+
+        # "Creatures you control have haste"
+        m = re.match(r'^creatures you control (?:have|gain) (.+)', ll)
+        if m:
+            grant_text = m.group(1).rstrip('.')
+            grants = self._parse_keyword_grants(grant_text)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                '        FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }',
+            ] + [f"        {g}" for g in grants] + [
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Artifact creatures you control have menace"
+        m = re.match(r'^artifact creatures you control (?:have|gain) (.+)', ll)
+        if m:
+            grant_text = m.group(1).rstrip('.')
+            grants = self._parse_keyword_grants(grant_text)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                '        FILTER { TYPE: ["Artifact", "Creature"] CONTROLLER: YOU SELECTION: ALL }',
+            ] + [f"        {g}" for g in grants] + [
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Other creatures you control with flying get +1/+0"
+        m = re.match(r'^other (\w+ )?creatures you control(?: with (\w+))? get ([+\-]\d+)/([+\-]\d+)', ll)
+        if m:
+            extra_filter = f' TYPE: "{m.group(2).title()}"' if m.group(2) else ""
+            pw, tgh = m.group(3), m.group(4)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                f'        FILTER {{ TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }}',
+                "        EXCEPT: SELF",
+                f"        POWER: {pw}",
+                f"        TOUGHNESS: {tgh}",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "You may play an additional land on each of your turns"
+        if "may play an additional land" in ll:
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      ADDITIONAL_LAND_PLAY { PLAYER: YOU }",
+                "    ]",
+                "  }",
+            ]
+
+        # "You may play lands from your graveyard"
+        if "may play lands from your graveyard" in ll:
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      LAND_PLAY_FROM { PLAYER: YOU ZONE: YOU.graveyard }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Green spells you cast cost {1} less"
+        m = re.match(r'^(\w+) spells you cast cost (\{[^}]+\}) less', ll)
+        if m:
+            color_word = m.group(1)
+            reduction = m.group(2)
+            color = _color_word_to_symbol(color_word)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                f'        FILTER {{ COLOR: {color} CATEGORY: SPELL }}',
+                f'        COST_REDUCTION: "{reduction}"',
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "If one or more +1/+1 counters would be put on a creature you control, twice that many"
+        if "twice that many" in ll and "+1/+1 counter" in ll:
+            return [
+                "  REPLACE {",
+                '    EVENT: AS_COUNTER_ADDED { FILTER { TYPE: "Creature" CONTROLLER: YOU } } AS $event',
+                '    CONDITION: $event.counters."+1/+1" GTE 1',
+                "    WITH: [",
+                '      ADD_COUNTER FROM $event { COUNT: $event.counters."+1/+1" * 2 }',
+                "    ]",
+                "  }",
+            ]
+
+        # "If one or more tokens would be created under your control, twice that many"
+        if "twice that many" in ll and "token" in ll:
+            return [
+                "  REPLACE {",
+                "    EVENT: AS_CREATE_TOKEN { FILTER { CONTROLLER: YOU } } AS $event",
+                "    WITH: [",
+                "      CREATE_TOKEN FROM $event { COUNT: $event.tokens.count * 2 }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Combat damage that would be dealt by creatures you control can't be prevented"
+        if "can't be prevented" in ll and "combat damage" in ll:
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                '      GRANT {',
+                '        FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }',
+                '        DAMAGE_UNPREVENTABLE',
+                '      }',
+                "    ]",
+                "  }",
+            ]
+
+        # "CARDNAME can't be blocked by creatures with power 2 or less"
+        m = re.match(r'^' + re.escape(card_name) + r" can't be blocked by creatures with power (\d+) or less", ll)
+        if m:
+            n = m.group(1)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      CANT {",
+                f'        FILTER {{ TYPE: "Creature" POWER: LTE {n} SELECTION: ALL }}',
+                "        EFFECTS: [ BLOCK { SELF } ]",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Your opponents can't cast spells during your turn"
+        if "opponents can't cast spells during your turn" in ll:
+            return [
+                "  STATIC {",
+                "    DURING: YOUR_TURN",
+                "    EFFECT: [",
+                "      CANT {",
+                '        FILTER { CONTROLLER: OPPONENT SELECTION: ALL }',
+                '        EFFECTS: [ CAST { } ]',
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Creatures can't attack you unless ..." (Windborn Muse pattern)
+        if "creatures can't attack you unless" in ll:
+            return [f"  # SPEC_GAP: conditional attack restriction: {line}"]
+
+        # "This artifact doesn't untap during your untap step"
+        if "doesn't untap during your untap step" in ll:
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      CANT {",
+                "        SELF",
+                "        EFFECTS: [UNTAP]",
+                "        DURATION: UNTAP_STEP",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        return [f"  # SPEC_GAP: static pattern unmatched: {line}"]
+
+    def _parse_keyword_grants(self, text: str) -> list[str]:
+        """Convert 'haste and lifelink' or 'flying' into @KEYWORD lines."""
+        # Split on "and" and ","
+        parts = re.split(r',\s*|\s+and\s+', text.strip().rstrip('.'))
+        result = []
+        for part in parts:
+            part = part.strip()
+            if not part:
+                continue
+            cdl = self.kw_store.match(part)
+            if cdl:
+                result.append(cdl)
+            else:
+                result.append(f"# UNKNOWN_KEYWORD: {part}")
+        return result
+
+    # ── Spell effects ─────────────────────────────────────────────────────────
+
+    def match_spell_body(self, oracle: str, card: dict) -> list[str]:
+        """Match full spell oracle text into SPELL { EFFECT: [...] }."""
+        lines_in = [l.strip() for l in oracle.split('\n') if l.strip()]
+        effect_lines = []
+
+        for line in lines_in:
+            ll = line.lower()
+            # Skip reminder text
+            if re.match(r'^\([A-Z]', line) and line.endswith(')'):
+                continue
+            # Keywords at top of spells (e.g. CANT_BE_COUNTERED handled at header level)
+            if "can't be countered" in ll:
+                continue
+            # Additional cost → ADDL_COST at header level
+            if ll.startswith("as an additional cost"):
+                continue
+            # Alternate cost (Force of Will pattern) → ALT_COST at header level
+            if "rather than pay this spell's mana cost" in ll:
+                continue
+            # Cost reduction for spell itself
+            if "this spell costs" in ll and "less" in ll:
+                continue  # handled in header COST_REDUCTION
+
+            # Bullet point modes (CHOICE)
+            if line.startswith('•'):
+                effect_lines.append(f"# CHOICE_OPTION: {line[1:].strip()}")
+                continue
+
+            # Overload keyword on spell
+            if ll.startswith('overload'):
+                continue  # handled as KEYWORD on card
+
+            # Flash back on spell
+            if ll.startswith('flashback') or ll.startswith('harmonize'):
+                continue  # handled as KEYWORD on card
+
+            matched = self.match_effect(line, card)
+            effect_lines += matched
+
+        return effect_lines
+
+    # ── Equipped/enchanted creature grants ───────────────────────────────────
+
+    def match_equipped_grant(self, line: str, card: dict) -> list[str]:
+        """
+        Handle static grants via $equipped or $enchanted binding.
+        E.g. "Equipped creature gets +3/+2."
+             "Equipped creature has hexproof and haste."
+             "Enchanted creature gets +4/+4 and has [ability]."
+        """
+        ll = line.lower().strip().rstrip('.')
+        binding = "$equipped" if ll.startswith("equipped") else "$enchanted"
+
+        result = [
+            "  STATIC {",
+            "    EFFECT: [",
+            f"      GRANT {{ {binding}",
+        ]
+
+        # gets +P/+T
+        m = re.match(r'^(?:equipped|enchanted) creature gets ([+\-]\d+)/([+\-]\d+)', ll)
+        if m:
+            pw, tg = m.group(1), m.group(2)
+            result.append(f"        POWER: {pw}")
+            result.append(f"        TOUGHNESS: {tg}")
+            # Check for "for each X you control" rider
+            rider = re.search(r'for each (.+)', ll)
+            if rider:
+                result.append(f"        # PER: {rider.group(1)}")
+            result += ["      }", "    ]", "  }"]
+            return result
+
+        # has [keywords and/or abilities]
+        m = re.match(r'^(?:equipped|enchanted) creature has (.+)', ll)
+        if m:
+            grants_text = m.group(1)
+            grants = self._parse_keyword_grants(grants_text)
+            for g in grants:
+                result.append(f"        {g}")
+            result += ["      }", "    ]", "  }"]
+            return result
+
+        # fallback
+        result[-1] = f"      # SPEC_GAP: equipped grant: {line}"
+        result += ["    ]", "  }"]
+        return result
+
+    # ── Replacement effects ───────────────────────────────────────────────────
+
+    def match_replacement(self, line: str, card: dict) -> list[str]:
+        """
+        Handle replacement effects (rule 614):
+          614.1a — "instead"
+          614.1b — "skip"
+          614.1c — "As this [permanent] enters"
+          614.1d — continuous "[Objects] enter tapped"
+        """
+        ll = line.lower().strip()
+
+        # ── "twice that many" counter doubling ───────────────────────────────
+        if "twice that many" in ll and "+1/+1 counter" in ll:
+            return [
+                "  REPLACE {",
+                '    EVENT: AS_COUNTER_ADDED { FILTER { TYPE: "Creature" CONTROLLER: YOU } } AS $event',
+                '    CONDITION: $event.counter_type EQ "+1/+1"',
+                "    WITH: [",
+                '      ADD_COUNTER { $event.target NAME: "+1/+1" COUNT: $event.amount * 2 }',
+                "    ]",
+                "  }",
+            ]
+
+        # ── "twice that many tokens" ──────────────────────────────────────────
+        if "twice that many" in ll and "token" in ll:
+            return [
+                "  REPLACE {",
+                "    EVENT: AS_CREATE_TOKEN { FILTER { CONTROLLER: YOU } } AS $event",
+                "    WITH: [",
+                "      CREATE_TOKEN FROM $event { COUNT: $event.count * 2 }",
+                "    ]",
+                "  }",
+            ]
+
+        # ── "If you would gain life, you gain twice that much life instead" ───
+        if "would gain" in ll and "life" in ll and ("twice" in ll or "instead" in ll):
+            return [
+                "  REPLACE {",
+                "    EVENT: AS_GAIN_LIFE { FILTER { YOU } } AS $event",
+                "    WITH: [",
+                "      GAIN_LIFE { PLAYER: YOU AMOUNT: $event.amount * 2 }",
+                "    ]",
+                "  }",
+            ]
+
+        # ── ETB replacement: "As this [permanent] enters, choose..." ─────────
+        if re.match(r'^as (?:this|it)\b', ll):
+            return [f"  # SPEC_GAP: ETB replacement: {line}"]
+
+        # ── "If this artifact would enter, discard a land card instead" ──────
+        if "would enter" in ll and "instead" in ll:
+            return [f"  # SPEC_GAP: zone-entry replacement: {line}"]
+
+        # ── Continuous "[Objects] enter tapped" ──────────────────────────────
+        if re.search(r'\benters?(?: the battlefield)? tapped\b', ll) and not ll.startswith("this"):
+            return [f"  # SPEC_GAP: continuous ETB replacement: {line}"]
+
+        # ── Generic "instead" fallback ────────────────────────────────────────
+        if "instead" in ll:
+            return [f"  # SPEC_GAP: replacement (instead): {line}"]
+
+        return [f"  # SPEC_GAP: replacement: {line}"]
+
+    # ── Effect matcher (shared by activated/triggered/spell) ─────────────────
+
+    def match_effect(self, text: str, card: dict, _depth: int = 0) -> list[str]:
+        """
+        Map a single effect clause to CDL effect block(s).
+        Returns list of CDL lines (without outer indentation).
+        _depth guards against recursive compound splitting.
+        """
+        ll = text.lower().strip().rstrip('.')
+        card_name = card.get("name", "").lower()
+
+        if not ll:
+            return []
+
+        # Guard: don't recurse deeper than 1 level for compound splitting
+        def _sub(t: str) -> list[str]:
+            return self.match_effect(t, card, _depth + 1) if _depth < 1 else [f"# SPEC_GAP: effect not matched: {t}"]
+
+        # ── CHOICE ────────────────────────────────────────────────────────
+        if re.match(r'^choose (one|two|one or more|one or both)', ll):
+            return self._match_choice(text, card)
+
+        # ── DRAW ──────────────────────────────────────────────────────────
+        m = re.match(r'^(?:you )?draw(s)? (?:a card|(\d+) cards?)(?:\s+and\s+you\s+lose\s+1\s+life)?', ll)
+        if m:
+            n = int(m.group(2)) if m.group(2) else 1
+            lines = [f"DRAW {{ PLAYER: YOU COUNT: {n} }}"]
+            if "lose 1 life" in ll:
+                lines.append("LOSE_LIFE { PLAYER: YOU AMOUNT: 1 }")
+            return lines
+
+        # "Draw two cards. You may play an additional land this turn." — compound
+        # Catch "draw N cards" as standalone (sub-sentence from compound splitter)
+        m = re.match(r'^draw (?:a card|(\w+) cards?)$', ll)
+        if m:
+            n = _word_to_num(m.group(1)) if m.group(1) else 1
+            return [f"DRAW {{ PLAYER: YOU COUNT: {n} }}"]
+
+        m = re.match(r'^target player draws? (\d+|a|two|three) cards?', ll)
+        if m:
+            n = _word_to_num(m.group(1))
+            return [f"DRAW {{ PLAYER: $target COUNT: {n} }}"]
+
+        m = re.match(r'^(?:each|all) opponents? draws? (\d+|a|two|three) cards?', ll)
+        if m:
+            n = _word_to_num(m.group(1))
+            return [f"DRAW {{ PLAYER: OPPONENTS COUNT: {n} }}"]
+
+        # Draw additional card each draw step
+        if "draws an additional card" in ll:
+            return ["DRAW { PLAYER: SELF.player COUNT: 1 }"]
+
+        # ── DISCARD ───────────────────────────────────────────────────────
+        m = re.match(r'^discard (?:your hand|all cards in your hand)', ll)
+        if m:
+            return ["DISCARD { PLAYER: YOU COUNT: ALL }"]
+
+        m = re.match(r'^then discard (?:a card|(\d+|two|three) cards?)', ll)
+        if m:
+            n = _word_to_num(m.group(1)) if m.group(1) else 1
+            return [f"DISCARD {{ PLAYER: YOU COUNT: {n} }}"]
+
+        m = re.match(r'^discard (?:a card|(\d+|two|three) cards?)(?:s)? at random', ll)
+        if m:
+            n = _word_to_num(m.group(1)) if m.group(1) else 1
+            return [f"DISCARD {{ PLAYER: YOU COUNT: {n} MODE: RANDOM }}"]
+
+        m = re.match(r'^discard (?:a card|(\d+|two|three) cards?)', ll)
+        if m:
+            n = _word_to_num(m.group(1)) if m.group(1) else 1
+            return [f"DISCARD {{ PLAYER: YOU COUNT: {n} }}"]
+
+        m = re.match(r'^target player discards? (?:a card|(\d+|two|three) cards?)', ll)
+        if m:
+            n = _word_to_num(m.group(1)) if m.group(1) else 1
+            return [f"DISCARD {{ PLAYER: $target COUNT: {n} }}"]
+
+        # ── COUNTER ───────────────────────────────────────────────────────
+        if re.match(r'^counter target (?:noncreature )?(?:spell|instant|sorcery|enchantment|artifact)', ll):
+            filter_clause = _build_counter_filter(ll)
+            return [
+                f"COUNTER {{\n  TARGET {{\n    TARGET_CLASSES: [SPELL]\n    {filter_clause}\n  }} AS $countered\n}}"]
+
+        if re.match(r'^counter target spell', ll):
+            return ["COUNTER {\n  TARGET { TARGET_CLASSES: [SPELL] } AS $countered\n}"]
+
+        # ── DESTROY ───────────────────────────────────────────────────────
+        m = re.match(
+            r"^destroy target ((?:nonland |noncreature |artifact or )?(?:permanent|creature|artifact|enchantment|planeswalker))",
+            ll)
+        if m:
+            filter_str = _build_destroy_filter(m.group(0), ll)
+            # Append MV constraint if present: "with mana value N or greater/less"
+            mv = _extract_mv_constraint(ll)
+            if mv:
+                filter_str += f" {mv}"
+            result = []
+            if "can't be regenerated" in ll:
+                result.append("CANT_REGENERATE { $target DURATION: END_OF_TURN }")
+            result.append(
+                f"DESTROY {{\n  TARGET {{\n    TARGET_CLASSES: [PERMANENT]\n    FILTER {{ {filter_str} }}\n  }} AS $target\n}}")
+            return result
+
+        if re.match(r'^destroy all creatures', ll):
+            return ["DESTROY { FILTER { TYPE: \"Creature\" SELECTION: ALL } }"]
+
+        if re.match(r'^destroy all nonland permanents your opponents control', ll):
+            return ["DESTROY { FILTER { CATEGORY: NONLAND CONTROLLER: OPPONENT SELECTION: ALL } }"]
+
+        # ── EXILE ─────────────────────────────────────────────────────────
+        m = re.match(
+            r'^exile target ((?:nonland |noncreature )?(?:permanent|creature|artifact|enchantment|planeswalker))(?: (?:an opponent|you don\'t) controls?)?',
+            ll)
+        if m:
+            filter_str = _build_exile_filter(ll)
+            return [
+                f"EXILE {{\n  TARGET {{\n    TARGET_CLASSES: [PERMANENT]\n    FILTER {{ {filter_str} }}\n  }} AS $exiled\n}}"]
+
+        if re.match(r'^exile target (?:permanent )?with mana value', ll):
+            m2 = re.search(r'mana value (\d+) or greater', ll)
+            n = m2.group(1) if m2 else "4"
+            return [
+                f"EXILE {{\n  TARGET {{\n    TARGET_CLASSES: [PERMANENT]\n    FILTER {{ MV: GTE {n} }}\n  }} AS $exiled\n}}"]
+
+        if re.match(r'^exile target creature card from a graveyard', ll):
+            return [
+                "EXILE {\n  TARGET {\n    TARGET_CLASSES: [CARD]\n    ZONE: ALL.graveyard\n    FILTER { TYPE: \"Creature\" }\n  } AS $exiled\n  FROM: ALL.graveyard\n}"]
+
+        # ── RETURN TO HAND ────────────────────────────────────────────────
+        m = re.match(r'^return target (nonland )?(permanent|creature)', ll)
+        if m:
+            type_filter = "CATEGORY: NONLAND" if m.group(1) else 'TYPE: "Creature"'
+            ctrl = "CONTROLLER: OPPONENT" if "you don't control" in ll or "opponent controls" in ll else ""
+            filter_parts = " ".join(filter(None, [type_filter, ctrl]))
+            return [
+                f"MOVE {{",
+                f"  TARGET {{",
+                f"    TARGET_CLASSES: [PERMANENT]",
+                f"    FILTER {{ {filter_parts} }}",
+                f"  }} AS $target",
+                f"  TO: $target.owner.hand",
+                f"}}",
+            ]
+
+        m = re.match(r'^return target (nonland )?permanent (?:you control )?to its owner\'s hand', ll)
+        if m:
+            ctrl = "CONTROLLER: YOU" if "you control" in ll else ""
+            type_f = "CATEGORY: NONLAND" if m.group(1) else "CATEGORY: PERMANENT"
+            filter_parts = " ".join(filter(None, [type_f, ctrl]))
+            return [
+                "MOVE {",
+                "  TARGET {",
+                "    TARGET_CLASSES: [PERMANENT]",
+                f"    FILTER {{ {filter_parts} }}",
+                "  } AS $target",
+                "  TO: $target.owner.hand",
+                "}",
+            ]
+
+        # ── GAIN/LOSE LIFE ────────────────────────────────────────────────
+        m = re.match(r'^you gain (\d+|\$\w+) life', ll)
+        if m:
+            return [f"GAIN_LIFE {{ PLAYER: YOU AMOUNT: {m.group(1)} }}"]
+
+        m = re.match(r'^(?:its controller|target player|that player)(?:\'s controller)? (?:gains|gain) life equal to',
+                     ll)
+        if m:
+            if "power" in ll:
+                return ["GAIN_LIFE { PLAYER: $target.controller AMOUNT: $target.power }"]
+            return [f"# SPEC_GAP: life gain amount unknown: {text}"]
+
+        m = re.match(r'^you lose (\d+) life', ll)
+        if m:
+            return [f"LOSE_LIFE {{ PLAYER: YOU AMOUNT: {m.group(1)} }}"]
+
+        m = re.match(r'^(?:each )?opponents? (?:lose|loses) (\d+) life', ll)
+        if m:
+            return [f"LOSE_LIFE {{ PLAYER: OPPONENTS AMOUNT: {m.group(1)} }}"]
+
+        m = re.match(r'^you lose life equal to', ll)
+        if m:
+            if "mana value" in ll:
+                return ["LOSE_LIFE { PLAYER: YOU AMOUNT: $target.mv }"]
+            return [f"# SPEC_GAP: life loss amount: {text}"]
+
+        # ── DAMAGE ────────────────────────────────────────────────────────
+        m = re.match(
+            r'^(?:\w[\w\s,]+ )?deals? (\d+|\$\w+|that much) damage to (?:each creature|each opponent|each player|target|that player|you|' + re.escape(
+                card_name) + r')', ll)
+        if m:
+            return self._match_damage(text, card)
+
+        # ── ADD COUNTER ───────────────────────────────────────────────────
+        # Handle compound: "Put counters on X. Those creatures gain Y until EOT."
+        # Also handles: "Put N counters on each [type] you control"
+        # And: "Put N counters on [Cardname]. It gains X until EOT."
+        m = re.match(r'^put (?:a |an? )?(\+1/\+1|-1/-1|charge|lore|page|age|depletion|loyalty|energy) counter on', ll)
+        if m:
+            counter = m.group(1)
+            subj = _infer_counter_subject(ll)
+            results = [f'ADD_COUNTER {{ {subj} NAME: "{counter}" }}']
+            trailing = re.search(r'\.\s+those creatures gain (.+?) until (end of turn|your next turn)', ll)
+            if trailing:
+                grant_text = trailing.group(1).strip()
+                duration = "END_OF_TURN" if "end of turn" in trailing.group(2) else "YOUR_NEXT_TURN"
+                grants = self._parse_keyword_grants(grant_text)
+                results.append(f"GRANT {{ {subj} {' '.join(grants)} DURATION: {duration} }}")
+            return results
+
+        # "Put N +1/+1 counters on each [type] you control"
+        m = re.match(r'^put (\w+) (\+1/\+1|-1/-1) counters on each (\w+) you control', ll)
+        if m:
+            n = _word_to_num(m.group(1))
+            counter = m.group(2)
+            type_word = m.group(3).title()
+            return [
+                f'ADD_COUNTER {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU SELECTION: ALL }} NAME: "{counter}" COUNT: {n} }}']
+
+        # "Put N +1/+1 counters on [Cardname/this creature]. It gains X until EOT."
+        # Match on full card name OR first word of card name (Baylen, etc.)
+        card_first_word = re.escape(card_name.split(',')[0].split(' ')[0])
+        m = re.match(r'^put (\w+) (\+1/\+1) counters on (?:' + re.escape(
+            card_name) + r'|' + card_first_word + r'|this creature|this permanent)', ll)
+        if m:
+            n = _word_to_num(m.group(1))
+            counter = m.group(2)
+            results = [f'ADD_COUNTER {{ SELF NAME: "{counter}" COUNT: {n} }}']
+            gain_m = re.search(r'\.\s+it gains (.+?) until end of turn', ll)
+            if gain_m:
+                grants = self._parse_keyword_grants(gain_m.group(1))
+                results.append(f"GRANT {{ SELF {' '.join(grants)} DURATION: END_OF_TURN }}")
+            return results
+
+        m = re.match(r'^put (\d+) (\+1/\+1) counters on', ll)
+        if m:
+            n, counter = m.group(1), m.group(2)
+            subj = _infer_counter_subject(ll)
+            return [f'ADD_COUNTER {{ {subj} NAME: "{counter}" COUNT: {n} }}']
+
+        # ── SEARCH ────────────────────────────────────────────────────────
+        m = re.match(r'^search your library for(?: up to (\w+))? ([\w\s]+?) card', ll)
+        if m:
+            return self._match_search(text, card)
+
+        # ── CREATE TOKEN ──────────────────────────────────────────────────
+        m = re.match(r'^create (?:a |an? )?(?:(\d+) )?(.+?) (?:creature )?token', ll)
+        if m:
+            return self._match_create_token(text, card)
+
+        # ── MILL ──────────────────────────────────────────────────────────
+        m = re.match(r'^mill (?:a card|(\d+) cards?)', ll)
+        if m:
+            n = int(m.group(1)) if m.group(1) else 1
+            return [f"MILL {{ PLAYER: YOU COUNT: {n} }}"]
+
+        # ── UNTAP ─────────────────────────────────────────────────────────
+        m = re.match(
+            r'^untap (?:up to (\w+) (?:target )?lands?|this (?:artifact|creature|permanent)|each myr you control)', ll)
+        if m:
+            if "myr" in ll:
+                return ['UNTAP { FILTER { TYPE: "Myr" CONTROLLER: YOU SELECTION: ALL } }']
+            if "this" in ll:
+                return ["UNTAP { SELF }"]
+            n_word = m.group(1) or "two"
+            n = _word_to_num(n_word)
+            return [
+                "UNTAP {",
+                "  CHOOSE {",
+                "    FROM: BATTLEFIELD",
+                f"    COUNT: RANGE 0..{n}",
+                '    FILTER { TYPE: "Land" CONTROLLER: YOU }',
+                "  }",
+                "}",
+            ]
+
+        # ── PUMP — gets +N/+N [and gains X] until end of turn ───────────────
+        # Handles fixed (+2/+2), variable (+X/-X), and "where X is N" forms
+        m = re.match(
+            r'^(this creature|it|target (?:creature|permanent)|all (?:other )?creatures?(?:[^,]+)?|creatures you control|other creatures you control)\s+gets?\s+([+\-]\d+|[+\-]x)/([+\-]\d+|[+\-]x)',
+            ll)
+        if m:
+            subj_text = m.group(1).strip()
+            pw, tg = m.group(2), m.group(3)
+            subj = _resolve_pump_subject(subj_text)
+            duration = "END_OF_TURN"
+            results = [f"GRANT {{ {subj} POWER: {pw.upper()} TOUGHNESS: {tg.upper()} DURATION: {duration} }}"]
+            gain_m = re.search(r'and (?:gains?|has) (.+?) until end of turn', ll)
+            if gain_m:
+                grants = self._parse_keyword_grants(gain_m.group(1))
+                results.append(f"GRANT {{ {subj} {' '.join(grants)} DURATION: {duration} }}")
+            return results
+
+        # "+X/+X where X is the number of Y" — variable pump
+        m = re.match(
+            r'^(?:other )?creatures? you control gets? \+x/\+x until end of turn,? where x is (?:the number of )?(.+)',
+            ll)
+        if m:
+            count_clause = m.group(1).strip().rstrip('.')
+            count_filter = _per_clause_to_filter(count_clause)
+            return [
+                f"GRANT {{ FILTER {{ TYPE: \"Creature\" CONTROLLER: YOU SELECTION: ALL }} POWER: +$X TOUGHNESS: +$X DURATION: END_OF_TURN WHERE: $X EQ {count_filter} }}"]
+
+        # Named subject pump: "Put three +1/+1 counters on [Cardname]. It gains trample until end of turn."
+        m = re.match(r'^put (\w+) (\+1/\+1) counters on (?:' + re.escape(card_name) + r'|this creature)', ll)
+        if m:
+            n = _word_to_num(m.group(1))
+            counter = m.group(2)
+            results = [f'ADD_COUNTER {{ SELF NAME: "{counter}" COUNT: {n} }}']
+            gain_m = re.search(r'\.\s+it gains (.+?) until end of turn', ll)
+            if gain_m:
+                grants = self._parse_keyword_grants(gain_m.group(1))
+                results.append(f"GRANT {{ SELF {' '.join(grants)} DURATION: END_OF_TURN }}")
+            return results
+
+        # ── GRANT KEYWORDS UNTIL EOT ──────────────────────────────────────
+        # "Creatures you control gain deathtouch and lifelink until end of turn"
+        # "Target creature gains flying until end of turn"
+        # "Until end of turn, target creature gains trample and..."
+        m = re.match(
+            r'^(?:until end of turn, )?(?:(creatures you control|target (?:creature|permanent)|all creatures|each creature you control|that creature|it))\s+(?:gains?|have)\s+(.+?)\s+until end of turn',
+            ll)
+        if not m:
+            m = re.match(
+                r'^until end of turn,?\s+(?:(target (?:creature|permanent)|creatures you control|that creature))\s+(?:gains?|have)\s+(.+)',
+                ll)
+        if m:
+            subj_text = m.group(1).strip()
+            grant_text = m.group(2).strip().rstrip('.')
+            subj = _resolve_pump_subject(subj_text)
+            grants = self._parse_keyword_grants(grant_text)
+            return [f"GRANT {{ {subj} {' '.join(grants)} DURATION: END_OF_TURN }}"]
+
+        # "Gain control of target creature ... until end of turn"
+        # ── CHANGE_CONTROL ────────────────────────────────────────────────
+        m = re.match(r'^gain control of target (creature|permanent)', ll)
+        if m:
+            type_str = m.group(1).title()
+            ctrl = "CONTROLLER: OPPONENT" if "opponent controls" in ll else ""
+            mv = _extract_mv_constraint(ll)
+            filter_parts = " ".join(filter(None, [f'TYPE: "{type_str}"', ctrl, mv]))
+            duration = "DURATION: END_OF_TURN" if "until end of turn" in ll else ""
+            lines = [
+                "CHANGE_CONTROL {",
+                "  TARGET {",
+                "    TARGET_CLASSES: [PERMANENT]",
+                f"    FILTER {{ {filter_parts} }}",
+                "  } AS $target",
+                "  CONTROLLER: YOU",
+            ]
+            if duration:
+                lines.append(f"  {duration}")
+            lines.append("}")
+            # Untap + haste riders common with gain control
+            results = lines
+            if "untap that" in ll:
+                results = results + ["UNTAP { $target }"]
+            if "gains haste" in ll:
+                results = results + ["GRANT { $target @HASTE DURATION: END_OF_TURN }"]
+            return results
+
+        # ── REGENERATE ────────────────────────────────────────────────────
+        m = re.match(r'^regenerate (this creature|this permanent|target creature|target permanent|\w[\w\s]+)', ll)
+        if m:
+            subj_text = m.group(1).strip()
+            if "this" in subj_text:
+                subj = "SELF"
+            elif "target" in subj_text:
+                subj = "$target"
+            else:
+                subj = "SELF"
+            return [f"REGENERATE {{ {subj} }}"]
+
+        # ── TAP TARGET ────────────────────────────────────────────────────
+        m = re.match(r'^tap target (land|creature|permanent|artifact)', ll)
+        if m:
+            type_str = m.group(1).title()
+            ctrl = " CONTROLLER: OPPONENT" if "opponent controls" in ll else ""
+            return [
+                f'TAP {{ TARGET {{ TARGET_CLASSES: [PERMANENT] FILTER {{ TYPE: "{type_str}"{ctrl} }} }} AS $tapped }}']
+
+        # ── SCRY ──────────────────────────────────────────────────────────
+        m = re.match(r'^scry (\d+|x)', ll)
+        if m:
+            n = m.group(1).upper()
+            return [f"@SURVEIL({n})"]
+
+        # ── SURVEIL ───────────────────────────────────────────────────────
+        m = re.match(r'^surveil (\d+)', ll)
+        if m:
+            return [f"@SURVEIL({m.group(1)})"]
+
+        # ── PROLIFERATE ───────────────────────────────────────────────────
+        if re.match(r'^proliferate', ll):
+            return ["@PROLIFERATE"]
+
+        # ── CANT BE BLOCKED ───────────────────────────────────────────────
+        m = re.match(r"^target (\w+) can't be blocked this turn", ll)
+        if m:
+            type_str = m.group(1).title()
+            return [
+                "CANT {",
+                "  TARGET {",
+                f"    TARGET_CLASSES: [PERMANENT]",
+                f'    FILTER {{ TYPE: "{type_str}" }}',
+                "  } AS $target",
+                "  EFFECTS: [BLOCK { $target }]",
+                "  DURATION: END_OF_TURN",
+                "}",
+            ]
+
+        # ── DISTRIBUTE COUNTERS ───────────────────────────────────────────
+        # "Distribute N +1/+1 counters among one or two target creatures you control"
+        m = re.match(r'^distribute (\w+) (\+1/\+1|-1/-1|\w+) counters? among (one or two|one or more|up to \w+|target)',
+                     ll)
+        if m:
+            count_word, counter, among = m.group(1), m.group(2), m.group(3)
+            count = _word_to_num(count_word)
+            max_targets = 2 if "two" in among else _word_to_num(among.split()[-1]) if "up to" in among else 1
+            ctrl = " CONTROLLER: YOU" if "you control" in ll else ""
+            return [
+                "DISTRIBUTE {",
+                f'  COUNTER: "{counter}"',
+                f"  TOTAL: {count}",
+                "  TARGETS {",
+                "    TARGET_CLASSES: [PERMANENT]",
+                f'    FILTER {{ TYPE: "Creature"{ctrl} }}',
+                f"    COUNT: RANGE 1..{max_targets}",
+                "  }",
+                "}",
+            ]
+
+        # ── RETURN FROM GRAVEYARD ─────────────────────────────────────────
+        # "Return this card from your graveyard to your hand"
+        if re.match(r'^return this card from your graveyard to your hand', ll):
+            return ["MOVE { SELF FROM: YOU.graveyard TO: YOU.hand }"]
+
+        # "Return target creature card from a graveyard to the battlefield"
+        m = re.match(
+            r'^return target (creature|permanent|artifact|enchantment) card (?:with .+? )?from (?:a |your )?graveyard to the battlefield',
+            ll)
+        if m:
+            type_str = m.group(1).title()
+            mv = _extract_mv_constraint(ll)
+            filter_parts = " ".join(filter(None, [f'TYPE: "{type_str}"', mv]))
+            ctrl_dest = "$target.owner.control" if "owner's control" in ll else "YOU.control"
+            return [
+                "MOVE {",
+                "  TARGET {",
+                "    TARGET_CLASSES: [CARD]",
+                "    ZONE: ALL.graveyard",
+                f"    FILTER {{ {filter_parts} }}",
+                "  } AS $target",
+                "  TO: BATTLEFIELD",
+                f"  CONTROLLER: YOU",
+                "}",
+            ]
+
+        # "Put target creature card from a graveyard onto the battlefield"
+        m = re.match(r'^put target (creature|permanent) card from (?:a |your )?graveyard onto the battlefield', ll)
+        if m:
+            type_str = m.group(1).title()
+            owner = "$target.owner" if "under its owner" in ll else "YOU"
+            return [
+                "MOVE {",
+                "  TARGET {",
+                "    TARGET_CLASSES: [CARD]",
+                "    ZONE: ALL.graveyard",
+                f'    FILTER {{ TYPE: "{type_str}" }}',
+                "  } AS $target",
+                "  TO: BATTLEFIELD",
+                f"  CONTROLLER: {owner}",
+                "}",
+            ]
+
+        # ── LOOK AT LIBRARY ───────────────────────────────────────────────
+        # "Look at the top N cards of your library. You may put a [type] card
+        #  from among them onto the battlefield. Put the rest on the bottom..."
+        m = re.match(r'^look at the top (\w+) cards? of your library', ll)
+        if m:
+            n = _word_to_num(m.group(1))
+            lines = [f"LOOK {{ ZONE: YOU.library COUNT: {n} }} AS $top"]
+            # Check for "put onto battlefield" option
+            btf_m = re.search(
+                r'you may put (?:a |an? )?([\w\-]+ )?(?:non-human )?(\w+) card from among them onto the battlefield',
+                ll)
+            if btf_m:
+                type_str = (btf_m.group(2) or "creature").title()
+                lines += [
+                    "CHOOSE {",
+                    "  FROM: $top",
+                    "  COUNT: RANGE 0..1",
+                    f'  FILTER {{ TYPE: "{type_str}" }}',
+                    "} AS $chosen",
+                    "MOVE { $chosen TO: BATTLEFIELD }",
+                ]
+            # Put rest on bottom
+            if "bottom of your library" in ll:
+                lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.library LOCATION: BOTTOM ORDER: RANDOM }")
+            return lines
+
+        # ── COPY SPELL ────────────────────────────────────────────────────
+        # "Copy target instant or sorcery spell you control. You may choose new targets."
+        m = re.match(r'^copy target (instant or sorcery|instant|sorcery|spell) (?:spell )?you control', ll)
+        if m:
+            type_str = m.group(1)
+            if "or" in type_str:
+                type_filter = 'TYPE: ["Instant", "Sorcery"]'
+            else:
+                type_filter = f'TYPE: "{type_str.title()}"'
+            new_targets = "  RETARGET: OPTIONAL" if "you may choose new targets" in ll else ""
+            lines = [
+                "COPY_SPELL {",
+                "  TARGET {",
+                "    TARGET_CLASSES: [SPELL]",
+                f"    FILTER {{ {type_filter} CONTROLLER: YOU }}",
+                "  } AS $original",
+            ]
+            if new_targets:
+                lines.append(new_targets)
+            lines.append("}")
+            return lines
+
+        # ── CREATE COPY TOKEN ─────────────────────────────────────────────
+        # "Create a token that's a copy of target creature you control."
+        m = re.match(r"^create a token that'?s? a copy of target (creature|permanent)", ll)
+        if m:
+            type_str = m.group(1).title()
+            ctrl = " CONTROLLER: YOU" if "you control" in ll else ""
+            lines = [
+                "CREATE_TOKEN {",
+                f"  COPY_OF: TARGET {{",
+                "    TARGET_CLASSES: [PERMANENT]",
+                f'    FILTER {{ TYPE: "{type_str}"{ctrl} }}',
+                "  } AS $original",
+                "}",
+            ]
+            # "Sacrifice it at the beginning of the next end step"
+            if "sacrifice it at the beginning of the next end step" in ll:
+                lines += [
+                    "DELAYED_TRIGGER {",
+                    "  WHEN_END_STEP_BEGIN { ONCE: TRUE }",
+                    "  EFFECT: [ SACRIFICE { $token } ]",
+                    "}",
+                ]
+            return lines
+
+        # ── VARIABLE TOKEN CREATE (X = count of type) ─────────────────────
+        # "Create X 1/1 red Goblin creature tokens, where X is the number of Goblins you control"
+        m = re.match(
+            r'^create x (\d+)/(\d+) (\w+) (?:\w+ )?creature tokens?,? where x is the number of (\w+) you control', ll)
+        if m:
+            pw, tg = m.group(1), m.group(2)
+            color_word = m.group(3)
+            count_type = m.group(4).title()
+            color = _color_word_to_symbol(color_word)
+            return [
+                "CREATE_TOKEN {",
+                f"  COLOR: {color}",
+                '  TYPES: ["Creature"]',
+                f'  SUBTYPES: ["{count_type}"]',
+                f"  POWER: {pw}",
+                f"  TOUGHNESS: {tg}",
+                f'  COUNT: COUNT(BATTLEFIELD FILTER {{ TYPE: "{count_type}" CONTROLLER: YOU }})',
+                "}",
+            ]
+
+        # ── GAIN LIFE — target player ──────────────────────────────────────
+        m = re.match(r'^target player gains (\d+) life', ll)
+        if m:
+            return [f"GAIN_LIFE {{ PLAYER: $target AMOUNT: {m.group(1)} }}"]
+
+        # ── DAMAGE — named card or "it" ───────────────────────────────────
+        # "[Cardname] deals N damage to each opponent"
+        # Also catches "Ragost deals 3 damage" where card_name matches
+        m = re.match(r'^(?:' + re.escape(
+            card_name) + r'|it|this creature|this permanent|this spell) deals (\d+) damage to (each opponent|each player|target .+)',
+                     ll)
+        if m:
+            amount = m.group(1)
+            target_text = m.group(2)
+            if "each opponent" in target_text:
+                return [f"DAMAGE {{ OPPONENTS SOURCE: SELF AMOUNT: {amount} }}"]
+            elif "each player" in target_text:
+                return [f"DAMAGE {{ ALL_PLAYERS SOURCE: SELF AMOUNT: {amount} }}"]
+            else:
+                tc = _target_class_for(target_text)
+                return [
+                    "DAMAGE {",
+                    "  TARGET {",
+                    f"    TARGET_CLASSES: [{tc}]",
+                    "  } AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f"  AMOUNT: {amount}",
+                    "}",
+                ]
+
+        # Named card not matching card_name — try loose match on first word of line
+        m = re.match(r'^(\w[\w\s,]+?) deals (\d+) damage to (each opponent|each player|any target|target .+)', ll)
+        if m:
+            amount = m.group(2)
+            target_text = m.group(3)
+            if "each opponent" in target_text:
+                return [f"DAMAGE {{ OPPONENTS SOURCE: SELF AMOUNT: {amount} }}"]
+            elif "any target" in target_text:
+                return [
+                    "DAMAGE {",
+                    "  TARGET { TARGET_CLASSES: [CREATURE, PLANESWALKER, PLAYER] } AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f"  AMOUNT: {amount}",
+                    "}",
+                ]
+            elif "attacking or blocking" in target_text:
+                return [
+                    "DAMAGE {",
+                    "  TARGET {",
+                    "    TARGET_CLASSES: [CREATURE]",
+                    "    FILTER { STATUS: [ATTACKING, BLOCKING] }",
+                    "  } AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f"  AMOUNT: {amount}",
+                    "}",
+                ]
+            else:
+                tc = _target_class_for(target_text)
+                return [
+                    "DAMAGE {",
+                    "  TARGET { TARGET_CLASSES: [" + tc + "] } AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f"  AMOUNT: {amount}",
+                    "}",
+                ]
+
+        # "Rin and Seri deals damage to any target equal to the number of Dogs you control.
+        #  You gain life equal to the number of Cats you control."
+        # Handle compound by splitting sentences
+        if re.search(r'deals damage to (?:any target|target .+) equal to the number of', ll):
+            sentences = [s.strip() for s in re.split(r'\.\s+', text.strip().rstrip('.')) if s.strip()]
+            if len(sentences) > 1:
+                results = []
+                for s in sentences:
+                    results += _sub(s)
+                return results
+            # Single sentence
+            m = re.match(r'^.+ deals damage to (any target|target .+?) equal to the number of (\w+) you control', ll)
+            if m:
+                target_text = m.group(1)
+                count_type = m.group(2).title()
+                tc = "CREATURE, PLANESWALKER, PLAYER" if "any target" in target_text else _target_class_for(target_text)
+                return [
+                    "DAMAGE {",
+                    f"  TARGET {{ TARGET_CLASSES: [{tc}] }} AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f'  AMOUNT: COUNT(BATTLEFIELD FILTER {{ TYPE: "{count_type}" CONTROLLER: YOU }})',
+                    "}",
+                ]
+
+        # "you gain life equal to the number of [type] you control"
+        m = re.match(r'^you gain life equal to the number of (\w+) you control', ll)
+        if m:
+            count_type = m.group(1).title()
+            return [
+                f'GAIN_LIFE {{ PLAYER: YOU AMOUNT: COUNT(BATTLEFIELD FILTER {{ TYPE: "{count_type}" CONTROLLER: YOU }}) }}']
+        if m:
+            count_clause = m.group(1).strip()
+            target_clause = m.group(2).strip().rstrip('.')
+            count_filter = _per_clause_to_filter(count_clause)
+            tc = _target_class_for(f"target {target_clause}")
+            return [
+                "DAMAGE {",
+                "  TARGET {",
+                f"    TARGET_CLASSES: [{tc}]",
+                "  } AS $dmg_target",
+                "  SOURCE: SELF",
+                f"  AMOUNT: {count_filter}",
+                "}",
+            ]
+
+        # "Rin and Seri deals damage to any target equal to the number of Dogs"
+        m = re.match(
+            r'^(?:' + re.escape(card_name) + r') deals damage to any target equal to the number of (.+?) you control',
+            ll)
+        if m:
+            count_type = m.group(1).strip().title()
+            return [
+                "DAMAGE {",
+                "  TARGET { TARGET_CLASSES: [CREATURE, PLANESWALKER, PLAYER] } AS $dmg_target",
+                "  SOURCE: SELF",
+                f'  AMOUNT: COUNT(BATTLEFIELD FILTER {{ TYPE: "{count_type}" CONTROLLER: YOU }})',
+                "}",
+            ]
+
+        # ── COMPOUND: DRAW + DISCARD + CREATE TOKEN ────────────────────────
+        # "Draw two cards, then discard a card. Create a 1/1 colorless Pilot token..."
+        # Also handles "Draw N cards, then discard a card" as single sentence
+        if re.match(r'^draw (?:two|three|\d+) cards?,? (?:then|and) discard', ll) or \
+                re.match(r'^draw (?:two|three|\d+) cards?,? then discard', ll):
+            sentences = [s.strip() for s in re.split(r'\.\s+', text.strip().rstrip('.')) if s.strip()]
+            if len(sentences) > 1:
+                results = []
+                for s in sentences:
+                    results += _sub(s)
+                return results
+            # Single sentence: "draw N, then discard a card"
+            m2 = re.match(r'^draw (\w+) cards?,? (?:then|and) discard (?:a card|(\w+) cards?)', ll)
+            if m2:
+                draw_n = _word_to_num(m2.group(1))
+                disc_n = _word_to_num(m2.group(2)) if m2.group(2) else 1
+                return [
+                    f"DRAW {{ PLAYER: YOU COUNT: {draw_n} }}",
+                    f"DISCARD {{ PLAYER: YOU COUNT: {disc_n} }}",
+                ]
+
+        # ── COMPOUND: EXILE + EFFECT ───────────────────────────────────────
+        # "Exile target X from a graveyard. Each opponent loses N life."
+        if re.match(r'^exile target .+ from (?:a |your )?graveyard', ll):
+            sentences = [s.strip() for s in re.split(r'\.\s+', text.strip().rstrip('.')) if s.strip()]
+            if len(sentences) > 1:
+                results = []
+                for s in sentences:
+                    results += _sub(s)
+                return results
+            # Single exile sentence — parse type and zone
+            zone = "ALL.graveyard"
+            if "land card" in ll:
+                type_filter = 'TYPE: "Land"'
+            elif "instant or sorcery card" in ll:
+                type_filter = 'TYPE: ["Instant", "Sorcery"]'
+            elif "creature card" in ll:
+                type_filter = 'TYPE: "Creature"'
+            else:
+                type_filter = 'CATEGORY: CARD'
+            return [
+                "EXILE {",
+                "  TARGET {",
+                "    TARGET_CLASSES: [CARD]",
+                f"    ZONE: {zone}",
+                f"    FILTER {{ {type_filter} }}",
+                "  } AS $exiled",
+                "}",
+            ]
+
+        # ── COMPOUND: DRAW + LAND PLAY ─────────────────────────────────────
+        # "Draw two cards. You may play an additional land this turn."
+        if "draw" in ll and "play an additional land" in ll:
+            sentences = [s.strip() for s in re.split(r'\.\s+', text.strip().rstrip('.')) if s.strip()]
+            results = []
+            for s in sentences:
+                sl = s.lower()
+                if re.match(r'^draw', sl):
+                    results += _sub(s)
+                elif "additional land" in sl:
+                    results.append("ADDITIONAL_LAND_PLAY { PLAYER: YOU DURATION: END_OF_TURN }")
+                else:
+                    results += _sub(s)
+            return results
+
+        # ── ROLL DIE ──────────────────────────────────────────────────────
+        if re.search(r'roll a (?:six-sided |\d+-sided )?die', ll):
+            return [f"# SPEC_GAP: ROLL_DIE — no primitive in spec v0.49: {text}"]
+
+        # ── COMPOUND: DRAW + DISCARD (simple) ─────────────────────────────
+        # "Draw two cards, then discard a card"  (already handled above but
+        #  catch here if it slips through as a single sentence)
+        m = re.match(r'^draw (\w+) cards?,?\s+(?:then )?discard (\w+) cards?', ll)
+        if m:
+            draw_n = _word_to_num(m.group(1))
+            disc_n = _word_to_num(m.group(2))
+            return [
+                f"DRAW {{ PLAYER: YOU COUNT: {draw_n} }}",
+                f"DISCARD {{ PLAYER: YOU COUNT: {disc_n} }}",
+            ]
+
+        # ── DRAW EQUAL TO TOUGHNESS ───────────────────────────────────────
+        # "Draw cards equal to the sacrificed creature's toughness, then discard equal to its power"
+        if "draw cards equal to" in ll and "toughness" in ll:
+            results = ["DRAW { PLAYER: YOU COUNT: $sacrificed.toughness }"]
+            if "discard" in ll and "power" in ll:
+                results.append("DISCARD { PLAYER: YOU COUNT: $sacrificed.power }")
+            return results
+
+        # ── EACH OPPONENT LOSES / YOU GAIN (paired) ────────────────────────
+        # "Each opponent loses 10 life and you gain 10 life"
+        m = re.match(r'^each opponent loses (\d+) life and you gain (\d+) life', ll)
+        if m:
+            return [
+                f"LOSE_LIFE {{ PLAYER: OPPONENTS AMOUNT: {m.group(1)} }}",
+                f"GAIN_LIFE {{ PLAYER: YOU AMOUNT: {m.group(2)} }}",
+            ]
+
+        # ── CHOICES WITHIN ACTIVATED (Breya, Urza's Avenger) ──────────────
+        if re.match(r'^choose one', ll):
+            return self._match_choice(text, card)
+
+        # ── SURVIVE UNMATCHED ─────────────────────────────────────────────
+        return [f"# SPEC_GAP: effect not matched: {text}"]
+
+    def _match_damage(self, text: str, card: dict) -> list[str]:
+        ll = text.lower().strip()
+        card_name = card.get("name", "").lower()
+
+        # "deals damage to target X equal to..."
+        m = re.match(
+            r'(?:it )?deals? (?:that much|(\d+)) damage to (target (?:planeswalker|player|creature|opponent)|that player|each opponent|each creature|you)',
+            ll)
+        if m:
+            amount = m.group(1) if m.group(1) else "$event.amount"
+            target_text = m.group(2)
+            if target_text.startswith("target"):
+                return [
+                    "DAMAGE {",
+                    "  TARGET {",
+                    f"    TARGET_CLASSES: [{_target_class_for(target_text)}]",
+                    "  } AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f"  AMOUNT: {amount}",
+                    "}",
+                ]
+            elif "each opponent" in target_text:
+                return [f"DAMAGE {{ OPPONENTS SOURCE: SELF AMOUNT: {amount} }}"]
+            elif "each creature" in target_text:
+                return [f'DAMAGE {{ FILTER {{ TYPE: "Creature" SELECTION: ALL }} SOURCE: SELF AMOUNT: {amount} }}']
+            else:
+                return [f"DAMAGE {{ $target SOURCE: SELF AMOUNT: {amount} }}"]
+
+        # Any named card "deals N damage to each opponent/player/target"
+        # (covers Ragost, Rin and Seri, and any named card damage)
+        m = re.match(r'^(?:' + re.escape(
+            card_name) + r'|this (?:spell|creature|permanent)) deals (\d+) damage to (each opponent|each player|target .+|any target)',
+                     ll)
+        if m:
+            amount, target_text = m.group(1), m.group(2)
+            if "each opponent" in target_text:
+                return [f"DAMAGE {{ OPPONENTS SOURCE: SELF AMOUNT: {amount} }}"]
+            elif "each player" in target_text:
+                return [f"DAMAGE {{ ALL_PLAYERS SOURCE: SELF AMOUNT: {amount} }}"]
+            elif "any target" in target_text:
+                return [
+                    "DAMAGE {",
+                    "  TARGET { TARGET_CLASSES: [CREATURE, PLANESWALKER, PLAYER] } AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f"  AMOUNT: {amount}",
+                    "}",
+                ]
+            else:
+                tc = _target_class_for(target_text)
+                return [
+                    "DAMAGE {",
+                    f"  TARGET {{ TARGET_CLASSES: [{tc}] }} AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f"  AMOUNT: {amount}",
+                    "}",
+                ]
+
+        # Loose named card match (Ragost when card_name doesn't include comma)
+        m = re.match(r'^(\w+) deals (\d+) damage to (each opponent|each player|any target|target .+)', ll)
+        if m:
+            amount, target_text = m.group(2), m.group(3)
+            if "each opponent" in target_text:
+                return [f"DAMAGE {{ OPPONENTS SOURCE: SELF AMOUNT: {amount} }}"]
+            elif "any target" in target_text:
+                return [
+                    "DAMAGE {",
+                    "  TARGET { TARGET_CLASSES: [CREATURE, PLANESWALKER, PLAYER] } AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f"  AMOUNT: {amount}",
+                    "}",
+                ]
+            else:
+                tc = _target_class_for(target_text)
+                return [
+                    "DAMAGE {",
+                    f"  TARGET {{ TARGET_CLASSES: [{tc}] }} AS $dmg_target",
+                    "  SOURCE: SELF",
+                    f"  AMOUNT: {amount}",
+                    "}",
+                ]
+
+        # "Rin and Seri deals damage to any target equal to the number of Dogs you control"
+        m = re.match(r'^.+ deals damage to (any target|target .+) equal to the number of (\w+) you control', ll)
+        if m:
+            target_text = m.group(1)
+            count_type = m.group(2).title()
+            tc = "CREATURE, PLANESWALKER, PLAYER" if "any target" in target_text else _target_class_for(target_text)
+            return [
+                "DAMAGE {",
+                f"  TARGET {{ TARGET_CLASSES: [{tc}] }} AS $dmg_target",
+                "  SOURCE: SELF",
+                f'  AMOUNT: COUNT(BATTLEFIELD FILTER {{ TYPE: "{count_type}" CONTROLLER: YOU }})',
+                "}",
+            ]
+
+        # "attacking or blocking creature" target
+        if "attacking or blocking creature" in ll:
+            m2 = re.search(r'deals (\d+) damage', ll)
+            amount = m2.group(1) if m2 else "1"
+            return [
+                "DAMAGE {",
+                "  TARGET {",
+                "    TARGET_CLASSES: [CREATURE]",
+                "    FILTER { STATUS: [ATTACKING, BLOCKING] }",
+                "  } AS $dmg_target",
+                "  SOURCE: SELF",
+                f"  AMOUNT: {amount}",
+                "}",
+            ]
+
+        # "deals 13 damage to each creature" (Blasphemous Act)
+        m = re.match(r'(?:\w[\w\s]+ )?deals (\d+) damage to each creature', ll)
+        if m:
+            return [f'DAMAGE {{ FILTER {{ TYPE: "Creature" SELECTION: ALL }} SOURCE: SELF AMOUNT: {m.group(1)} }}']
+
+        return [f"# SPEC_GAP: damage pattern unmatched: {text}"]
+
+    def _match_search(self, text: str, card: dict) -> list[str]:
+        ll = text.lower()
+        lines = []
+
+        # up to N cards
+        up_to = re.search(r'up to (\w+)', ll)
+        count_word = up_to.group(1) if up_to else "1"
+        count = _word_to_num(count_word)
+        count_expr = f"RANGE 0..{count}" if up_to else str(count)
+
+        # determine filter
+        filter_parts = []
+        if "basic land" in ll:
+            filter_parts = ['TYPE: ["Basic", "Land"]']
+        elif "forest" in ll and "plains" not in ll:
+            filter_parts = ['TYPE: "Forest"']
+        elif "plains, island, swamp, or mountain" in ll:
+            filter_parts = ['TYPE: ["Plains", "Island", "Swamp", "Mountain"]']
+        elif "land" in ll and "basic" not in ll:
+            filter_parts = ['TYPE: "Land"']
+        elif "creature" in ll:
+            mv_match = re.search(r'mana value (?:x|(\d+)) or less', ll)
+            if mv_match:
+                mv = "$X" if "x or less" in ll else mv_match.group(1)
+                filter_parts = [f'TYPE: "Creature" MV: LTE {mv}']
+            else:
+                filter_parts = ['TYPE: "Creature"']
+        elif "enchantment" in ll:
+            mv_match = re.search(r'mana value (\d+) or less', ll)
+            if mv_match:
+                filter_parts = [f'TYPE: "Enchantment" MV: LTE {mv_match.group(1)}']
+            else:
+                filter_parts = ['TYPE: "Enchantment"']
+        elif "instant or sorcery" in ll:
+            filter_parts = ['TYPE: ["Instant", "Sorcery"]']
+        elif "artifact or enchantment" in ll:
+            filter_parts = ['TYPE: ["Artifact", "Enchantment"]']
+        elif "artifact" in ll:
+            filter_parts = ['TYPE: "Artifact"']
+        else:
+            filter_parts = []
+
+        # destination
+        if "put it onto the battlefield" in ll or "put them onto the battlefield" in ll:
+            dest = "BATTLEFIELD"
+            state = " STATE: TAPPED" if "tapped" in ll else ""
+        elif "put that card into your hand" in ll or "into your hand" in ll:
+            dest = "YOU.hand"
+            state = ""
+        elif "on top" in ll or "put that card on top" in ll:
+            dest = "YOU.library"
+            state = " LOCATION: TOP"
+        elif "put one onto the battlefield" in ll:
+            # Split destination (Cultivate pattern — handled as two moves)
+            dest = "SPLIT"
+            state = ""
+        else:
+            dest = "YOU.hand"
+            state = ""
+
+        reveal = "REVEAL: TRUE" if "reveal" in ll else ""
+
+        filter_str = " ".join(filter_parts)
+        search_block = ["SEARCH {"]
+        search_block.append(f"  ZONE: YOU.library")
+        if count_expr != "1":
+            search_block.append(f"  COUNT: {count_expr}")
+        if filter_str:
+            search_block.append(f"  FILTER {{ {filter_str} }}")
+        # Share-a-type constraint (Myriad Landscape pattern)
+        if "share a land type" in ll:
+            search_block.append("  ACTIVE_SELECTION AS $selections")
+            search_block.append("  CONSTRAIN: SHARES_ANY($selections.SUBTYPES)")
+        if reveal:
+            search_block.append(f"  {reveal}")
+        search_block.append("} AS $found")
+
+        lines += search_block
+
+        if dest == "SPLIT":
+            # Cultivate: one onto battlefield tapped, one to hand
+            lines += [
+                "MOVE { $found[0] TO: BATTLEFIELD STATE: TAPPED }",
+                "MOVE { $found[1] TO: YOU.hand }",
+            ]
+        elif dest == "BATTLEFIELD":
+            lines.append(f"MOVE {{ $found TO: {dest}{state} }}")
+        elif dest == "YOU.library":
+            lines.append(f"MOVE {{ $found TO: {dest}{state} }}")
+        elif dest == "YOU.hand":
+            lines.append(f"MOVE {{ $found TO: YOU.hand }}")
+
+        return lines
+
+    def _match_create_token(self, text: str, card: dict) -> list[str]:
+        ll = text.lower()
+
+        # ── Named token types ──────────────────────────────────────────────
+        if "treasure token" in ll:
+            n = _extract_token_count(ll)
+            return [f"CREATE_TOKEN {{ TOKEN: @Treasure PLAYER: YOU COUNT: {n} }}"]
+        if "food token" in ll:
+            n = _extract_token_count(ll)
+            return [f"CREATE_TOKEN {{ TOKEN: @Food PLAYER: YOU COUNT: {n} }}"]
+        if "clue token" in ll:
+            n = _extract_token_count(ll)
+            return [f"CREATE_TOKEN {{ TOKEN: @Clue PLAYER: YOU COUNT: {n} }}"]
+
+        # ── Copy token: "Create a token that's a copy of target creature" ──
+        m = re.match(r"create a token that'?s? a copy of target (\w+)", ll)
+        if m:
+            type_str = m.group(1).title()
+            ctrl = " CONTROLLER: YOU" if "you control" in ll else ""
+            lines = [
+                "CREATE_TOKEN {",
+                "  COPY_OF: TARGET {",
+                "    TARGET_CLASSES: [PERMANENT]",
+                f'    FILTER {{ TYPE: "{type_str}"{ctrl} }}',
+                "  } AS $original",
+                "}",
+            ]
+            if "sacrifice it at the beginning of the next end step" in ll:
+                lines += [
+                    "DELAYED_TRIGGER {",
+                    "  WHEN_END_STEP_BEGIN { ONCE: TRUE }",
+                    "  EFFECT: [ SACRIFICE { $token } ]",
+                    "}",
+                ]
+            return lines
+
+        # ── X-variable token: "Create X 1/1 red Goblin tokens, where X is..." ──
+        m = re.match(r'^create x (\d+)/(\d+) (\w+) (?:\w+ )?(?:creature )?tokens?,? where x is (?:the number of )?(.+)',
+                     ll)
+        if m:
+            pw, tg = m.group(1), m.group(2)
+            color_word = m.group(3)
+            count_clause = m.group(4).strip().rstrip('.')
+            # Subtype from count clause (last word before "you control")
+            subtype_m = re.match(r'(\w+)s? you control', count_clause)
+            subtype = subtype_m.group(1).title() if subtype_m else ""
+            color = _color_word_to_symbol(color_word)
+            count_filter = _per_clause_to_filter(count_clause)
+            token_lines = [
+                "CREATE_TOKEN {",
+                f"  COLOR: {color}",
+                '  TYPES: ["Creature"]',
+            ]
+            if subtype:
+                token_lines.append(f'  SUBTYPES: ["{subtype}"]')
+            token_lines += [
+                f"  POWER: {pw}",
+                f"  TOUGHNESS: {tg}",
+                f"  COUNT: {count_filter}",
+                "}",
+            ]
+            return token_lines
+
+        # ── Standard inline token: "a 1/1 blue Faerie creature token with flying" ──
+        m = re.match(
+            r'create (?:a |an? )?(?:(\w+) )?'  # count word
+            r'(?:(tapped and attacking) )?'  # state
+            r'(\d+)/(\d+) '  # P/T
+            r'(white|blue|black|red|green|colorless|white and blue)? ?'  # color
+            r'([\w\s]+?) '  # subtype(s) — greedy but stops before token
+            r'(?:artifact )?creature token'
+            r'(?: with (.+))?',  # abilities
+            ll
+        )
+        if m:
+            count_word = m.group(1) or "1"
+            state = m.group(2) or ""
+            power, toughness = m.group(3), m.group(4)
+            color_word = (m.group(5) or "").strip()
+            subtype_raw = (m.group(6) or "").strip()
+            abilities = m.group(7) or ""
+
+            count = _word_to_num(count_word) if count_word.isalpha() else int(count_word) if count_word.isdigit() else 1
+            color_sym = _color_word_to_symbol(color_word) if color_word else "COLORLESS"
+            # Subtype may be multi-word: "Astartes Warrior"
+            subtype = subtype_raw.title() if subtype_raw else ""
+
+            token_lines = [
+                "CREATE_TOKEN {",
+                f"  COLOR: {color_sym}",
+                '  TYPES: ["Creature"]',
+            ]
+            if subtype:
+                token_lines.append(f'  SUBTYPES: ["{subtype}"]')
+            token_lines += [
+                f"  POWER: {power}",
+                f"  TOUGHNESS: {toughness}",
+            ]
+            if count != 1:
+                token_lines.append(f"  COUNT: {count}")
+            if state:
+                token_lines.append(f"  STATE: {state.upper().replace(' AND ', '_AND_')}")
+            if abilities:
+                grants = self._parse_keyword_grants(abilities)
+                for g in grants:
+                    token_lines.append(f"  {g}")
+            token_lines.append("}")
+            return token_lines
+
+        return [f"# SPEC_GAP: create token pattern unmatched: {text}"]
+
+    def _match_choice(self, text: str, card: dict) -> list[str]:
+        """Generate a CHOICE block stub — full option parsing is complex."""
+        return [f"# SPEC_GAP: CHOICE block needed: {text}"]
+
+
+# ── ETB / ADDL_COST / special header handlers ─────────────────────────────────
+
+def match_etb_choice(line: str, card: dict) -> list[str]:
+    """Handle 'As this X enters, choose Y or Z' patterns."""
+    ll = line.lower()
+
+    # "As this enchantment enters, choose Sultai or Abzan."
+    m = re.match(r'^as this \w+ enters,?\s+choose (.+)', ll)
+    if m:
+        options_text = m.group(1).rstrip('.')
+        options = [o.strip() for o in re.split(r'\s+or\s+', options_text)]
+        return [f"# ETB_CHOICE: choose from {options} — requires REPLACE with AS_ETB and CHOICE block"]
+
+    # "As this land enters, you may reveal an X card from your hand. If you don't, this land enters tapped."
+    if "you may reveal" in ll:
+        return ["# ETB_CHOICE: conditional ETB tapped — requires REPLACE with AS_ETB"]
+
+    # "As this Equipment becomes attached to a creature, choose..."
+    if "becomes attached" in ll:
+        return ["# ETB_CHOICE: AS_EQUIP choice — requires AS_EQUIP block"]
+
+    return [f"# SPEC_GAP: ETB choice pattern: {line}"]
+
+
+def match_addl_cost(line: str, card: dict) -> tuple[str, list[str]]:
+    """Returns (card-level ADDL_COST field, [any extra lines])."""
+    ll = line.lower()
+
+    if "sacrifice an artifact or creature" in ll:
+        return (
+            '  ADDL_COST: SACRIFICE {\n    FILTER { TYPE: ["Artifact", "Creature"] CONTROLLER: YOU }\n    COUNT: 1\n  }',
+            [])
+    if "pay x life" in ll:
+        return ("  ADDL_COST: PAY_LIFE: $X", [])
+    if "sacrifice a creature" in ll:
+        return ('  ADDL_COST: SACRIFICE {\n    FILTER { TYPE: "Creature" CONTROLLER: YOU }\n    COUNT: 1\n  }', [])
+
+    return (f"  # SPEC_GAP: ADDL_COST: {line}", [])
+
+
+# ── Cost parser ───────────────────────────────────────────────────────────────
+
+def _parse_mana_cost(cost_raw: str) -> list[str]:
+    """
+    Parse the cost portion of a mana ability into CDL cost field(s).
+
+    Cost shapes:
+      TAP              {T}                       → ["TAP"]
+      MANA+TAP         {1}, {T}                  → ["MANA: \"{1}\"", "TAP"]
+      MANA+TAP+SAC     {B}, {T}, Sacrifice ...   → ["MANA: \"{B}\"", "TAP", "SACRIFICE: ..."]
+      TAP+REMOVE       {T}, Remove a counter     → ["TAP", "REMOVE_COUNTER: SELF"]
+      TAP_CREATURES    Tap N untapped X you ctrl → ["TAP_CREATURES: { COUNT: N ... }"]
+      ZERO             {0}                       → ["MANA: \"{0}\""]
+    """
+    cl = cost_raw.lower().strip()
+
+    # Pure tap
+    if cl == '{t}':
+        return ['TAP']
+
+    # {T}, Remove a depletion/charge/etc counter
+    m = re.match(r'^\{t\},\s*remove (?:a |an? )?(\w+) counter from this (\w+)', cl)
+    if m:
+        counter = m.group(1)
+        return ['TAP', f'REMOVE_COUNTER: SELF NAME: "{counter}"']
+
+    # Tap N untapped X you control (Urza / Baylen pattern)
+    m = re.match(r'^tap (?:an? )?(?:(\w+) )?untapped (.+?) you control', cl)
+    if m:
+        count_word = m.group(1) or "one"
+        count = _word_to_num(count_word)
+        type_text = m.group(2).strip().title()
+        return [f'TAP_CREATURES: {{ COUNT: {count} FILTER {{ TYPE: "{type_text}" CONTROLLER: YOU }} }}']
+
+    # {0}
+    if cl == '{0}':
+        return ['MANA: "{0}"']
+
+    # Everything else: split on commas and classify each token
+    tokens = [t.strip() for t in cost_raw.split(',') if t.strip()]
+    lines = []
+    for token in tokens:
+        tl = token.lower()
+        if tl == '{t}':
+            lines.append('TAP')
+        elif re.match(r'^\{[^}]+\}$', token):
+            lines.append(f'MANA: "{token}"')
+        elif re.match(r'^sacrifice', tl):
+            m2 = re.match(r'^sacrifice (?:a |an? |this )?(.+)', tl)
+            subj = m2.group(1).strip().title() if m2 else "Permanent"
+            if 'this' in tl:
+                lines.append('SACRIFICE: SELF')
+            else:
+                lines.append(
+                    f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: 1 FILTER {{ TYPE: "{subj}" CONTROLLER: YOU }} }}')
+        elif re.match(r'^remove', tl):
+            m2 = re.match(r'^remove (?:a |an? )?(\w+) counter', tl)
+            counter = m2.group(1) if m2 else "charge"
+            lines.append(f'REMOVE_COUNTER: SELF NAME: "{counter}"')
+        else:
+            lines.append(f'# COST_UNKNOWN: {token}')
+    return lines if lines else ['# COST: (empty)']
+
+
+def _parse_mana_output(effect_raw: str) -> tuple[str, list[str], str]:
+    """
+    Parse the effect portion of a mana ability.
+    Returns (add_mana_cdl, side_effects_list, limit_str).
+
+    Output shapes (13):
+      SINGLE_SYMBOL         Add {G}.
+      MULTI_SYMBOL_FIXED    Add {C}{C}. / Add {B}{R}.
+      TWO_COLOR_CHOICE      Add {U} or {B}.
+      THREE_COLOR_CHOICE    Add {G}, {W}, or {U}.
+      ANY_COLOR             Add one mana of any color.
+      ANY_COLOR+RESTRICTION Add one mana of any color. Spend this mana only to...
+      ANY_COLOR+SCOPE       Add one mana of any color in [scope].
+      ANY_ONE_COLOR         Add N mana of any one color.
+      VARIABLE_X            Add X mana in any combination of {U} and/or {R}.
+      PER_COUNT             Add {G} for each creature you control.
+      SYMBOL_OR_CHOSEN      Add {U} or one mana of the chosen color.
+      EXILED_CARD_COLOR     Add one mana of any of the exiled card's colors.
+      OPPONENT_LAND_COLOR   Add one mana of any color that a land an opponent controls could produce.
+    """
+    el = effect_raw.lower().strip()
+
+    # Split into sentences for side-effect extraction
+    sentences = [s.strip() for s in re.split(r'\.\s+', effect_raw.strip().rstrip('.')) if s.strip()]
+    # Find the Add sentence (first one starting with "Add" or containing "add")
+    add_sentence = ""
+    other_sentences = []
+    for s in sentences:
+        if re.match(r'^add\b', s.strip(), re.IGNORECASE):
+            add_sentence = s.strip()
+        else:
+            other_sentences.append(s.strip())
+
+    if not add_sentence:
+        # Deathrite pattern: side effect first, Add last
+        # "{T}: Exile target land card from a graveyard. Add one mana of any color."
+        for s in sentences:
+            if 'add' in s.lower() and re.search(r'add\b.+mana', s.lower()):
+                add_sentence = s.strip()
+                other_sentences = [x for x in sentences if x != s]
+                break
+
+    if not add_sentence:
+        return (f'"# SPEC_GAP: no Add clause in: {effect_raw}"', [], "")
+
+    al = add_sentence.lower()
+
+    # ── Parse ADD_MANA value ─────────────────────────────────────────────────
+
+    # MULTI_SYMBOL_FIXED: Add {C}{C} / Add {B}{R}{G}
+    m = re.match(r'^add\s+(\{[^}]+\}(?:\{[^}]+\})+)', add_sentence, re.IGNORECASE)
+    if m:
+        syms_str = m.group(1)  # e.g. "{C}{C}" or "{B}{R}"
+        add_mana = f'{{ "{syms_str}" }}'
+
+    # SINGLE_SYMBOL: Add {G}
+    elif re.match(r'^add\s+\{[^}]+\}\s*$', al):
+        sym = re.search(r'\{[^}]+\}', add_sentence).group(0)
+        add_mana = f'{{ "{sym}" }}'
+
+    # TWO_COLOR_CHOICE: Add {U} or {B}
+    elif re.match(r'^add\s+\{[^}]+\}\s+or\s+\{[^}]+\}', al):
+        syms = re.findall(r'\{[^}]+\}', add_sentence)
+        add_mana = '{ CHOICE [' + ', '.join(f'"{s}"' for s in syms) + '] }'
+
+    # THREE_COLOR_CHOICE: Add {G}, {W}, or {U}
+    elif re.match(r'^add\s+\{[^}]+\},\s*\{[^}]+\},?\s+or\s+\{[^}]+\}', al):
+        syms = re.findall(r'\{[^}]+\}', add_sentence)
+        add_mana = '{ CHOICE [' + ', '.join(f'"{s}"' for s in syms) + '] }'
+
+    # SYMBOL_OR_CHOSEN: Add {U} or one mana of the chosen color
+    elif re.match(r'^add\s+\{[^}]+\}\s+or one mana of the chosen color', al):
+        sym = re.search(r'\{[^}]+\}', add_sentence).group(0)
+        add_mana = f'{{ CHOICE ["{sym}", $chosen_color] }}'
+
+    # ANY_ONE_COLOR with count: Add two mana of any one color
+    elif re.match(r'^add\s+(one|two|three|\d+) mana of any one color', al):
+        m2 = re.match(r'^add\s+(\w+) mana of any one color', al)
+        count = _word_to_num(m2.group(1)) if m2 else 1
+        add_mana = f'{{ ANY_ONE COUNT: {count} }}'
+
+    # VARIABLE_X: Add X mana in any combination of {U} and/or {R}
+    elif re.match(r'^add x mana', al):
+        syms = re.findall(r'\{[^}]+\}', add_sentence)
+        if syms:
+            add_mana = '{ X_OF CHOICE [' + ', '.join(f'"{s}"' for s in syms) + '] }'
+        else:
+            add_mana = '{ X_OF ANY }'
+
+    # PER_COUNT: Add {G} for each X you control
+    elif re.match(r'^add\s+\{[^}]+\}\s+for each', al):
+        sym = re.search(r'\{[^}]+\}', add_sentence).group(0)
+        m2 = re.search(r'for each (.+)', al)
+        per_clause = m2.group(1).strip().rstrip('.') if m2 else "permanent you control"
+        per_filter = _per_clause_to_filter(per_clause)
+        add_mana = f'{{ "{sym}" PER: {per_filter} }}'
+
+    # EXILED_CARD_COLOR: Add one mana of any of the exiled card's colors
+    elif 'exiled card' in al:
+        add_mana = '{ ANY_OF $exiled.colors }'
+
+    # OPPONENT_LAND_COLOR: Add one mana of any color that a land an opponent controls could produce
+    elif 'land an opponent controls' in al:
+        add_mana = '{ ANY_OF OPPONENT.lands.producible_colors }'
+
+    # ANY_COLOR+SCOPE: Add one mana of any color in your commander's color identity
+    elif re.match(r'^add one mana of any color in', al):
+        m2 = re.search(r'in (.+)', al)
+        scope = m2.group(1).strip().rstrip('.') if m2 else "any"
+        add_mana = f'{{ ANY SCOPE: "{scope}" }}'
+
+    # ANY_COLOR (base — handles both plain and +RESTRICTION cases)
+    elif re.match(r'^add one mana of any color', al):
+        add_mana = '{ ANY }'
+
+    else:
+        add_mana = f'"# SPEC_GAP: unmatched Add clause: {add_sentence}"'
+
+    # ── Parse side effects ───────────────────────────────────────────────────
+    side_effects = []
+    limit = ""
+
+    for s in other_sentences:
+        sl = s.lower().strip()
+
+        # Spending restriction: "Spend this mana only to cast X"
+        if sl.startswith('spend this mana only to'):
+            m2 = re.match(r'^spend this mana only to (.+)', sl)
+            restriction = m2.group(1).strip().rstrip('.') if m2 else s
+            # Fold restriction into ADD_MANA annotation rather than side effect
+            add_mana = add_mana.rstrip('}').rstrip() + f' RESTRICTION: "{restriction}" }}'
+            continue
+
+        # Ability rider: "and that spell can't be countered"
+        if "can't be countered" in sl:
+            add_mana = add_mana.rstrip('}').rstrip() + ' RIDER: CANT_COUNTER }'
+            continue
+
+        # Damage self: "This [permanent] deals N damage to you"
+        m2 = re.match(r'^this (?:artifact|land|permanent) deals (\d+) damage to you', sl)
+        if m2:
+            side_effects.append(f'DAMAGE {{ YOU SOURCE: SELF AMOUNT: {m2.group(1)} }}')
+            continue
+
+        # Conditional sacrifice: "If there are no [counter] counters on this [permanent], sacrifice it"
+        if re.match(r'^if there are no .+ counters on this', sl):
+            m2 = re.search(r'no (.+?) counters', sl)
+            counter = m2.group(1) if m2 else "depletion"
+            side_effects.append(
+                f'SACRIFICE_IF {{ SELF CONDITION: COUNT(SELF.counters."{counter}") EQ 0 }}'
+            )
+            continue
+
+        # Activation restrictions: "Activate only during your turn and only once each turn"
+        if 'activate only' in sl:
+            if 'only once each turn' in sl or 'once each turn' in sl:
+                limit = "YOUR_TURN LIMIT: 1 REPLENISH: EACH_TURN"
+            elif 'during your turn' in sl:
+                limit = "YOUR_TURN"
+            continue
+
+        # Unhandled sentence — check if it's an action before the mana (Deathrite pattern)
+        if re.match(r'^exile target', sl):
+            # Parse the exile target type and zone from the sentence directly
+            zone = "ALL.graveyard" if "graveyard" in sl else "BATTLEFIELD"
+            type_filter = ""
+            if re.search(r'land card', sl):
+                type_filter = 'TYPE: "Land"'
+            elif re.search(r'instant or sorcery card', sl):
+                type_filter = 'TYPE: ["Instant", "Sorcery"]'
+            elif re.search(r'creature card', sl):
+                type_filter = 'TYPE: "Creature"'
+            else:
+                type_filter = 'CATEGORY: CARD'
+            side_effects.append(
+                f'EXILE {{\n  TARGET {{\n    TARGET_CLASSES: [CARD]\n    ZONE: {zone}\n    FILTER {{ {type_filter} }}\n  }} AS $exiled\n}}'
+            )
+            continue
+
+        # Unhandled sentence
+        side_effects.append(f'# SPEC_GAP: mana side effect: {s}')
+
+    return (add_mana, side_effects, limit)
+
+
+def _per_clause_to_filter(clause: str) -> str:
+    """
+    Convert a 'for each X you control' clause to a CDL COUNT filter expression.
+    Examples:
+      "creature you control"       → COUNT(BATTLEFIELD FILTER { TYPE: "Creature" CONTROLLER: YOU })
+      "artifact you control"       → COUNT(BATTLEFIELD FILTER { TYPE: "Artifact" CONTROLLER: YOU })
+      "land you control"           → COUNT(BATTLEFIELD FILTER { TYPE: "Land" CONTROLLER: YOU })
+      "permanent you control"      → COUNT(BATTLEFIELD FILTER { CONTROLLER: YOU })
+      "card in your graveyard"     → COUNT(YOU.graveyard)
+    """
+    cl = clause.lower().strip().rstrip('.')
+
+    # Zone-based counts
+    if 'in your graveyard' in cl:
+        return 'COUNT(YOU.graveyard)'
+    if 'in your hand' in cl:
+        return 'COUNT(YOU.hand)'
+    if 'in exile' in cl:
+        return 'COUNT(YOU.exile)'
+
+    # Battlefield type counts
+    type_map = {
+        'creature': 'TYPE: "Creature"',
+        'artifact': 'TYPE: "Artifact"',
+        'enchantment': 'TYPE: "Enchantment"',
+        'land': 'TYPE: "Land"',
+        'planeswalker': 'TYPE: "Planeswalker"',
+        'permanent': None,
+        'myr': 'TYPE: "Myr"',
+    }
+    for word, filter_clause in type_map.items():
+        if word in cl:
+            if filter_clause:
+                return f'COUNT(BATTLEFIELD FILTER {{ {filter_clause} CONTROLLER: YOU }})'
+            else:
+                return 'COUNT(BATTLEFIELD FILTER { CONTROLLER: YOU })'
+
+    # Fallback
+    return f'COUNT(BATTLEFIELD FILTER {{ CONTROLLER: YOU }})  # per: {clause}'
+
+
+def _parse_cost(cost_raw: str) -> list[str]:
+    """Convert cost string like '{2}, {T}, Sacrifice this land' to cost block lines."""
+    parts = [p.strip() for p in cost_raw.split(',')]
+    lines = []
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if part.upper() == "{T}" or part.lower() == "tap" or part == "t":
+            lines.append("TAP: SELF")
+        elif re.match(r'^\{[^}]+(?:\}\{[^}]+)*\}$', part):
+            lines.append(f'MANA: "{part}"')
+        elif re.match(r'^sacrifice this', part, re.IGNORECASE):
+            lines.append("SACRIFICE: SELF")
+        elif re.match(r'^sacrifice (?:a |an )?(\w+)', part, re.IGNORECASE):
+            m = re.match(r'^sacrifice (?:a |an )?(.+)', part, re.IGNORECASE)
+            type_name = m.group(1).title() if m else "Permanent"
+            lines.append(
+                f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: 1 FILTER {{ TYPE: "{type_name}" CONTROLLER: YOU }} }}')
+        elif re.match(r'^discard', part, re.IGNORECASE):
+            lines.append("DISCARD: SELF")
+        elif re.match(r'^pay \d+ life', part, re.IGNORECASE):
+            n = re.search(r'\d+', part).group()
+            lines.append(f"PAY_LIFE: {n}")
+        elif re.match(r'^remove', part, re.IGNORECASE):
+            lines.append(f"# COST: {part}")
+        else:
+            lines.append(f"# COST_UNKNOWN: {part}")
+    return lines if lines else ["# COST: (empty)"]
+
+
+def _infer_during(effect_raw: str, full_line: str) -> Optional[str]:
+    """Check if 'Activate only as a sorcery' or 'only during your turn' modifiers exist."""
+    ll = full_line.lower()
+    if "activate only as a sorcery" in ll:
+        return "SORCERY_SPEED"
+    if "activate only during your turn" in ll:
+        return "YOUR_TURN"
+    return None
+
+
+# ── Trigger splitting ─────────────────────────────────────────────────────────
+
+def _split_trigger(line: str) -> tuple[str, str, str]:
+    """Split 'Whenever X, [if condition,] effect' into (trigger, condition_maybe, effect)."""
+    ll = line.lower()
+
+    # Find the trigger boundary — first comma after the trigger condition
+    # Trigger conditions end at ", you may", ", create", ", draw", ", exile", etc.
+    # Use a heuristic: find first comma not inside parens
+    depth = 0
+    for i, ch in enumerate(line):
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+        elif ch == ',' and depth == 0:
+            trigger = line[:i].strip()
+            rest = line[i + 1:].strip()
+            return (trigger, "", rest)
+
+    return (line, "", "")
+
+
+def _extract_condition(text: str) -> Optional[str]:
+    """Extract 'if X' guard condition from beginning of effect text."""
+    ll = text.lower()
+    m = re.match(r'^if (an opponent is the monarch|you control a commander|you control a creature)', ll)
+    if m:
+        cond_text = m.group(1)
+        if cond_text == "an opponent is the monarch":
+            return "OPPONENT IS MONARCH"
+        if cond_text == "you control a commander":
+            return "COUNT(YOU.commanders) GTE 1"
+        if cond_text == "you control a creature":
+            return 'COUNT(BATTLEFIELD FILTER { TYPE: "Creature" CONTROLLER: YOU }) GTE 1'
+    return None
+
+
+def _strip_condition(text: str) -> str:
+    ll = text.lower()
+    m = re.match(r'^if [^,]+,\s*', ll)
+    if m:
+        return text[m.end():].strip()
+    return text
+
+
+def _extract_may(text: str) -> tuple[bool, str]:
+    """Check if effect starts with 'you may' and strip it."""
+    ll = text.lower().strip()
+    if ll.startswith("you may "):
+        return (True, text[len("you may "):].strip())
+    return (False, text)
+
+
+# ── Filter builders ───────────────────────────────────────────────────────────
+
+def _resolve_pump_subject(subj_text: str) -> str:
+    """Convert natural language subject to CDL reference."""
+    sl = subj_text.lower().strip()
+    if sl in ("this creature", "this permanent", "it"):
+        return "SELF"
+    if sl.startswith("target"):
+        return "$target"
+    if sl in ("all creatures", "all other creatures"):
+        excl = " EXCEPT: SELF" if "other" in sl else ""
+        return f'FILTER {{ TYPE: "Creature" SELECTION: ALL{excl} }}'
+    if "creatures you control" in sl:
+        return 'FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }'
+    if "each creature you control" in sl:
+        return 'FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }'
+    return "SELF"
+
+
+def _extract_mv_constraint(ll: str) -> str:
+    """Extract 'with mana value N or greater/less/equal' as a CDL MV filter field."""
+    m = re.search(r'with mana value (\d+) or greater', ll)
+    if m:
+        return f"MV: GTE {m.group(1)}"
+    m = re.search(r'with mana value (\d+) or less', ll)
+    if m:
+        return f"MV: LTE {m.group(1)}"
+    m = re.search(r'with mana value (\d+)', ll)
+    if m:
+        return f"MV: EQ {m.group(1)}"
+    return ""
+
+
+def _build_counter_filter(ll: str) -> str:
+    parts = []
+    if "noncreature" in ll:
+        parts.append('NOT { TYPE: "Creature" }')
+    elif "enchantment" in ll and "instant" in ll and "sorcery" in ll:
+        parts.append('TYPE: ["Enchantment", "Instant", "Sorcery"]')
+    elif "instant or sorcery" in ll:
+        parts.append('TYPE: ["Instant", "Sorcery"]')
+    return " ".join(parts)
+
+
+def _build_destroy_filter(matched: str, ll: str) -> str:
+    parts = []
+    if "artifact or creature" in ll:
+        parts.append('TYPE: ["Artifact", "Creature"]')
+    elif "artifact or enchantment" in ll:
+        parts.append('TYPE: ["Artifact", "Enchantment"]')
+    elif "nonland permanent" in ll:
+        parts.append("CATEGORY: NONLAND")
+    elif "creature" in ll:
+        parts.append('TYPE: "Creature"')
+    elif "artifact" in ll:
+        parts.append('TYPE: "Artifact"')
+    elif "enchantment" in ll:
+        parts.append('TYPE: "Enchantment"')
+    else:
+        parts.append("CATEGORY: PERMANENT")
+    if "opponent controls" in ll or "an opponent" in ll:
+        parts.append("CONTROLLER: OPPONENT")
+    return " ".join(parts)
+
+
+def _build_exile_filter(ll: str) -> str:
+    parts = []
+    if "nonland permanent" in ll:
+        parts.append("CATEGORY: NONLAND")
+    elif "creature" in ll:
+        parts.append('TYPE: "Creature"')
+    elif "artifact" in ll:
+        parts.append('TYPE: "Artifact"')
+    elif "enchantment" in ll:
+        parts.append('TYPE: "Enchantment"')
+    else:
+        parts.append("CATEGORY: PERMANENT")
+    if "opponent controls" in ll or "an opponent" in ll or "you don't control" in ll:
+        parts.append("CONTROLLER: OPPONENT")
+    return " ".join(parts)
+
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+def _word_to_num(word: str) -> int:
+    m = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+         "six": 6, "seven": 7, "eight": 8, "a": 1, "an": 1}
+    if isinstance(word, str) and word.lower() in m:
+        return m[word.lower()]
+    try:
+        return int(word)
+    except (ValueError, TypeError):
+        return 1
+
+
+def _color_word_to_symbol(word: str) -> str:
+    m = {"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G",
+         "colorless": "COLORLESS", "white and blue": "W U"}
+    return m.get(word.lower(), word.upper()[:1] if word else "COLORLESS")
+
+
+def _mana_sym(mana: str) -> str:
+    """Format a mana string like '{G}' for ADD_MANA block."""
+    # Returns quoted symbol list
+    syms = re.findall(r'\{[^}]+\}', mana)
+    if len(syms) == 1:
+        return f'"{syms[0]}"'
+    return "[" + ", ".join(f'"{s}"' for s in syms) + "]"
+
+
+def _mana_ability_block(cost: str, mana: str) -> list[str]:
+    if mana == "{Any}":
+        mana_expr = '"{Any}"'
+    else:
+        syms = re.findall(r'\{[^}]+\}', mana)
+        if len(syms) == 1:
+            mana_expr = f'{{ "{syms[0]}" }}'
+        else:
+            mana_expr = "{ [" + ", ".join(f'"{s}"' for s in syms) + "] }"
+    return [
+        "  MANA_ABILITY {",
+        f"    COST: {cost}",
+        f"    ADD_MANA: {mana_expr}",
+        "  }",
+    ]
+
+
+def _extract_token_count(ll: str) -> int:
+    m = re.search(r'create (?:a |an? )?(?:(\w+) )?(?:tapped and attacking )?(?:\d+/\d+ )?(?:\w+ )?\w+ token', ll)
+    if m and m.group(1):
+        return _word_to_num(m.group(1))
+    # "create two treasure tokens"
+    m2 = re.search(r'create (\w+)', ll)
+    if m2:
+        return _word_to_num(m2.group(1))
+    return 1
+
+
+def _infer_counter_subject(ll: str) -> str:
+    if "this creature" in ll or "on it" in ll:
+        return "SELF"
+    if "target creature" in ll:
+        return "$target"
+    if "each creature you control" in ll:
+        return 'FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }'
+    return "SELF"
+
+
+def _target_class_for(text: str) -> str:
+    if "planeswalker" in text:
+        return "PLANESWALKER"
+    if "creature" in text:
+        return "CREATURE"
+    return "PLAYER"
+
+
+# ── CDL assembler ─────────────────────────────────────────────────────────────
+
+def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
+    matcher = PatternMatcher(keyword_store)
+    oracle = card.get("oracle_text", "")
+    card_types = card.get("types", "").lower()
+    is_spell = any(t in card_types for t in ["instant", "sorcery"])
+    is_land = "land" in card_types
+
+    # ── 1. Header ─────────────────────────────────────────────────────────
+    header = build_header(card)
+
+    # ── 2. Tokenize oracle ────────────────────────────────────────────────
+    lines = tokenize_oracle(oracle)
+
+    # ── 3. Pre-scan for header-level constructs ───────────────────────────
+    header_extras = []
+    addl_costs = []
+    alt_costs = []
+    cant_be_countered = False
+    enters_tapped = False
+    cost_reductions = []
+
+    for line in lines:
+        ll = line.lower()
+        if "can't be countered" in ll and "this spell" in ll:
+            cant_be_countered = True
+        if re.match(r'^this (?:\w+ )?enters tapped', ll) or ll == "this land enters tapped.":
+            enters_tapped = True
+        if ll.startswith("as an additional cost"):
+            field, extras = match_addl_cost(line, card)
+            addl_costs.append(field)
+        if "rather than pay this spell's mana cost" in ll:
+            alt_costs.append(line)
+        if re.match(r'^this spell costs? .+ less', ll):
+            m = re.search(r'(\{[^}]+\}) less', ll)
+            if m:
+                cost_reductions.append(m.group(1))
+
+    # ── 4. Inject header-level fields ─────────────────────────────────────
+    if enters_tapped:
+        header.append("  ENTERS: TAPPED")
+    for ar in addl_costs:
+        header.append(ar)
+    if cost_reductions:
+        # Use COUNT-scaled if "for each" pattern
+        header.append(f'  COST_REDUCTION: "{cost_reductions[0]}" * COUNT(BATTLEFIELD FILTER {{ TYPE: "Creature" }})')
+    for ac in alt_costs:
+        alt_block = _build_alt_cost(ac, card)
+        header += alt_block
+
+    # ── 5. Separate CARD header close from ability section ─────────────────
+    # We'll append abilities then close the block
+
+    ability_lines = []
+
+    if cant_be_countered:
+        ability_lines += [
+            "",
+            "  STATIC {",
+            "    EFFECT: [",
+            "      CANT { SELF EFFECTS: [COUNTER] }",
+            "    ]",
+            "  }",
+        ]
+
+    # ── 6. For spells: build SPELL block ──────────────────────────────────
+    if is_spell:
+        spell_effects = matcher.match_spell_body(oracle, card)
+        if any("CHOICE_OPTION:" in e for e in spell_effects):
+            # Reconstruct as CHOICE block
+            ability_lines += _build_choice_block(oracle, card, matcher)
+        else:
+            ability_lines.append("")
+            ability_lines.append("  SPELL {")
+            ability_lines.append("    EFFECT: [")
+            for e in spell_effects:
+                ability_lines.append(f"      {e}")
+            ability_lines.append("    ]")
+            ability_lines.append("  }")
+
+    else:
+        # ── 7. Non-spells: classify each oracle line ─────────────────────
+        for line in lines:
+            ll = line.lower()
+            # Discard pure reminder-text lines (entire line is parenthetical)
+            if re.match(r'^\([^)]+\)$', line.strip()): continue
+
+            atype = classify_line(line, card)
+
+            # ── Header-level: already handled in pre-scan ─────────────────
+            if atype in (AbilityType.ENTERS_TAPPED,
+                         AbilityType.ADDL_COST,
+                         AbilityType.ALT_COST,
+                         AbilityType.COST_REDUCTION,
+                         AbilityType.CANT_BE_COUNTERED):
+                continue
+
+            # ── Keyword ability ───────────────────────────────────────────
+            elif atype == AbilityType.KEYWORD:
+                ability_lines.append("")
+                ability_lines += matcher.match_keyword_line(line)
+
+            # ── Mana ability ──────────────────────────────────────────────
+            elif atype == AbilityType.MANA_ABILITY:
+                ability_lines.append("")
+                ability_lines += matcher.match_mana_ability(line, card)
+
+            # ── Activated ability ─────────────────────────────────────────
+            elif atype == AbilityType.ACTIVATED:
+                ability_lines.append("")
+                ability_lines += matcher.match_activated(line, card)
+
+            # ── Triggered ability ─────────────────────────────────────────
+            elif atype == AbilityType.TRIGGERED:
+                ability_lines.append("")
+                triggered_block = matcher.match_triggered(line, card)
+                # Inject per-turn limit if flagged in the line
+                if "only once each turn" in ll or "this ability triggers only once" in ll:
+                    for i, tl in enumerate(triggered_block):
+                        if tl.strip().startswith("EFFECT:"):
+                            triggered_block.insert(i, "    LIMIT: 1\n    REPLENISH: EACH_TURN")
+                            break
+                ability_lines += triggered_block
+
+            # ── Loyalty ability ───────────────────────────────────────────
+            elif atype == AbilityType.LOYALTY:
+                ability_lines.append("")
+                ability_lines += _build_loyalty_ability(line, card, matcher)
+
+            # ── Saga chapter ──────────────────────────────────────────────
+            elif atype == AbilityType.SAGA_CHAPTER:
+                ability_lines.append("")
+                ability_lines += _build_saga_chapter(line, card, matcher)
+
+            # ── Choice option (bullet) ────────────────────────────────────
+            # These are collected by the enclosing triggered/static context.
+            # If we encounter a lone bullet here it means the "Choose one —"
+            # header wasn't on a prior line — emit as gap.
+            elif atype == AbilityType.CHOICE_OPTION:
+                ability_lines.append("")
+                ability_lines.append(f"  # SPEC_GAP: orphan choice option: {line}")
+
+            # ── Equipped/enchanted grant (static sub-type) ────────────────
+            elif atype == AbilityType.EQUIPPED_GRANT:
+                ability_lines.append("")
+                ability_lines += matcher.match_equipped_grant(line, card)
+
+            # ── Replacement effect ────────────────────────────────────────
+            elif atype == AbilityType.REPLACEMENT:
+                ability_lines.append("")
+                ability_lines += matcher.match_replacement(line, card)
+
+            # ── Static ability ────────────────────────────────────────────
+            elif atype == AbilityType.STATIC:
+                ability_lines.append("")
+                ability_lines += matcher.match_static(line, card)
+
+            else:
+                ability_lines.append("")
+                ability_lines.append(f"  # SPEC_GAP: unclassified: {line}")
+
+    # ── 8. Assemble ────────────────────────────────────────────────────────
+    result = header + ability_lines + ["}", ""]
+    return "\n".join(result)
+
+
+def _build_alt_cost(line: str, card: dict) -> list[str]:
+    ll = line.lower()
+    # Force of Will pattern: "pay 1 life and exile a blue card"
+    m = re.search(r'pay (\d+) life and exile a (\w+) card from your hand', ll)
+    if m:
+        life = m.group(1)
+        color = _color_word_to_symbol(m.group(2))
+        return [
+            "  ALT_COST {",
+            f"    PAY_LIFE: {life}",
+            "    EXILE: CHOOSE {",
+            "      FROM: YOU.hand",
+            "      COUNT: 1",
+            f"      FILTER {{ COLOR: {color} }}",
+            "    }",
+            "  }",
+        ]
+    # "without paying its mana cost" — free cast
+    if "without paying" in ll:
+        # Check for condition
+        m2 = re.search(r'if you control a commander', ll)
+        if m2:
+            return [
+                "  ALT_COST {",
+                "    COST: \"{0}\"",
+                "    CONDITION: COUNT(YOU.commanders) GTE 1",
+                "  }",
+            ]
+        return [
+            "  ALT_COST {",
+            "    COST: \"{0}\"",
+            "  }",
+        ]
+    return [f"  # SPEC_GAP: ALT_COST: {line}"]
+
+
+def _build_saga_chapter(line: str, card: dict, matcher: 'PatternMatcher') -> list[str]:
+    """
+    Handle Saga chapter lines encoded as "N+ | [text]" in our card data.
+    Per CR 107.15: chapter symbols are triggered abilities that fire when
+    the corresponding lore counter count is reached.
+
+    N+ means "when lore counter count reaches N or more".
+    """
+    m = re.match(r'^(\d+)\+\s*\|\s*(.+)', line.strip())
+    if not m:
+        return [f"  # SPEC_GAP: saga chapter parse failed: {line}"]
+
+    threshold = m.group(1)
+    chapter_text = m.group(2).strip()
+
+    # Chapter text may be a keyword grant or an effect
+    # Check if it's a keyword line
+    from_keyword = _is_keyword_line(_strip_reminder(chapter_text).rstrip('.'))
+    effect_lines: list[str]
+    if from_keyword:
+        # Keywords granted by the chapter — this is a static conditional,
+        # not a triggered effect per se. Treat as GRANT.
+        kw_parts = [p.strip() for p in re.sub(r'\s*\([^)]+\)', '', chapter_text).rstrip('.').split(',') if p.strip()]
+        grants = []
+        ks = KeywordStore(os.path.join(os.path.dirname(__file__), "keyword_store.json"))
+        for part in kw_parts:
+            cdl = ks.match(part)
+            grants.append(cdl if cdl else f"# UNKNOWN_KEYWORD: {part}")
+        effect_lines = [f"GRANT {{ SELF {' '.join(grants)} }}"]
+    else:
+        effect_lines = matcher.match_effect(chapter_text, card)
+
+    result = [
+        "  TRIGGERED {",
+        f"    WHEN_LORE_COUNTER_ADDED {{ FILTER {{ SELF }} THRESHOLD: GTE {threshold} }}",
+        "    EFFECT: [",
+    ]
+    for e in effect_lines:
+        result.append(f"      {e}")
+    result += ["    ]", "  }"]
+    return result
+
+    ll = line.lower()
+    # Force of Will pattern: "pay 1 life and exile a blue card"
+    m = re.search(r'pay (\d+) life and exile a (\w+) card from your hand', ll)
+    if m:
+        life = m.group(1)
+        color = _color_word_to_symbol(m.group(2))
+        return [
+            "  ALT_COST {",
+            f"    PAY_LIFE: {life}",
+            "    EXILE: CHOOSE {",
+            "      FROM: YOU.hand",
+            "      COUNT: 1",
+            f"      FILTER {{ COLOR: {color} }}",
+            "    }",
+            "  }",
+        ]
+    return [f"  # SPEC_GAP: ALT_COST: {line}"]
+
+
+def _build_loyalty_ability(line: str, card: dict, matcher: PatternMatcher) -> list[str]:
+    """Parse '+1: ...', '0: ...', '−3: ...' loyalty ability lines."""
+    m = re.match(r'^([+\u2212\-]?\d+)\s*:\s*(.+)', line)
+    if not m:
+        return [f"  # SPEC_GAP: loyalty parse failed: {line}"]
+    cost_raw, effect_raw = m.group(1), m.group(2).strip()
+    # Normalize minus sign
+    cost = cost_raw.replace('\u2212', '-')
+
+    effect_lines = matcher.match_effect(effect_raw, card)
+
+    result = [
+        "  LOYALTY_ABILITY {",
+        f"    COST: {cost}",
+        "    EFFECT: [",
+    ]
+    for e in effect_lines:
+        result.append(f"      {e}")
+    result += ["    ]", "  }"]
+    return result
+
+
+def _build_choice_block(oracle: str, card: dict, matcher: PatternMatcher) -> list[str]:
+    """Build a CHOICE block from '• option' bullet lines."""
+    lines_in = oracle.split('\n')
+    header_line = ""
+    options = []
+    preamble = []
+
+    for line in lines_in:
+        line = line.strip()
+        if not line: continue
+        if line.startswith('•'):
+            options.append(line[1:].strip())
+        elif re.match(r'^choose (one|two|one or more|one or both)', line.lower()):
+            header_line = line
+        else:
+            if not options:
+                preamble.append(line)
+
+    # Count
+    count_map = {"one": "1", "two": "2", "one or more": "RANGE 1..ALL", "one or both": "RANGE 1..2"}
+    m = re.match(r'choose (\w[\w ]*)', header_line.lower()) if header_line else None
+    count_word = m.group(1).strip() if m else "one"
+    count = count_map.get(count_word, "1")
+
+    # Check conditional all-choices
+    extra_cond = ""
+    if "if you control a commander" in oracle.lower() and "both" in oracle.lower():
+        count = f"RANGE 1..CASE {{ WHEN: COUNT(YOU.commanders) GTE 1 THEN: 2 ELSE: 1 }}"
+
+    result = []
+    # Preamble effects first
+    for p in preamble:
+        if not re.match(r'^this spell costs|^as an additional', p.lower()):
+            result += [f"      {e}" for e in matcher.match_effect(p, card)]
+
+    result += [
+        "  SPELL {",
+        "    EFFECT: [",
+        "      CHOICE {",
+        f"        PLAYER: YOU",
+        f"        COUNT: {count}",
+    ]
+    for opt in options:
+        opt_effects = matcher.match_effect(opt, card)
+        result.append("        OPTION {")
+        result.append("          EFFECT: [")
+        for e in opt_effects:
+            result.append(f"            {e}")
+        result.append("          ]")
+        result.append("        }")
+    result += ["      }", "    ]", "  }"]
+    return result
+
+
+# ── Bootstrap: LLM keyword expansion ──────────────────────────────────────────
+
+def bootstrap_keyword(keyword_text: str, spec_text: str, store: KeywordStore) -> Optional[str]:
+    """
+    Call the Anthropic API to generate a CDL expansion for an unknown keyword.
+    Stores result in keyword_store on success.
+    Returns CDL template string or None on failure.
+    """
+    try:
+        import urllib.request, json as _json
+
+        prompt = f"""You are a CDL (Card Description Language) keyword expert.
+
+Given this unknown MTG keyword: "{keyword_text}"
+
+Generate a CDL keyword store entry for it. The entry must:
+1. Include a "pattern" regex field matching the keyword in oracle text
+2. Include a "cdl_template" field with the CDL output
+3. Include "form": one of "simple", "parameterized", "block_parameterized", "complex"
+4. Use only constructs defined in the CDL spec v0.49
+
+Respond with ONLY a JSON object (no markdown, no prose):
+{{
+  "form": "...",
+  "pattern": "...",
+  "cdl_template": "...",
+  "source": "llm",
+  "reviewed": false
+}}
+
+CDL spec excerpt relevant to keywords:
+{spec_text[:8000]}
+"""
+        payload = _json.dumps({
+            "model": "claude-sonnet-4-20250514",
+            "max_tokens": 500,
+            "messages": [{"role": "user", "content": prompt}]
+        }).encode()
+
+        req = urllib.request.Request(
+            "https://api.anthropic.com/v1/messages",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST"
+        )
+
+        with urllib.request.urlopen(req) as resp:
+            data = _json.loads(resp.read())
+            text = data["content"][0]["text"].strip()
+            defn = _json.loads(text)
+            name = keyword_text.split()[0].title()  # use first word as key
+            store.add_entry(name, defn)
+            print(f"  [bootstrap] stored definition for '{name}'", file=sys.stderr)
+            return defn["cdl_template"]
+
+    except Exception as e:
+        print(f"  [bootstrap] failed for '{keyword_text}': {e}", file=sys.stderr)
+        return None
+
+
+# ── Main entry point ──────────────────────────────────────────────────────────
+
+def encode_card(card: dict, store: KeywordStore, bootstrap: bool = False) -> str:
+    result = assemble_cdl(card, store)
+
+    # If bootstrap enabled and there are UNKNOWN_KEYWORD gaps, try to resolve them
+    if bootstrap:
+        unknown = re.findall(r'# UNKNOWN_KEYWORD: (.+)', result)
+        if unknown:
+            spec_path = os.path.join(PARSER_DIR, "lang_spec_v0.50.md")
+            spec_text = ""
+            if os.path.exists(spec_path):
+                with open(spec_path, encoding="utf-8") as f:
+                    spec_text = f.read()
+            for kw in set(unknown):
+                cdl = bootstrap_keyword(kw.strip(), spec_text, store)
+                if cdl:
+                    result = result.replace(f"# UNKNOWN_KEYWORD: {kw}", cdl)
+
+    return result
+
+
+def encode_card_by_name(name: str, cards: list[dict], store: KeywordStore, bootstrap: bool = False) -> str:
+    name_lower = name.lower()
+    for card in cards:
+        if card.get("name", "").lower() == name_lower:
+            return encode_card(card, store, bootstrap)
+    return f"# ERROR: card '{name}' not found"
+
+
+if __name__ == "__main__":
+    import argparse
+
+    ap = argparse.ArgumentParser(description="CDL Parser — encode MTG cards to CDL v0.49")
+    ap.add_argument("card", nargs="?", help="Card name to encode")
+    ap.add_argument("--cards", default=os.path.join(PARSER_DIR, "cards.json"), help="Path to cards.json")
+    ap.add_argument("--store", default=KEYWORD_STORE_PATH, help="Path to keyword_store.json")
+    ap.add_argument("--bootstrap", action="store_true", help="Use LLM to resolve unknown keywords")
+    ap.add_argument("--all", action="store_true", help="Encode all cards and report gap summary")
+    ap.add_argument("--gaps-only", action="store_true", help="Only print gap lines")
+    args = ap.parse_args()
+
+    with open(args.cards, encoding="utf-8") as f:
+        cards = json.load(f)
+
+    store = KeywordStore(args.store)
+
+    if args.all:
+        gaps = []
+        unknown_kw = []
+        for card in cards:
+            output = encode_card(card, store, args.bootstrap)
+            for line in output.split('\n'):
+                if '# SPEC_GAP:' in line:
+                    gaps.append(f"[{card['name']}] {line.strip()}")
+                if '# UNKNOWN_KEYWORD:' in line:
+                    unknown_kw.append(f"[{card['name']}] {line.strip()}")
+        print(f"\n=== GAP REPORT: {len(gaps)} gaps across {len(cards)} cards ===")
+        for g in gaps[:50]:
+            print(f"  {g}")
+        print(f"\n=== UNKNOWN KEYWORDS: {len(unknown_kw)} ===")
+        for k in set(unknown_kw):
+            print(f"  {k}")
+    elif args.card:
+        output = encode_card_by_name(args.card, cards, store, args.bootstrap)
+        if args.gaps_only:
+            for line in output.split('\n'):
+                if 'SPEC_GAP' in line or 'UNKNOWN_KEYWORD' in line:
+                    print(line)
+        else:
+            print(output)
+    else:
+        ap.print_help()

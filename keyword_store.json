@@ -1,0 +1,328 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "description": "Keyword definition store for CDL parser. Each entry maps a keyword name to its CDL expansion template.",
+    "fields": {
+      "form": "simple | parameterized | block_parameterized | complex",
+      "pattern": "regex pattern to match the keyword in oracle text",
+      "cdl_template": "CDL output template; use {param} for captured groups",
+      "source": "builtin | llm | manual",
+      "reviewed": "boolean"
+    }
+  },
+  "Flying": {
+    "form": "simple",
+    "pattern": "^[Ff]lying$",
+    "cdl_template": "@FLYING",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Trample": {
+    "form": "simple",
+    "pattern": "^[Tt]rample$",
+    "cdl_template": "@TRAMPLE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Vigilance": {
+    "form": "simple",
+    "pattern": "^[Vv]igilance$",
+    "cdl_template": "@VIGILANCE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Haste": {
+    "form": "simple",
+    "pattern": "^[Hh]aste$",
+    "cdl_template": "@HASTE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Lifelink": {
+    "form": "simple",
+    "pattern": "^[Ll]ifelink$",
+    "cdl_template": "@LIFELINK",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Deathtouch": {
+    "form": "simple",
+    "pattern": "^[Dd]eathtouch$",
+    "cdl_template": "@DEATHTOUCH",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "First strike": {
+    "form": "simple",
+    "pattern": "^[Ff]irst strike$",
+    "cdl_template": "@FIRST_STRIKE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Double strike": {
+    "form": "simple",
+    "pattern": "^[Dd]ouble strike$",
+    "cdl_template": "@DOUBLE_STRIKE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Reach": {
+    "form": "simple",
+    "pattern": "^[Rr]each$",
+    "cdl_template": "@REACH",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Hexproof": {
+    "form": "simple",
+    "pattern": "^[Hh]exproof$",
+    "cdl_template": "@HEXPROOF",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Shroud": {
+    "form": "simple",
+    "pattern": "^[Ss]hroud$",
+    "cdl_template": "@SHROUD",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Indestructible": {
+    "form": "simple",
+    "pattern": "^[Ii]ndestructible$",
+    "cdl_template": "@INDESTRUCTIBLE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Menace": {
+    "form": "simple",
+    "pattern": "^[Mm]enace$",
+    "cdl_template": "@MENACE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Flash": {
+    "form": "simple",
+    "pattern": "^[Ff]lash$",
+    "cdl_template": "@FLASH",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Defender": {
+    "form": "simple",
+    "pattern": "^[Dd]efender$",
+    "cdl_template": "@DEFENDER",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Prowess": {
+    "form": "simple",
+    "pattern": "^[Pp]rowess$",
+    "cdl_template": "@PROWESS",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Horsemanship": {
+    "form": "simple",
+    "pattern": "^[Hh]orsemanship$",
+    "cdl_template": "@HORSEMANSHIP",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Cascade": {
+    "form": "simple",
+    "pattern": "^[Cc]ascade$",
+    "cdl_template": "@CASCADE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Exert": {
+    "form": "simple",
+    "pattern": "^[Ee]xert$",
+    "cdl_template": "@EXERT",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Exalted": {
+    "form": "simple",
+    "pattern": "^[Ee]xalted$",
+    "cdl_template": "@EXALTED",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Convoke": {
+    "form": "simple",
+    "pattern": "^[Cc]onvoke$",
+    "cdl_template": "@CONVOKE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Proliferate": {
+    "form": "simple",
+    "pattern": "^[Pp]roliferate$",
+    "cdl_template": "@PROLIFERATE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Ward": {
+    "form": "parameterized",
+    "pattern": "^[Ww]ard (\\{[^}]+\\})$",
+    "cdl_template": "@WARD(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Equip": {
+    "form": "parameterized",
+    "pattern": "^[Ee]quip (\\{[^}]+\\})$",
+    "cdl_template": "@EQUIP(\"{cost}\") AS $equipped",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Crew": {
+    "form": "parameterized",
+    "pattern": "^[Cc]rew (\\d+)$",
+    "cdl_template": "@CREW({n})",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Mobilize": {
+    "form": "parameterized",
+    "pattern": "^[Mm]obilize (\\d+)$",
+    "cdl_template": "@MOBILIZE({n})",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Cycling": {
+    "form": "parameterized",
+    "pattern": "^[Cc]ycling (\\{[^}]+\\})$",
+    "cdl_template": "@CYCLING(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Swampcycling": {
+    "form": "parameterized",
+    "pattern": "^[Ss]wampcycling (\\{[^}]+\\})$",
+    "cdl_template": "@SWAMPCYCLING(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Flashback": {
+    "form": "parameterized",
+    "pattern": "^[Ff]lashback (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@FLASHBACK(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Overload": {
+    "form": "parameterized",
+    "pattern": "^[Oo]verload (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@OVERLOAD(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Kicker": {
+    "form": "parameterized",
+    "pattern": "^[Kk]icker (\\{[^}]+\\})$",
+    "cdl_template": "@KICKER(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Offspring": {
+    "form": "parameterized",
+    "pattern": "^[Oo]ffspring (\\{[^}]+\\})$",
+    "cdl_template": "@OFFSPRING(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Surveil": {
+    "form": "parameterized",
+    "pattern": "^[Ss]urveil (\\d+)$",
+    "cdl_template": "@SURVEIL({n})",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Toxic": {
+    "form": "parameterized",
+    "pattern": "^[Tt]oxic (\\d+)$",
+    "cdl_template": "@TOXIC({n})",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Bushido": {
+    "form": "parameterized",
+    "pattern": "^[Bb]ushido (\\d+)$",
+    "cdl_template": "@BUSHIDO({n})",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Protection from white and from black": {
+    "form": "complex",
+    "pattern": "^[Pp]rotection from white and from black$",
+    "cdl_template": "@PROTECTION(FILTER { COLOR: W })\n  @PROTECTION(FILTER { COLOR: B })",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Harmonize": {
+    "form": "parameterized",
+    "pattern": "^[Hh]armonize (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@HARMONIZE(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Bestow": {
+    "form": "parameterized",
+    "pattern": "^[Bb]estow (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@BESTOW(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Station": {
+    "form": "simple",
+    "pattern": "^[Ss]tation$",
+    "cdl_template": "@STATION",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Disguise": {
+    "form": "parameterized",
+    "pattern": "^[Dd]isguise (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@DISGUISE(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Changeling": {
+    "form": "simple",
+    "pattern": "^[Cc]hangeling$",
+    "cdl_template": "@CHANGELING",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Islandwalk": {
+    "form": "simple",
+    "pattern": "^[Ii]slandwalk$",
+    "cdl_template": "@ISLANDWALK",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Forestwalk": {
+    "form": "simple",
+    "pattern": "^[Ff]orestwalk$",
+    "cdl_template": "@FORESTWALK",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Devoid": {
+    "form": "simple",
+    "pattern": "^[Dd]evoid$",
+    "cdl_template": "@DEVOID",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Affinity for artifact creatures": {
+    "form": "complex",
+    "pattern": "^[Aa]ffinity for artifact creatures$",
+    "cdl_template": "@AFFINITY(FILTER { TYPE: [\"Artifact\", \"Creature\"] })",
+    "source": "builtin",
+    "reviewed": true
+  }
+}

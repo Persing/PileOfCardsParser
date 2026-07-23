@@ -1,0 +1,205 @@
+Good, 302 gaps. Now let's catalog the TRIGGERED event types specifically.
+
+Ran 2 commands
+Ran 2 commands
+
+Good, I have a complete picture of all 163 trigger lines. Now let me look at the existing TRIGGERED emitter in the parser to understand what's already handled:
+
+Ran 2 commands
+Ran 2 commands
+
+Now I have a complete picture. Let me catalog exactly what's handled vs. what's missing:
+
+Ran 3 commands
+Ran 3 commands
+
+Good — only 5 event gaps. The rest of the TRIGGERED gaps are effect gaps, not event gaps. Let me get a full picture of all triggered-related gaps:
+
+Ran 2 commands
+Ran 2 commands
+
+Now I have a complete picture. Let me assess the work ahead:
+
+Event gaps (5): These are the trigger sub-classifier gaps — missing event patterns.
+Effect gaps (~20): These are emitter gaps — the events fire correctly but the effect can't be rendered.
+
+Let me now look at what TRIGGERED cards are actually producing correct output vs. gaps, then build a prioritized plan:
+
+Ran 3 commands
+Ran 3 commands
+
+Good. Now I have a thorough understanding of the current state. Let me form the plan:
+
+Current state:
+
+163 total trigger lines across 294 cards
+Event gaps: 5 — 4 patterns missing from _build_event_block
+Effect gaps: 22 — effects that fire but can't be rendered
+Total parser gaps: 302 — the majority are static/spell/effect issues, not event issues
+
+The 5 event gaps to fix:
+
+Whenever a creature you control with power 4 or greater enters → ETB with power filter
+Whenever an opponent casts their first noncreature spell each turn → WHEN_CAST with ordinal
+Whenever an opponent casts a noncreature spell → WHEN_CAST noncreature by opponent
+Whenever you put one or more +1/+1 counters on a creature → WHEN_COUNTER_ADDED variant
+
+The effect gaps in triggered context are the bigger win. Let me look at them carefully and then fix both event patterns and as many effect patterns as possible:
+
+Ran 4 commands
+Ran 4 commands
+
+Now let me look at the most impactful effect gaps — the ones that will close the most cards:
+
+Ran 4 commands
+Ran 4 commands
+
+I see — the existing pattern only handles return target X card from a graveyard to the battlefield, but Eternal Witness says return target card from your graveyard to your hand. That pattern is missing. Let me now build all the fixes systematically:
+
+Ran 2 commands
+Ran 2 commands
+
+Now I have enough context to write the fixes. Let me tackle this systematically — event gaps first, then the most impactful effect gaps:
+
+Ran 3 commands, edited a file
+Ran 3 commands, edited a file
+
+302 → 297. Now let's tackle the effect gaps. The highest-impact ones:
+
+Verify event fix works
+Verify event fix works
+
+Now let's tackle effect gaps. Let me look at the most common ones and add them:
+
+Ran 2 commands, edited a file
+Ran 2 commands, edited a file
+
+Now the Smothering Tithe pattern — that player may pay {2}. If the player doesn't, you create a Treasure token. This is a conditional effect with opponent choice:
+
+Ran 4 commands
+Ran 4 commands
+
+Now let me look at how the spec handles conditional opponent-pays patterns. The Smothering Tithe effect is a CHOICE { PLAYER: OPPONENT } pattern:
+
+Ran 3 commands
+Ran 3 commands
+
+The Smothering Tithe pattern that player may pay {2}. If the player doesn't, you create a Treasure token. is an opponent-pays-or-you-get-benefit pattern. This maps to CHOICE { PLAYER: $opponent TIMING: RESOLUTION COUNT: RANGE 0..1 OPTION { COST: MANA: "{2}" EFFECT: [] } } with the fallthrough creating a Treasure. Let me look at how Rhystic Study was encoded (already done):
+
+Check Rhystic Study encoding as reference
+Check Rhystic Study encoding as reference
+
+Wait — Rhystic Study's effect is wrong! Its text is Whenever an opponent casts a spell, that player may pay {1}. If they don't, draw a card. The current encoding says you MAY draw, but the actual mechanic is that the opponent may pay, and if they don't you draw unconditionally. This is a correctness issue. Let me check the oracle text:
+
+Check Rhystic Study oracle text
+Check Rhystic Study oracle text
+
+OK — so the oracle text is you may draw a card unless that player pays {1} — which is the condensed Gatherer form. The parser sees you may draw a card and adds MAY: TRUE, but the actual CDL should be a CHOICE { PLAYER: OPPONENT } where the opponent can pay to prevent the draw. This is semantically incorrect. Let me flag this and fix the Smothering Tithe pattern to be correct:
+
+Ran 2 commands
+Ran 2 commands
+Session summary
+
+Environment setup: ✅ All files in place, parser running.
+
+Baseline: 302 gaps across 294 cards.
+
+Work done this session:
+
+Event gaps fixed (302 → 297)
+
+Added 4 new event patterns to _build_event_block:
+
+@WHEN_ETB with power filter — Whenever a creature you control with power N or greater enters
+WHEN_CAST with opponent ordinal — Whenever an opponent casts their first noncreature spell each turn
+WHEN_CAST opponent noncreature — Whenever an opponent casts a noncreature spell
+WHEN_COUNTER_ADDED with counter name filter — Whenever you put one or more +1/+1 counters on
+Effect gap fixed
+
+Added return target card from your graveyard to your hand → MOVE { TARGET { ... ZONE: YOU.graveyard } TO: YOU.hand } (Eternal Witness)
+
+Bug identified — needs your call
+
+Rhystic Study is encoded incorrectly. Oracle text: you may draw a card unless that player pays {1}. The parser emits DRAW { ... } MAY: TRUE — treating it as an optional draw for you. The correct encoding is an opponent-choice: the opponent may pay {1}, and if they don't, you draw unconditionally. CDL form should be:
+
+CHOICE {
+  PLAYER: OPPONENT
+  TIMING: RESOLUTION
+  COUNT: RANGE 0..1
+  OPTION { COST: MANA: "{1}" EFFECT: [] }
+  FALLTHROUGH: [ DRAW { PLAYER: YOU COUNT: 1 } ]
+}
+
+This requires either a FALLTHROUGH field in CHOICE (check if that exists in v0.49) or a different encoding pattern. Same issue applies to Smothering Tithe and Esper Sentinel.
+
+Next priorities:
+
+Resolve the unless that player pays pattern — needs spec check for FALLTHROUGH or equivalent
+Fix Smothering Tithe effect (that player may pay {2}. If the player doesn't, create a Treasure token)
+More effect patterns: exile target player's graveyard, each creature deals 1 damage to its controller, draw+putback (Brainstorm)
+
+I will push back it doesn't make sense for events to have a controller they are something happening. However there are sources or in other words things that cause the event. that source will be whatever object that caused it so  in this case it would be a cast event which has a controller.
+For option A would you say that it is a distinction without a difference?
+
+On the accessor — fair, that's a better model. Events don't have controllers, sources do. And $event.source on a WHEN_CAST event is the spell being cast, which has a .controller. So $event.source.controller is the right path: event → source object → controller of that object. Clean, grounded, no invented properties.
+
+On Option A — yes, I'd say distinction without a difference for this consumer. The synergy model doesn't care about the agency of how the draw was prevented, only that Rhystic Study's draw is conditioned on the opponent not paying. Both options produce identical game outcomes. Option A is actually more consistent with how the rest of CDL works — it keeps everything inside the CHOICE block, uses only existing constructs, and avoids needing any new "fallthrough" or "declined" semantic.
+
+The only honest objection is that Option A implies the opponent selects "let you draw" as a deliberate choice, which misrepresents the CR (not paying isn't making a choice, it's declining to make one). But that's a rules-accuracy concern at the representation level, not at the outcome level. For a synergy model the representation fidelity doesn't matter.
+
+So my recommendation: Option A using $event.source.controller for the player binding, and add $event.source as a documented accessor on WHEN_CAST events in Section 5. The two-option CHOICE structure is already fully supported, needs no new spec machinery, and is correct enough for the use case.
+
+Proposed spec addition to Section 5 under WHEN_CAST:
+
+$event.source — the spell object on the stack; .controller accesses its controller
+
+Then the Rhystic Study encoding becomes:
+
+TRIGGERED {
+  WHEN_CAST {
+    SELF.controller AS $caster
+    FILTER { CONTROLLER: OPPONENT }
+  } AS $event
+  EFFECT: [
+    CHOICE {
+      PLAYER: $event.source.controller
+      TIMING: RESOLUTION
+      COUNT: 1
+      OPTION { COST: MANA: "{1}" }
+      OPTION { EFFECT: [ DRAW { PLAYER: YOU COUNT: 1 } ] }
+    }
+  ]
+}
+
+Want me to proceed with that — spec change first, then implement the pattern in the parser?
+
+agreed
+
+Let me make the spec change first, then implement.
+
+Ran 2 commands
+Ran 2 commands
+
+Now I can see the existing SELF.source accessor is already documented on line ~420. But it refers to "the object initiating the event" generically. I need to clarify that for WHEN_CAST, SELF.source is the spell being cast, and .controller on that gives the caster. Let me also check what the current SELF.controller AS $caster pattern implies vs. $event.source.controller:
+
+Read existing subject binding and event accessor docs
+Read existing subject binding and event accessor docs
+
+There's an inconsistency I need to flag before touching the spec. The existing docs show two different patterns for the same thing:
+
+SELF.controller AS $caster — treating SELF (the event) as having a .controller directly
+SELF.source — the object that initiated the event
+
+SELF.controller on a WHEN_CAST event is currently treated as meaning the caster — but per the model we just agreed on, events don't have controllers, sources do. So SELF.controller in the existing example is already wrong by the same logic. The existing SELF.source accessor is the right path; SELF.controller as a direct event property should either be removed or kept as a convenience alias.
+
+I need to raise this before writing any code:
+
+There's an existing inconsistency in the spec. The subject binding example shows SELF.controller AS $caster (treating the event as having a controller directly), while the event property accessors section introduces SELF.source (the object that caused the event). These are in tension with the model we just agreed on — events have sources, sources have controllers.
+
+Two resolution options:
+
+Option 1 — Clean break: Remove SELF.controller as a direct event accessor. The caster binding becomes SELF.source.controller AS $caster. Consistent with the model, no special-casing. Two existing SELF.controller examples need updating.
+
+Option 2 — Explicit alias: Keep SELF.controller as a defined shorthand for SELF.source.controller on events where that's unambiguous (WHEN_CAST, WHEN_ATTACKS). Document it as a convenience form. The two-hop form remains canonical.
+
+I'd recommend Option 1 — it's a small fix now that prevents confusion at scale. The SELF.source.controller path is longer but unambiguous regardless of event type. Which do you prefer?
