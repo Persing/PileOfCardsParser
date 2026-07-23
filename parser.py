@@ -1666,7 +1666,11 @@ class PatternMatcher:
             pw, tg = m.group(2), m.group(3)
             subj = _resolve_pump_subject(subj_text)
             duration = "END_OF_TURN"
-            results = [f"GRANT {{ {subj} POWER: {pw.upper()} TOUGHNESS: {tg.upper()} DURATION: {duration} }}"]
+            results = []
+            if subj == "$target":
+                tc = "PERMANENT" if "permanent" in subj_text else "CREATURE"
+                results.append(f"TARGET {{ TARGET_CLASSES: [{tc}] }} AS $target")
+            results.append(f"GRANT {{ {subj} POWER: {pw.upper()} TOUGHNESS: {tg.upper()} DURATION: {duration} }}")
             gain_m = re.search(r'and (?:gains?|has) (.+?) until end of turn', ll)
             if gain_m:
                 grants = self._parse_keyword_grants(gain_m.group(1))
@@ -3236,7 +3240,11 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
 
     else:
         # ── 7. Non-spells: classify each oracle line ─────────────────────
-        for line in lines:
+        idx = 0
+        n_lines = len(lines)
+        while idx < n_lines:
+            line = lines[idx]
+            idx += 1
             ll = line.lower()
             # Discard pure reminder-text lines (entire line is parenthetical)
             if re.match(r'^\([^)]+\)$', line.strip()): continue
@@ -3264,12 +3272,27 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
             # ── Activated ability ─────────────────────────────────────────
             elif atype == AbilityType.ACTIVATED:
                 ability_lines.append("")
-                ability_lines += matcher.match_activated(line, card)
+                bullets = []
+                if _ends_with_choose_marker(ll):
+                    while idx < n_lines and lines[idx].strip().startswith('•'):
+                        bullets.append(lines[idx])
+                        idx += 1
+                block = matcher.match_activated(line, card)
+                if bullets:
+                    block = _splice_choice_block(block, line, bullets, card, matcher)
+                ability_lines += block
 
             # ── Triggered ability ─────────────────────────────────────────
             elif atype == AbilityType.TRIGGERED:
                 ability_lines.append("")
+                bullets = []
+                if _ends_with_choose_marker(ll):
+                    while idx < n_lines and lines[idx].strip().startswith('•'):
+                        bullets.append(lines[idx])
+                        idx += 1
                 triggered_block = matcher.match_triggered(line, card)
+                if bullets:
+                    triggered_block = _splice_choice_block(triggered_block, line, bullets, card, matcher)
                 # Inject per-turn limit if flagged in the line
                 if "only once each turn" in ll or "this ability triggers only once" in ll:
                     for i, tl in enumerate(triggered_block):
@@ -3437,6 +3460,75 @@ def _build_loyalty_ability(line: str, card: dict, matcher: PatternMatcher) -> li
         result.append(f"      {e}")
     result += ["    ]", "  }"]
     return result
+
+
+def _ends_with_choose_marker(ll: str) -> bool:
+    """Does this ACTIVATED/TRIGGERED line's text end in a modal choice
+    header ("choose one -", "choose two -", "choose one that hasn't been
+    chosen this turn -") whose options follow as bullet lines?"""
+    return bool(re.search(
+        r"choose (one|two|one or more|one or both)(?: that hasn't been chosen this turn)?\s*[—-]\s*$",
+        ll.strip()))
+
+
+def _assemble_choice_block(header_line: str, bullets: list[str], card: dict, matcher: PatternMatcher) -> list[str]:
+    """
+    Build a CHOICE block's CDL lines from a 'Choose N [that hasn't been
+    chosen this turn] -' header and its bullet options — the ACTIVATED/
+    TRIGGERED counterpart to _build_choice_block, which is SPELL-body
+    specific (hardcodes PLAYER: YOU / SPELL wrapper, no DEPLETE support).
+    """
+    hl = header_line.lower()
+    count_map = {"one": "1", "two": "2", "one or more": "RANGE 1..ALL", "one or both": "RANGE 1..2"}
+    m = re.search(r"choose (\w[\w ]*?)(?: that hasn't been chosen this turn)?\s*[—-]\s*$", hl.strip())
+    count_word = m.group(1).strip() if m else "one"
+    count = count_map.get(count_word, "1")
+    depletes = "hasn't been chosen this turn" in hl
+
+    lines = ["CHOICE {", "  PLAYER: YOU", f"  COUNT: {count}"]
+    if depletes:
+        lines += ["  DEPLETE: TRUE", "  REPLENISH: EACH_TURN"]
+    for bullet in bullets:
+        opt_text = bullet.strip()[1:].strip()  # strip leading bullet char
+        # Strip an optional "Name — effect" flavor prefix (e.g. "Standoff — ...")
+        opt_text = re.sub(r'^[\w \'-]+ — ', '', opt_text)
+        opt_effects = matcher.match_effect(opt_text, card)
+        lines.append("  OPTION {")
+        lines.append("    EFFECT: [")
+        for e in opt_effects:
+            lines.append(f"      {e}")
+        lines.append("    ]")
+        lines.append("  }")
+    lines.append("}")
+    return lines
+
+
+def _splice_choice_block(block: list[str], header_line: str, bullets: list[str],
+                          card: dict, matcher: PatternMatcher) -> list[str]:
+    """Replace the '# SPEC_GAP: CHOICE block needed: ...' placeholder that
+    match_effect's _match_choice stub emits with a fully assembled CHOICE
+    block, preserving the placeholder line's indentation.
+
+    The placeholder is only present when the ability's own text (after
+    cost/condition stripping) happened to start with "choose N" itself.
+    When something upstream (an unrecognized "if"/"when you do" clause)
+    keeps that from happening, there's no placeholder to replace — in
+    that case, fall back to re-emitting the bullets as their original
+    per-line gaps rather than silently dropping the consumed lines.
+    """
+    choice_lines = _assemble_choice_block(header_line, bullets, card, matcher)
+    out = []
+    spliced = False
+    for l in block:
+        if "SPEC_GAP: CHOICE block needed" in l:
+            indent = l[:len(l) - len(l.lstrip())]
+            out += [f"{indent}{cl}" for cl in choice_lines]
+            spliced = True
+        else:
+            out.append(l)
+    if not spliced:
+        out += [f"  # SPEC_GAP: orphan choice option: {b}" for b in bullets]
+    return out
 
 
 def _build_choice_block(oracle: str, card: dict, matcher: PatternMatcher) -> list[str]:
