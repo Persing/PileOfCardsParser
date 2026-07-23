@@ -1,6 +1,6 @@
 """
 CDL Parser v0.1
-Deterministic rule-based translator from MTG card data to CDL v0.49.
+Deterministic rule-based translator from MTG card data to CDL v0.51.
 
 Architecture:
   1. Header builder     — structured fields → CDL header
@@ -803,8 +803,13 @@ class PatternMatcher:
         condition = _extract_condition(effect_text)
         actual_effect = _strip_condition(effect_text) if condition else effect_text
 
-        may, actual_effect = _extract_may(actual_effect)
-        effect_lines = self.match_effect(actual_effect, card)
+        pay_or_effect = self._match_pay_or_effect(actual_effect, card)
+        if pay_or_effect is not None:
+            event_block = _bind_event_block(event_block, "$event")
+            may, effect_lines = False, pay_or_effect
+        else:
+            may, actual_effect = _extract_may(actual_effect)
+            effect_lines = self.match_effect(actual_effect, card)
 
         result = ["  TRIGGERED {"]
         result += [f"    {e}" for e in event_block]
@@ -824,6 +829,60 @@ class PatternMatcher:
         result.append("    ]")
         result.append("  }")
         return result
+
+    def _match_pay_or_effect(self, text: str, card: dict) -> Optional[list[str]]:
+        """
+        Match the "[you may] <effect> unless that player pays <cost>" idiom
+        (Rhystic Study, Esper Sentinel) and its "that player may pay <cost>.
+        If the player doesn't, <effect>" variant (Smothering Tithe).
+
+        Both describe an opponent choosing whether to pay a cost to prevent
+        an effect — encoded as a two-option CHOICE (one costed OPTION with
+        no EFFECT, one uncosted OPTION with the fallback EFFECT), per the
+        "Optional cost pattern" in Section 10 and the v0.51 changelog entry.
+        Returns None if the text doesn't match either form.
+        """
+        el = text.strip().rstrip('.')
+        ll = el.lower()
+
+        cost = None
+        inner_effect = None
+
+        m = re.match(r"^(?:you may )?(.+?) unless that player pays \{x\}, where x is this creature's power$", ll)
+        if m:
+            inner_effect = el[m.start(1):m.end(1)].strip()
+            cost = "SELF.power"
+
+        if cost is None:
+            m = re.match(r'^(?:you may )?(.+?) unless that player pays \{(\d+)\}$', ll)
+            if m:
+                inner_effect = el[m.start(1):m.end(1)].strip()
+                cost = f'"{{{m.group(2)}}}"'
+
+        if cost is None:
+            m = re.match(r"^that player may pay \{(\d+)\}\.\s*if (?:the|that) player doesn't,\s*(.+)$", ll)
+            if m:
+                cost = f'"{{{m.group(1)}}}"'
+                inner_effect = el[m.start(2):m.end(2)].strip()
+
+        if cost is None:
+            return None
+
+        if inner_effect.lower().startswith("you "):
+            inner_effect = inner_effect[len("you "):].strip()
+        effect_lines = self.match_effect(inner_effect, card)
+        lines = [
+            "CHOICE {",
+            "  PLAYER: $event.source.controller",
+            "  TIMING: RESOLUTION",
+            "  COUNT: 1",
+            f"  OPTION {{ COST: MANA: {cost} }}",
+            "  OPTION {",
+            "    EFFECT: [",
+        ]
+        lines += [f"      {e}" for e in effect_lines]
+        lines += ["    ]", "  }", "}"]
+        return lines
 
     def _build_event_block(self, trigger_text: str, card: dict) -> list[str]:
         """Convert trigger condition text to CDL event block."""
@@ -882,7 +941,7 @@ class PatternMatcher:
         if "a player casts" in ll and "second spell" in ll:
             return [
                 'WHEN_CAST {',
-                '  SELF.controller AS $caster',
+                '  SELF.source.controller AS $caster',
                 '  FILTER { }',
                 '  CONDITION: COUNT($caster.spells_this_turn) EQ 2',
                 '}',
@@ -2032,7 +2091,7 @@ class PatternMatcher:
 
         # ── ROLL DIE ──────────────────────────────────────────────────────
         if re.search(r'roll a (?:six-sided |\d+-sided )?die', ll):
-            return [f"# SPEC_GAP: ROLL_DIE — no primitive in spec v0.49: {text}"]
+            return [f"# SPEC_GAP: ROLL_DIE — no primitive in spec v0.51: {text}"]
 
         # ── COMPOUND: DRAW + DISCARD (simple) ─────────────────────────────
         # "Draw two cards, then discard a card"  (already handled above but
@@ -2822,6 +2881,12 @@ def _extract_may(text: str) -> tuple[bool, str]:
     return (False, text)
 
 
+def _bind_event_block(event_block: list[str], var_name: str) -> list[str]:
+    """Append 'AS $name' to the closing brace of an event block so later
+    effect lines can reference the bound event (e.g. $event.source.controller)."""
+    return event_block[:-1] + [event_block[-1] + f" AS {var_name}"]
+
+
 # ── Filter builders ───────────────────────────────────────────────────────────
 
 def _resolve_pump_subject(subj_text: str) -> str:
@@ -3337,7 +3402,7 @@ Generate a CDL keyword store entry for it. The entry must:
 1. Include a "pattern" regex field matching the keyword in oracle text
 2. Include a "cdl_template" field with the CDL output
 3. Include "form": one of "simple", "parameterized", "block_parameterized", "complex"
-4. Use only constructs defined in the CDL spec v0.49
+4. Use only constructs defined in the CDL spec v0.51
 
 Respond with ONLY a JSON object (no markdown, no prose):
 {{
@@ -3411,7 +3476,7 @@ def encode_card_by_name(name: str, cards: list[dict], store: KeywordStore, boots
 if __name__ == "__main__":
     import argparse
 
-    ap = argparse.ArgumentParser(description="CDL Parser — encode MTG cards to CDL v0.49")
+    ap = argparse.ArgumentParser(description="CDL Parser — encode MTG cards to CDL v0.51")
     ap.add_argument("card", nargs="?", help="Card name to encode")
     ap.add_argument("--cards", default=os.path.join(PARSER_DIR, "cards.json"), help="Path to cards.json")
     ap.add_argument("--store", default=KEYWORD_STORE_PATH, help="Path to keyword_store.json")
