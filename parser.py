@@ -1150,6 +1150,18 @@ class PatternMatcher:
                 if sm:
                     addl_cost = (f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: 1 '
                                  f'FILTER {{ TYPE: "{sm.group(2).title()}" CONTROLLER: YOU }} }}')
+                else:
+                    # Compound cost: "sacrifice a [legendary] X or [legendary] Y"
+                    sm2 = re.match(r'^sacrifice (?:a|an) (legendary )?(\w+) or (legendary )?(\w+)$', cost_text)
+                    if sm2:
+                        leg1, type1, leg2, type2 = sm2.groups()
+
+                        def _clause(leg, t):
+                            return f'AND {{ TYPE: "Legendary" TYPE: "{t.title()}" }}' if leg else f'TYPE: "{t.title()}"'
+
+                        addl_cost = (
+                            'SACRIFICE: CHOOSE { FROM: BATTLEFIELD COUNT: 1 '
+                            f'FILTER {{ CONTROLLER: YOU OR {{ {_clause(leg1, type1)} {_clause(leg2, type2)} }} }} }}')
             if addl_cost:
                 return [
                     "  STATIC {",
