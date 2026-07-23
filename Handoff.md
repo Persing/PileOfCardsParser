@@ -1,324 +1,233 @@
-CDL Project Handoff
-What we’re building
+# CDL Project Handoff
+
+## What we're building
 
 CDL (Card Description Language) — a structured, machine-readable format for encoding MTG card rules text. The primary consumer is a model that learns card synergies from co-occurrence data in decks. Encodings must be consistent, complete, and rules-accurate.
 
-Core philosophy: Bottom-up spec development driven by encoding real cards, not speculative design. Gaps discovered during encoding trigger spec changes rather than speculative top-down design. New sets should rarely require spec changes — only genuinely novel game mechanics that can’t be expressed in existing primitives should force a revision.
+Core philosophy: bottom-up spec development driven by encoding real cards, not speculative design. Gaps discovered during encoding trigger spec changes rather than speculative top-down design. New primitives should be rare — only genuinely novel game mechanics that can't be expressed via composition of existing constructs should force a spec revision (see "Spec change protocol" below).
 
-Methodology is intentionally open. The rule-based parser is the current primary tool, but LLM-assisted encoding, hybrid approaches, or other mechanisms are explicitly allowed and encouraged where they make sense. The right test is: does the output consistently match what a rules-accurate hand-encoding would produce?
+## READ THIS FIRST — this repo is now the single source of truth
 
-Current spec version: v0.49
+Earlier revisions of this document described a workflow of copying the spec and card list into a session sandbox (`/home/claude/...`) each time. **That workflow is why an entire prior session's work (302→297 gap fixes, a diagnosed correctness bug, a spec discussion) never made it back here** — it ran in a sandbox, and this repo had zero git commits, no `cards.json`, and no way to detect the drift. That's fixed now:
 
-Spec lives in the project file Lang_Spec_V0.49. Each session:
+- Everything lives directly in this project directory. `parser.py` reads `cards.json` and `keyword_store.json` from its own directory by default (no `../` path assumptions).
+- **The repo has real git history now** (14 commits as of this writing). Commit after every fix, verified. If you're starting a new session, `git log` and `git status` first — don't assume a clean slate, and don't assume this file's numbers are current either.
+- **Do not trust any gap count or "cards already encoded" list in a doc — including this one, one session from now.** Run the parser and treat its output as ground truth:
+  ```bash
+  python parser.py --all
+  ```
+  A prior version of this file's own claimed baseline (302 gaps) turned out to depend on `encoding="utf-8"` being set on every file open — this machine's platform default is `cp1252`, and without the explicit encoding, non-ASCII oracle text (em-dashes, curly quotes, bullets) gets silently mis-decoded and the gap count inflates by ~4%. This is already fixed in `parser.py`, but it's a sharp edge worth remembering: **verify by running, not by reading a stale number.**
+- `cards.json` is derived from `mtg_card.txt` (a plain-text block dump, not JSON) via `convert_cards.py`. If `cards.json` is ever missing or looks stale, regenerate it: `python convert_cards.py`.
 
-Copy spec to /home/claude/language_spec.md
-Copy card list to /home/claude/cards.json (via the parser setup in cdl_parser/)
-Verify spec version matches expected
-Read this handoff
-The automated encoding pipeline
+## Current state (verify with `python parser.py --all` — don't trust this number as-is)
 
-This is the primary tool going forward. It lives at /home/claude/cdl_parser/parser.py.
+As of the last commit in this repo: **237 SPEC_GAP markers across 294 cards**, spec at **v0.53**.
 
-Architecture
+Gap breakdown by message type:
+
+| Type | Count |
+|---|---|
+| `effect not matched` | 103 |
+| `static pattern unmatched` | 54 |
+| `event not matched` | 53 |
+| `orphan choice option` | 9 |
+| `create token pattern unmatched` | 5 |
+| `damage pattern unmatched` | 2 |
+| `conditional attack restriction` | 2 |
+| `replacement` | 1 |
+
+Plus 13 `UNKNOWN_KEYWORD` markers (mostly reminder-text-derived tokens on Psychic Paper, Slime Against Humanity, Urza's Avenger, and two parameterized keywords not yet in the store — `freerunning {cost}`, `offspring {cost}`).
+
+`--bootstrap` (LLM-assisted keyword expansion) is still non-functional — `bootstrap_keyword()`'s HTTP request never sets `x-api-key`/`anthropic-version` headers and nothing reads an API key from the environment. Every call fails and is silently swallowed by a broad `except`. Fix it or add missing keywords to `keyword_store.json` by hand (that's what happened for `Riot`/`Flanking` this session).
+
+## The automated encoding pipeline
+
+`parser.py`, run directly from this directory:
+
+```
 oracle text
     ↓
 Layer 1: TOKENIZER        — split oracle text into discrete ability lines
     ↓                        handles: newline separation, reminder text stripping,
                              keyword+modifier splitting (Disguise/Blitz pattern)
-Layer 2: CLASSIFIER       — assign ability type to each line
-    ↓                        follows CR 113.3 decision tree strictly
+Layer 2: CLASSIFIER       — assign ability type to each line (CR 113.3 decision tree)
+    ↓
 Layer 3: SUB-CLASSIFIER   — identify structural shape within type
-    ↓                        (cost shape, output shape, side effects, etc.)
+    ↓                        (event type, cost shape, effect shape, ...)
 Layer 4: EMITTER          — produce CDL from shape
     ↓
 CDL output + SPEC_GAP markers for unhandled lines
+```
 
-The key design principle across all layers: use only constructs that are grounded in the MTG Comprehensive Rules. The ability_categories.md corpus is the reference document for what defines each category.
+`ability_categories.md` is the rules-derived reference for what defines each ability category — consult it before writing a new classifier branch.
 
-Files
-File	Purpose
-cdl_parser/parser.py	Main parser — tokenizer, classifier, all emitters
-cdl_parser/keyword_store.json	Keyword definition store — patterns and CDL templates
-cdl_parser/ability_categories.md	Rules-derived corpus defining each ability category
-cards.json	All 294 cards as structured JSON (parsed from mtg_cards)
-language_spec.md	Working copy of the spec
-Running the parser
-bash
-# Encode a single card
-python3 cdl_parser/parser.py "Sol Ring"
+### Files
 
-# Encode and show only gaps
-python3 cdl_parser/parser.py "Force of Will" --gaps-only
+| File | Purpose |
+|---|---|
+| `parser.py` | Main parser — tokenizer, classifier, all emitters |
+| `keyword_store.json` | Keyword definition store — patterns and CDL templates |
+| `ability_categories.md` | Rules-derived corpus defining each ability category |
+| `lang_spec_v0.50.md` | The spec — filename is stale (kept for continuity), content is current as of v0.53, see its own closing line |
+| `mtg_card.txt` | Raw 294-card corpus, plain-text block format |
+| `cards.json` | Same 294 cards, converted to the JSON list `parser.py` reads — regenerate via `convert_cards.py` if missing |
+| `convert_cards.py` | One-off `mtg_card.txt` → `cards.json` converter |
 
-# Encode all cards and produce gap report
-python3 cdl_parser/parser.py --all
+### Running the parser
 
-# Bootstrap unknown keywords via LLM
-python3 cdl_parser/parser.py "Card Name" --bootstrap
-Gap markers
+```bash
+python parser.py "Sol Ring"                  # encode a single card
+python parser.py "Force of Will" --gaps-only # encode, show only gap lines
+python parser.py --all                       # encode all cards, print gap report (capped at first 50 gap lines — see below for getting the full list)
+python parser.py "Card Name" --bootstrap      # LLM keyword resolution (currently broken, see above)
+```
 
-Two types of gap marker appear in output:
+`--all`'s printed gap list is truncated to the first 50 lines even though the header count is accurate. To get the complete list for analysis, run inline instead:
 
-# SPEC_GAP: <description> — the parser classified the line but has no emitter pattern for it. The classification is correct; a new pattern needs to be written.
-# UNKNOWN_KEYWORD: <text> — a line classified as KEYWORD but not found in the keyword store. With --bootstrap, the LLM is called once to generate a store entry, which is then persisted and used deterministically from that point on.
+```python
+import json, parser as P
+cards = json.load(open('cards.json', encoding='utf-8'))
+store = P.KeywordStore('keyword_store.json')
+gaps = [f"[{c['name']}] {l.strip()}" for c in cards
+        for l in P.encode_card(c, store, False).split('\n') if '# SPEC_GAP:' in l]
+```
 
-True spec gaps (primitives that don’t exist in v0.49) are also marked # SPEC_GAP: with a note. Currently the only confirmed true spec gap is ROLL_DIE (Mr. House).
+Always pass `encoding='utf-8'` explicitly on any file you open when writing throwaway scripts against this data — see the cp1252 note above.
 
-Layer 1: Classifier
-Decision tree (strict priority order)
+### Regression-checking a change
+
+There's no test suite. The established workflow this session:
+1. Save the current full gap list (see snippet above) to a scratch file before changing anything.
+2. Make the change.
+3. Regenerate the gap list, `diff` old vs. new. A good change is a **strict subset** (lines removed, nothing new added) unless you can explain every new line.
+4. Also run a full per-card `try/except` sweep before committing anything that touches shared regex/parsing helpers — a change to a shared helper (cost parsing, filter building) can crash on a card you didn't test individually. This bit us once this session (a `_parse_cost` regex anchored to end-of-string crashed on "Sacrifice six creatures **named Shadowborn Apostle**" — trailing text after the pattern you're targeting is common, don't assume your target card is the only shape).
+5. Commit only after both checks pass.
+
+## Gap markers
+
+- `# SPEC_GAP: <description>` — the parser classified the line but has no emitter pattern for it, or a supported pattern hit unrecognized structure it didn't want to guess at (see `_match_pay_or_effect`'s fallback behavior for an example of "gap honestly rather than emit something subtly wrong").
+- `# UNKNOWN_KEYWORD: <text>` — classified as KEYWORD, not found in `keyword_store.json`.
+- True spec gaps (primitives that genuinely don't exist yet, vs. missing emitter patterns) are also `# SPEC_GAP:` but named as such in the message, e.g. `ROLL_DIE — no primitive in spec v0.53`. The only confirmed true spec gap right now is `ROLL_DIE` (Mr. House) — dice rolling has no primitive and needs its own proposal (see Q13 below).
+
+## Layer 2: Classifier decision tree (unchanged this session, still accurate)
 
 Grounded in CR 113.3, 602–606, 614. Applied top to bottom; first match wins.
 
-1.  Loyalty cost (+N:, 0:, −N:)           → LOYALTY
-2.  "This X enters tapped"                 → ENTERS_TAPPED      (header field)
-3.  "This spell can't be countered"        → CANT_BE_COUNTERED  (header field)
-4.  "As an additional cost to cast"        → ADDL_COST          (header field)
-5.  "rather than pay" / "without paying"   → ALT_COST           (header field)
-6.  "This spell costs X less to cast"      → COST_REDUCTION     (header field)
-7.  "As this [permanent] enters" / "As it" → REPLACEMENT        (ETB form)
-8.  Begins with When/Whenever/At           → TRIGGERED
-    Named prefix + "—" + When/Whenever/At → TRIGGERED          (Landfall, Eminence, etc.)
-    Named prefix + "—" + "As long as"     → STATIC             (Threshold)
-9.  Has cost colon (recognizable cost      → ACTIVATED or MANA_ABILITY
-    before ":")                              (MANA if: no target in cost + effect adds mana)
-10. Keyword word(s) + optional param only  → KEYWORD
-11. Starts with "•"                        → CHOICE_OPTION
-12. "N+ |" format                          → SAGA_CHAPTER
-13. Contains "instead" / "skip" /          → REPLACEMENT
-    "if X would" / "enters with"
-14. "Equipped/Enchanted creature"          → EQUIPPED_GRANT
-15. Card is Instant or Sorcery             → SPELL_EFFECT
-16. Default                                → STATIC
-Key classifier rules from the CR
+1. Loyalty cost (`+N:`, `0:`, `−N:`) → LOYALTY
+2. "This X enters tapped" → ENTERS_TAPPED (header field)
+3. "This spell can't be countered" → CANT_BE_COUNTERED (header field)
+4. "As an additional cost to cast" → ADDL_COST (header field)
+5. "rather than pay" / "without paying" → ALT_COST (header field)
+6. "This spell costs X less to cast" → COST_REDUCTION (header field)
+7. "As this [permanent] enters" / "As it" → REPLACEMENT (ETB form)
+8. Begins with When/Whenever/At → TRIGGERED
+   - Named prefix + "—" + When/Whenever/At → TRIGGERED (Landfall, Eminence, Alliance, Cheer, Trance, ...) — **the prefix is now stripped in `match_triggered` before any other processing**, so the underlying event pattern actually gets a chance to run. Previously the un-stripped prefix silently blocked every single one of these regardless of how well-supported the event was — see the "Strip named-category prefixes" commit.
+   - Named prefix + "—" + "As long as" → STATIC (Threshold) — not yet stripped/handled the same way; still gaps.
+9. Has cost colon (recognizable cost before ":") → ACTIVATED or MANA_ABILITY (MANA if: no target in cost + effect adds mana)
+10. Keyword word(s) + optional param only → KEYWORD
+11. Starts with "•" → CHOICE_OPTION
+12. "N+ |" format → SAGA_CHAPTER
+13. Contains "instead" / "skip" / "if X would" / "enters with" → REPLACEMENT
+14. "Equipped/Enchanted creature" → EQUIPPED_GRANT
+15. Card is Instant or Sorcery → SPELL_EFFECT
+16. Default → STATIC
 
-Mana ability (CR 605.1a): An activated ability is a mana ability if ALL of:
+### Modal choices (CHOICE) — two independent assemblers, don't confuse them
 
-No target in the cost
-Could add mana when it resolves
-Not a loyalty ability
+- **SPELL body**: `_build_choice_block(oracle, card, matcher)` — scans the *whole* oracle text for a "Choose one —" header + `•` bullets, always wraps in a bare `SPELL { }` block, hardcodes `PLAYER: YOU`. This existed before this session and works.
+- **ACTIVATED/TRIGGERED**: added this session. `_match_choice` is (still) a hard stub (`return "# SPEC_GAP: CHOICE block needed"`) when reached directly — but the *real* mechanism is now in the main per-line assembly loop in `assemble_cdl`: `_ends_with_choose_marker` detects a line ending in "choose one/two/... [that hasn't been chosen this turn] —", looks ahead and consumes the `•` bullet lines that follow, and `_splice_choice_block` substitutes the assembled `CHOICE` block for `_match_choice`'s gap placeholder wherever it shows up inside `match_activated`/`match_triggered`'s normal output. If an unrecognized interstitial clause keeps the placeholder from ever appearing (e.g. "sacrifice another creature. **When you do**, choose two —"), the consumed bullets are re-emitted as their original `orphan choice option` gaps rather than silently dropped — verified this reproduces the exact prior gap set for the cards where it applies (Caesar, Legion's Emperor; Jin Sakai, Ghost of Tsushima).
 
-Side effects (damage to self, conditional sacrifice, spending restrictions) do NOT disqualify. Only having target in the cost disqualifies.
+## Known, fixed-this-session bugs worth remembering (don't reintroduce)
 
-Named-prefix triggers: Landfall — Whenever... is TRIGGERED. Threshold — As long as... is STATIC. The word after — determines the type.
+- **`TYPE: [list]` is OR/IN semantics only.** `TYPE: ["Basic", "Land"]` matches *any* Land or *anything* "Basic" — wrong for "a basic land card," which needs **both**. Use `AND { TYPE: "Basic" TYPE: "Land" }` instead whenever oracle text describes one object satisfying multiple type-line words at once ("basic land", "artifact creature", "legendary creature"). Only use the list form when the oracle text itself says "or" between distinct alternatives. This bug recurred **three times** independently (including once by me, mid-session) before being fixed — Section 14.1 of the spec now has a worked example specifically to stop a fourth occurrence.
+- **`MAY: TRUE` is a field inside the effect block's own braces**, not a bare trailing line after it (`DRAW { PLAYER: YOU COUNT: 1 MAY: TRUE }`, not `DRAW {...} \n MAY: TRUE`). The old may-wrapping code got this wrong for every optional effect, invisibly for single-line blocks and visibly-broken for multi-line ones. Fixed via `_inject_may_true`, which finds the block's own closing brace by tracking depth.
+- **`SELF.controller` is retired.** Events have sources, not controllers — use `SELF.source.controller` (or bind it: `SELF.source.controller AS $caster`). This was an open design question the prior sandbox session left unresolved; now settled (v0.51).
+- File opens need explicit `encoding="utf-8"` on this machine — see the cp1252 note above.
+- Cost-parsing regexes for "sacrifice N `<type>`" must not anchor to end-of-string (`$`) — MTG text routinely has trailing qualifiers ("...named Shadowborn Apostle"). Use `\b` instead.
 
-Keyword + cost modifier on one line: Disguise {5}{R}. This cost is reduced by {1} for each... — the tokenizer splits this into two lines before classification: one KEYWORD, one STATIC. Signal is a known keyword word followed by . This [ability/spell/cost]....
+## Gap summary by ability category (verify — this drifts fast)
 
-Layer 2: Keyword store
+| Ability type | Status as of last commit |
+|---|---|
+| KEYWORD | Complete |
+| LOYALTY | Complete |
+| MANA_ABILITY | Complete |
+| ACTIVATED | ~complete — CHOICE-on-activated now works (Breya); ROLL_DIE (Mr. House) remains a true spec gap |
+| TRIGGERED | Substantially improved this session — short-name self-reference, named-prefix stripping, generalized ETB/DIES beyond "creature", the "may X unless Y pays" idiom, TRIGGER_COUNT for "triggers an additional time" all added. 53 event gaps and a share of the 103 effect gaps remain, mostly single-card bespoke phrasing at this point. |
+| STATIC | Was "not started" per the prior handoff; now has generalized `[Other/Nontoken] <Type> you control have/get <grant>`, `<Type> tokens you control`, `all <Type> creatures`, `<Type> spells you cast`, Ward non-mana costs, and TRIGGER_COUNT. 54 gaps remain, increasingly single-card. |
+| CHOICE_OPTION | Mostly resolved via the new ACTIVATED/TRIGGERED assembler above — 9 `orphan choice option` gaps remain, all cases where an interstitial clause the parser doesn't yet recognize prevents the choice header from being detected. |
+| SPELL_EFFECT | Shares `match_effect` with TRIGGERED/ACTIVATED — most remaining gaps here are bespoke single-card effect text. |
+| Header fields (ENTERS_TAPPED/CANT_BE_COUNTERED/ADDL_COST/ALT_COST) | Complete |
 
-keyword_store.json maps keyword names to CDL templates. Each entry:
+Most remaining gaps are in `match_effect`, shared across TRIGGERED, ACTIVATED, and SPELL_EFFECT — a new pattern there benefits all three.
 
-json
-{
-  "Flying": {
-    "form": "simple",
-    "pattern": "^[Ff]lying$",
-    "cdl_template": "@FLYING",
-    "source": "builtin",
-    "reviewed": true
-  }
-}
+## Deferred this session — worth a look before assuming they're hard
 
-Forms:
+- **`_match_damage`'s `TARGET_CLASSES` for "target creature you control" wasn't audited as thoroughly as the plain "target player or planeswalker" bug** (which *was* fixed — see `_target_class_for`). Spot-check a few DAMAGE outputs before trusting them blanket.
+- **"X or another `<Type>` you control enters"** (Maralen, Fae Ascendant; Pantlaza, Sun-Favored; High Perfect Morcant; Go-Shintai of Life's Origin) — needs `FILTER { OR { SELF, TYPE: [...] CONTROLLER: YOU } }` or similar. Not implemented: the spec documents `OR { }` as a filter criterion but has zero worked examples, and combining it with a bare `SELF` alternative isn't directly precedented anywhere in the corpus's existing "successful" output. Low risk to try, but flagged rather than guessed at.
+- **Hollowmurk Siege / Outpost Siege's "As this enchantment enters, choose Sultai or Abzan" pattern** — a *persistent, named-mode* choice where each mode is a full alternate ability description ("• Sultai — Whenever a counter is put on a creature you control, draw a card"), not a one-shot modal effect. Structurally different from the CHOICE assembler built this session (which handles one-shot "Choose one — do X / do Y" effects). No primitive or established pattern for "pick a mode once, that mode's ability is active for the rest of the game" exists yet.
+- **Ward non-mana costs**: "Ward—Pay 2 life" and "Ward—Sacrifice a Food" work (single-type sacrifice). "Ward—Sacrifice a legendary artifact or legendary creature" (compound "X or Y" cost) and "Ward—Blight 2" (an unrecognized cost mechanic) correctly fall through to a gap rather than guess.
+- Deck-construction-rule lines ("A deck can have any number of cards named X", "Companion — ...") are header/format-level flags, not real abilities — no CDL field exists for them and it's unclear the synergy-model consumer needs one. Left alone; worth a design question if they start mattering.
 
-simple — keyword word alone
-parameterized — keyword word + cost/number (Ward {2}, Crew 3)
-complex — keyword with non-trivial expansion (Affinity for artifact creatures)
+## Spec change protocol (unchanged, followed this session for `TRIGGER_COUNT`)
 
-Bootstrap flow: When --bootstrap is passed and an UNKNOWN_KEYWORD is encountered, the parser calls the API once with the spec as context, generates a store entry, validates it, and persists it. All subsequent cards are then deterministic for that keyword. Entries with "reviewed": false should be manually verified before treating as authoritative.
+1. Surface the gap with a `# SPEC_GAP:` marker and describe what's needed.
+2. Check whether an existing primitive can express it via composition — most gaps this session turned out to be missing *parser* patterns, not missing *spec* constructs. Reused `AND { }` (already documented, never used — that's *why* the OR/AND bug existed) rather than inventing a new field, for example.
+3. If a new primitive is genuinely needed, propose it with a concrete example against a real card, and get explicit approval before touching the spec. `TRIGGER_COUNT` (Section 15.44, v0.53 — "triggered ability triggers an additional time," no prior construct could express duplicate ability triggers) went through this process this session.
+4. Bump version: minor (X.Y) for structural changes/new primitives, patch (X.Y.Z) for clarifications only.
+5. Apply spec + parser changes together, verify via the regression workflow above, commit both in one pass with the reasoning in the commit message (future sessions read `git log`, not just this file).
 
-Currently 45 entries. All keywords in the 294-card corpus are covered.
+## Key design decisions — do not re-open unless a card forces it
 
-Layer 3: Mana ability shapes
+**Updated this session:**
+- `SELF.controller` is retired — use `SELF.source.controller`. Events have sources; sources have controllers.
+- `TYPE: [list]` is OR only. Use `AND { TYPE: "X" TYPE: "Y" }` when one object needs multiple type-line words.
+- `MAY: TRUE` is a field inside the effect block's braces, not a trailing sibling line.
+- `TRIGGER_COUNT { FILTER { } CAUSE? COUNT }` — new STATIC primitive for "triggers an additional time" effects (Section 15.44).
 
-All 56 mana ability lines in the corpus are covered. Shape taxonomy for reference:
+**Carried over from before, still current:**
+- Variable binding: `AS $name` binding suffix (`TARGET { } AS $target`). `!var` = immutable snapshot (cast/trigger time); `$var` = mutable reference (resolution time). `DECLARE:` at card level for explicit forward declarations. `$X`/`$Y`/`$Z` auto-bound from mana cost when `{X}`/`{Y}`/`{Z}` present.
+- Events: `WHEN_` = triggered (stack) — `WHEN_ATTACKS`, `WHEN_DIES`, `WHEN_ZONE_CHANGE`, etc. `AS_` = simultaneous/replacement-eligible (no stack, rule 614.12a) — `AS_ETB`, `AS_DAMAGE`, `AS_GAIN_LIFE`, etc. `@WHEN_ETB`/`@WHEN_DRAW` are macros. `WHEN_DIES`/`WHEN_CAST` are NOT zone-change macros — distinct game events with their own stack/timing semantics. Phase/step events: `FILTER` optional, omit for "any player."
+- `REPLACE { EVENT: AS_<event> { FILTER } AS $event WITH: [ ... FROM $event { } ] }` for true substitution; `WHEN_ZONE_CHANGE { FROM? TO? FILTER }` for zone-change triggers.
+- `GRANT`: `ZONE?` field scopes to a zone (default `BATTLEFIELD`). `WHEN_<action>` blocks in body attach `ADDL_COST` to specific actions. Bare `mana_cost` in grant body = implicit subject. `@WARD` expands to `GRANT { SELF WHEN_TARGET { } ADDL_COST: MANA: "<cost>" }` for the mana-cost form — non-mana Ward costs substitute a different `ADDL_COST` value (see `match_static`'s Ward handling).
+- `SELECTION` replaced `AT_LEAST`/`LIMIT` everywhere. `SELECTION: RANGE 0..N` = "up to N"; `SELECTION: ALL` = all matching. `COUNT` on effect primitives = quantity of *effect*, not object selection. Property accessor valid on RHS of filter comparisons (`POWER: GT SELF.base_power`).
+- Power/toughness (§13.1): `power`/`toughness` = effective; `base_power`/`base_toughness` = layer 7b; `mod_power`/`mod_toughness` = layer 7c+ net modifications. `GRANT { POWER: +N }` writes `mod_power`.
+- `MV` = mana value (replaces `CMC`). Mana arithmetic via `+`/`-` on mana expression strings; engine floors at `"{0}"`.
+- `CHANGE_CONTROL`/`SACRIFICE` (effect primitive) exist; `VILLAINOUS_CHOICE` retired in favor of `CHOICE { PLAYER: OPPONENT }`; `OBJECT:` field retired everywhere.
+- Player collections: `PLAYERS`/`OPPONENTS`; `$player.is_monarch`, `$player.spells_this_turn`, etc.
 
-Cost shapes: TAP · MANA+TAP · MANA+TAP+SAC · TAP+REMOVE_COUNTER · TAP_CREATURES · ZERO
+## Open questions
 
-Output shapes:
+| ID | Question | Status |
+|---|---|---|
+| Q6 | Saga, Class — phased/conditional ability enabling | Open |
+| Q10 | COPY constructs (`COPY_SPELL`, `COPY_PERMANENT`, `COPY_OF`) — provisional | Open |
+| Q11 | Event property appendix — full enumeration of `$event` fields per event type | Flagged |
+| Q13 | `ROLL_DIE` primitive — needed for Mr. House and dice-rolling cards | Open — no mechanism defined |
+| Q14 | CHOICE assembly on activated abilities (Breya) | **Closed this session** — see "Modal choices" above |
+| Q15 | Named-prefix trigger coverage (Eminence, Landfall, Alliance, Cheer, Trance, ...) | **Substantially closed this session** — prefix stripping implemented; underlying event patterns for some named-prefix triggers (Edgar Markov's "cast another Vampire spell", Sidar Jabari's "attack with one or more Knights") still individually gap, but are no longer *structurally* blocked |
+| Q16 (new) | "Choose X or Y" persistent named-mode STATIC pattern (Hollowmurk Siege, Outpost Siege) | Open — distinct from the one-shot modal CHOICE assembler built this session |
+| Q17 (new) | `SELF` as an `OR {}` filter alternative ("X or another Type you control enters") | Open — composition looks plausible but no worked example anywhere to confirm the syntax |
 
-SINGLE_SYMBOL — Add {G}.
-MULTI_SYMBOL_FIXED — Add {C}{C}. → { "{C}{C}" }
-TWO_COLOR_CHOICE — Add {U} or {B}. → { CHOICE ["{U}", "{B}"] }
-THREE_COLOR_CHOICE — Add {G}, {W}, or {U}.
-ANY_COLOR — Add one mana of any color. → { ANY }
-ANY_COLOR+RESTRICTION — restriction folded into ADD_MANA as RESTRICTION: annotation
-ANY_COLOR+SCOPE — Add one mana of any color in your commander's color identity.
-ANY_ONE_COLOR — Add two mana of any one color. → { ANY_ONE COUNT: 2 }
-VARIABLE_X — Add X mana in any combination of... → { X_OF CHOICE [...] }
-PER_COUNT — Add {G} for each creature you control. → { "{G}" PER: COUNT(...) }
-SYMBOL_OR_CHOSEN — Add {U} or one mana of the chosen color.
-EXILED_CARD_COLOR — { ANY_OF $exiled.colors }
-OPPONENT_LAND_COLOR — { ANY_OF OPPONENT.lands.producible_colors }
+## Known complex cards — handle carefully
 
-Side effects (damage, conditional sacrifice) go into EFFECT: [...] inside the MANA_ABILITY block.
+| Card | Complexity |
+|---|---|
+| Mr. House, President and CEO | `ROLL_DIE` — true spec gap |
+| Slime Against Humanity | Variable X with graveyard-count condition |
+| Psychic Paper | Copy-name mechanic — no primitive |
+| Urza, Chief/Lord High Artificer | Token with static ability in reminder text |
+| Shorikai, Genesis Engine | Token with crew ability in reminder text |
+| Urza's Avenger | "Your choice of" keyword grant |
+| Hollowmurk Siege, Outpost Siege | Persistent named-mode choice (Q16) |
+| Sauron, the Dark Lord | Ward with a compound "legendary artifact or legendary creature" sacrifice cost |
+| Auntie Ool, Cursewretch | "Ward—Blight 2" — unrecognized cost mechanic |
+| Cards with Saga | Chapter triggers work; Q6 (phased enabling) still open |
 
-Layer 4: Activated ability coverage
+## Spec structure overview (v0.53)
 
-58/62 lines covered (94%). The 4 remaining gaps:
+Section 1: Syntax conventions · Section 2: Card structure (2.1 `COST_REDUCTION`, 2.2 `ALT_COST`, 2.3 `ADDL_COST`, 2.4 `KEYWORD` blocks, 2.5 `CONSTRUCTED_OVERRIDE`) · Section 3: Ability block types · Sections 4–7.6: ACTIVATED, TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY · Section 8: TARGET · Section 9: CHOOSE · Section 10: CHOICE · Section 11: Variable binding · Section 12: Collections · Section 13: Scalar functions + property accessors (13.1 power/toughness model) · Section 14: FILTER (14.1 now has an `AND {}` vs. `TYPE: [list]` worked example — read it before writing a new type-filter pattern) · Section 15: Effect vocabulary (... 15.42 `DELAYED_TRIGGER`, 15.43 `ALTER`, **15.44 `TRIGGER_COUNT` — new this session**) · Section 16: Conditional expressions (`CASE`) · Section 17: `REPLACE` · Section 18: `CANT` · Section 19: Temporal expressions · Sections 20–22: Player descriptors, Object descriptors, `MAY` · Section 23: Keywords · Section 24: Open questions · Section 25: Version history (now through v0.53) · Appendix A: Keyword & macro definitions · Appendix B: Common token definitions · Appendix C: Counter definitions · Appendix D: Engine-required property accessors.
 
-Card	Gap	Type
-Mr. House	ROLL_DIE	True spec gap — no primitive in v0.49
-Breya, Etherium Shaper	CHOICE on activated	Complex — CHOICE assembly not yet built
-Herd Heirloom	Grant with power filter condition	Pattern gap
-Rin and Seri (partial)	Named-card damage + life gain compound	Pattern gap
-Current gap summary (as of this handoff)
+## On the "cards already encoded" list from prior handoffs
 
-302 total SPEC_GAP markers across 294 cards
-
-Ability type	Lines	Status
-KEYWORD	84	✅ Complete
-LOYALTY	3	✅ Complete
-MANA_ABILITY	56	✅ Complete
-ACTIVATED	62	94% — 4 gaps remain
-TRIGGERED	161	Next up — largest category
-STATIC	90	Not started
-SPELL_EFFECT	72	Partially — shared with activated
-CHOICE_OPTION	36	Not started (needs CHOICE assembly)
-EQUIPPED_GRANT	7	Partially covered
-REPLACEMENT	12	Partially covered
-SAGA_CHAPTER	3	Partially covered
-ENTERS_TAPPED / CANT_BE_COUNTERED / ADDL_COST / ALT_COST	19	✅ Complete (header fields)
-
-Most remaining gaps are in the effect emitter (match_effect) which is shared across TRIGGERED, ACTIVATED, and SPELL_EFFECT. Fixing a pattern there benefits all three.
-
-Next work: TRIGGERED
-
-TRIGGERED is the largest single category (161 lines, 26% of all oracle text). The classifier is complete and accurate. The work needed is:
-
-Layer 2 — event sub-classification: Map trigger condition text to CDL event descriptors. Current coverage is partial. Known event types in the corpus:
-
-WHEN_ETB — When/Whenever this X enters (macro: @WHEN_ETB)
-WHEN_DIES — When/Whenever this creature/a creature dies
-WHEN_ATTACKS — Whenever this creature/a creature attacks
-WHEN_CAST — Whenever you/an opponent casts a spell
-@WHEN_DRAW — Whenever you/a player draws a card
-WHEN_DAMAGE_DEALT — Whenever this creature deals combat damage
-WHEN_UPKEEP_BEGIN / WHEN_END_STEP_BEGIN / WHEN_DRAW_STEP_BEGIN / WHEN_COMBAT_BEGIN
-WHEN_ZONE_CHANGE — zone changes (landfall, graveyard-leave patterns)
-WHEN_COUNTER_ADDED — counter placement triggers
-WHEN_LORE_COUNTER_ADDED — saga chapter triggers
-
-Unmatched events should emit # SPEC_GAP: event not matched: <trigger text> and are the primary gap source in TRIGGERED.
-
-Layer 3 — effect coverage: Most effect patterns are already in match_effect. The remaining gaps are specific patterns that need to be added.
-
-Spec change protocol
-
-When a gap represents a missing CDL primitive (not just a missing emitter pattern):
-
-Surface the gap with a # SPEC_GAP: marker and describe what’s needed
-Check whether an existing primitive can express it via composition
-If a new primitive is genuinely needed, propose it with a concrete example card
-Get explicit approval before modifying the spec
-Bump version: minor (X.Y) for structural changes, patch (X.Y.Z) for clarifications
-Apply changes in a single Python pass, verify, present the updated spec file
-
-New sets introducing new keywords should almost always be handled by adding a keyword store entry, not modifying the spec. A new primitive is only needed when the game mechanic itself is novel at the rules level (e.g. dice rolling, dungeon mechanics, day/night).
-
-Key design decisions — do not re-open unless a card forces it
-Variable / binding
-AS $name is the binding suffix: TARGET { } AS $target, EXILE { } AS $exiled
-!var = immutable snapshot (cast/trigger time). $var = mutable reference (resolution time)
-DECLARE: at card level for explicit forward declarations
-$X/$Y/$Z auto-bound from mana cost when {X}/{Y}/{Z} present
-Events
-WHEN_ = triggered (stack): WHEN_ATTACKS, WHEN_DIES, WHEN_ZONE_CHANGE, etc.
-AS_ = simultaneous (no stack, rule 614.12a): AS_ETB, AS_DAMAGE, AS_GAIN_LIFE, etc.
-@WHEN_ETB and @WHEN_DRAW are macros for WHEN_ZONE_CHANGE { TO: BATTLEFIELD } and WHEN_ZONE_CHANGE { FROM: library TO: hand }
-WHEN_DIES is NOT a zone change macro — it’s a distinct game event
-WHEN_CAST is NOT a zone change macro — involves stack, timing rules
-Phase/step events: FILTER optional — omit for any player’s occurrence, FILTER { YOU } for yours
-REPLACE / WHEN_ZONE_CHANGE
-REPLACE { EVENT: AS_<event> { FILTER } AS $event WITH: [ ... FROM $event { } ] } — true substitution
-WHEN_ZONE_CHANGE { FROM? TO? FILTER } — fires when objects move between zones
-GRANT
-ZONE? field — grants to objects in specified zone (default BATTLEFIELD)
-WHEN_<action> blocks in body — attaches ADDL_COST to specific actions
-mana_cost bare property in grant body refers to implicit subject
-@WARD expands to GRANT { SELF WHEN_TARGET { } ADDL_COST: MANA: "<cost>" }
-FILTER / SELECTION / TARGET
-SELECTION replaces AT_LEAST/LIMIT in all FILTER and TARGET blocks
-SELECTION: RANGE 0..N = “up to N”; SELECTION: ALL = all matching
-COUNT on effect primitives = quantity of effect (not object selection)
-TARGET_CLASSES inside CHOOSE FILTER — engine resolves zones automatically
-Property accessor valid on RHS of filter comparisons: POWER: GT SELF.base_power
-Power/Toughness model (Section 13.1)
-power/toughness = effective (oracle text default)
-base_power/base_toughness = layer 7b only
-mod_power/mod_toughness = layer 7c+ net modifications
-MODIFY/GRANT { POWER: +N } writes mod_power
-Mana / ADD_MANA
-Block form: { COLORS: [...] COUNT?: <N | scalar> MODE?: <ALL | UNIFORM> }
-MODE: UNIFORM = choose one color, produce COUNT of it
-MODE: ALL = one of each color in list
-Mana arithmetic: $card.mana_cost - "{4}" — engine floors at "{0}"
-MV = mana value property accessor (replaces CMC)
-CHANGE_CONTROL / SACRIFICE (effect)
-CHANGE_CONTROL { <subject> NEW_CONTROLLER DURATION? } — exchange via two sequential with ! snapshots
-SACRIFICE { <subject> | PLAYER FILTER { ... SELECTION: N } } — forced sacrifice
-CONSTRUCTED_OVERRIDE
-COPY_LIMIT: ANY_NUMBER for unlimited copies
-COMPANION { CONDITION } for companion restriction
-OUTSIDE_GAME zone — distinct from ANY
-Player collections
-PLAYERS = all players; OPPONENTS = all opponents
-$player.is_monarch, $player.life_lost_this_turn, $player.life_gained_this_turn
-Retired / renamed
-AT_LEAST/LIMIT in FILTER/TARGET → SELECTION
-ALL_OPPONENTS → OPPONENTS
-CMC → MV
-VILLAINOUS_CHOICE removed — use CHOICE { PLAYER: OPPONENT }
-OBJECT: field — permanently retired from all effect blocks
-Open questions
-ID	Question	Status
-Q2	DFC / Adventure cards — card structure extension	Partially closed — FACE blocks for DFC, ADVENTURE for adventures
-Q6	Saga, Class — phased/conditional ability enabling	Open
-Q10	COPY constructs — COPY_SPELL, COPY_PERMANENT, COPY_OF — provisional	Open
-Q11	Event property appendix — full enumeration of $event fields per event type	Flagged
-Q12	DECK_RULE / CONSTRUCTED_OVERRIDE for format-level rules	Partially closed — CONSTRUCTED_OVERRIDE added v0.48
-Q13	ROLL_DIE primitive — needed for Mr. House and dice-rolling cards	Open — no mechanism defined in v0.49
-Q14	CHOICE assembly on activated abilities (Breya)	Open
-Q15	Named-prefix trigger coverage — Dog/Cat spell triggers, Myr triggers, etc.	Open — TRIGGERED layer not yet fully implemented
-Known complex cards — handle carefully
-
-These require attention beyond standard patterns:
-
-Card	Complexity
-Mr. House, President and CEO	ROLL_DIE — true spec gap
-Breya, Etherium Shaper	CHOICE on activated ability
-Slime Against Humanity	Variable X with graveyard count condition
-Psychic Paper	Copy-name mechanic — no primitive
-Urza, Chief/Lord High Artificer	Token with static ability in reminder text
-Shorikai, Genesis Engine	Token with crew ability in reminder text
-Urza’s Avenger	“Your choice of” keyword grant
-Fugitive Codebreaker	Disguise — keyword+modifier split now handled, but face-down mechanics still open (Q2)
-Cards with Saga	Chapter triggers — SAGA_CHAPTER classification works, but Q6 (phased enabling) still open
-Spec structure overview (v0.49)
-Section 1: Syntax conventions
-Section 2: Card structure (2.1 COST_REDUCTION, 2.2 ALT_COST, 2.3 ADDL_COST, 2.4 KEYWORD blocks, 2.5 CONSTRUCTED_OVERRIDE)
-Section 3: Ability block types
-Sections 4–7.6: ACTIVATED, TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY
-Section 8: TARGET
-Section 9: CHOOSE
-Section 10: CHOICE
-Section 11: Variable binding
-Section 12: Collections
-Section 13: Scalar functions + property accessors (13.1 power/toughness model)
-Section 14: FILTER
-Section 15: Effect vocabulary (15.6 MOVE, 15.26 GRANT, 15.27a CHANGE_CONTROL, 15.28a REGENERATE, 15.30a SACRIFICE, 15.30b ATTACH, 15.31 COPY_SPELL, 15.32 COPY_PERMANENT, 15.33 COPY_OF, 15.34 CAST, 15.34a PLAY, 15.41 STATS, 15.42 DELAYED_TRIGGER)
-Section 16: Conditional expressions — CASE
-Section 17: REPLACE
-Section 18: CANT
-Section 19: Temporal expressions
-Sections 20–22: Player descriptors, Object descriptors, MAY
-Section 23: Keywords
-Section 24: Open questions
-Section 25: Version history
-Appendix A: Keyword & macro definitions
-Appendix B: Common token definitions
-Appendix C: Counter definitions
-Cards already encoded — skip these
-
-Aminatou Veil Piercer, Ancestral Blade, An Offer You Can’t Refuse, Ancient Den, Ancient Tomb, Anguished Unmaking, Arcane Denial, Arcane Signet, Assassin’s Trophy, Atraxa Praetors Voice, Austere Command, Avacyn’s Pilgrim, Baleful Strix, Beast Within, Birds of Paradise, Birthing Ritual, Blasphemous Act, Boros Charm, Boseiju Who Endures, Brainstorm, Captivating Crew, Cerebral Vortex, Chaos Warp, Chrome Mox, Counterspell, Crackling Doom, Crown of Gondor, Cultivate, Cyclonic Rift, Damn, Dark Ritual, Deadly Dispute, Deadly Rollick, Deathrite Shaman, Demonic Tutor, Dovin’s Veto, Elspeth Storm Slayer, Elvish Mystic, Enlightened Tutor, Esper Sentinel, Eternal Witness, Faithless Looting, Farewell, Farseek, Feed the Swarm, Festercreep, Fierce Guardianship, Fires of Yavimaya, Force of Will, Frantic Search, Fraying Line, Frostboil Snarl, Gaea’s Cradle, Gamble, Garruk’s Uprising, Geistwave, Generous Gift, Growth Spiral, Heroic Intervention, Hollowmurk Siege, Icetill Explorer, Ignoble Hierarch, Imperial Seal, Jeska’s Will, Kaalia of the Vast, Kodama’s Reach, Kotis the Fangkeeper, Krenko Mob Boss, Kutzil Malamet Exemplar, Lightning Greaves, Lord Xander the Collector, Lu Xun Scholar General, Mana Drain, Mana Vault, Mind Stone, Mirrormade, Monument to Endurance, Myriad Landscape, Mystical Tutor, Nature’s Lore, Nature’s Rhythm, Negate, Nekusar the Mindrazer, Niv-Mizzet Parun, Parapet Watchers, Path to Exile, Peat Bog, Phyrexian Arena, Propaganda, Psychic Paper, Putrefy, Queen Marchesa, Questing Beast, Rakdos Charm, Rampant Growth, Rat Colony, Reanimate, Rhox Faithmender, Rhystic Study, Rhythm of the Wild, Ruinous Ultimatum, Sakura-Tribe Elder, Satoshi Aetherflux Genius, Satyr Wayfinder, Smothering Tithe, Snap, Sol Ring, Solemn Simulacrum, Stadium Headliner, Stella Lee Wild Card, Supreme Verdict, Swan Song, Swiftfoot Boots, Swords to Plowshares, Talisman of Creativity, Talisman of Dominance, Talisman of Hierarchy, Talisman of Indulgence, Talisman of Progress, Tatyova Benthic Druid, Temur Ascendancy, Terminate, Teval the Balanced Scale, The Earth Crystal, The Fire Crystal, The Wind Crystal, Thriving Isle, Toxic Deluge, Transmogrant Altar, Tura Kennerüd Skyknight, Untethered Express, Urtet Remnant of Memnarch, Vampiric Tutor, Vandalblast, Vault of the Archangel, Vibrant Cityscape, Vivi Ornitier, Voice of Victory, Void Rend, Windborn Muse, Y’shtola Night’s Blessed, Zinnia Valley’s Voice, Zur the Enchanter, Zurgo Stormrender
-
-Note: “already encoded” now means the parser produces output for these cards with zero or minimal SPEC_GAP markers. The parser is the source of truth for encoded output — individual hand-encoding files from prior sessions are superseded.
+The previous version of this file had a ~150-card hardcoded list of "already encoded, skip these." **That list is deleted here on purpose** — it's exactly the kind of stale artifact that caused confusion this session (documented gap counts that turned out not to reflect this checkout at all). If you need to know what's encoded cleanly, run `python parser.py --all` and read the gap report; anything not listed there is clean. Don't hand-maintain a parallel list that can drift from the actual parser output.
