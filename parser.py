@@ -1688,6 +1688,58 @@ class PatternMatcher:
             # "Blight 2") - fall through to the generic gap rather than
             # guess at a FILTER that would silently drop the "or" clause.
 
+        # "Each creature you control [with defender] assigns combat damage
+        # equal to its toughness rather than its power [and can attack as
+        # though it didn't have defender]." (Arcades combines both clauses
+        # in one sentence with a "with defender" qualifier; Felothar splits
+        # them into two separate, unqualified sentences — see the standalone
+        # "creatures you control can attack..." pattern just below for that
+        # second half.) DAMAGE_ASSIGNMENT and NULLIFY are both v0.59
+        # (user-approved): NULLIFY deliberately leaves Defender itself
+        # intact — these creatures still HAS_KEYWORD: @DEFENDER, only its
+        # attack restriction stops applying.
+        m = re.match(
+            r"^each creature you control(?P<defender> with defender)? assigns combat damage equal to its "
+            r"toughness rather than its power(?P<attack> and can attack as though it didn'?t have defender)?\.?$",
+            ll)
+        if m:
+            filter_parts = ['TYPE: "Creature"']
+            if m.group("defender"):
+                filter_parts.append("HAS_KEYWORD: @DEFENDER")
+            filter_parts += ["CONTROLLER: YOU", "SELECTION: ALL"]
+            filter_str = " ".join(filter_parts)
+            lines = [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                f"        FILTER {{ {filter_str} }}",
+                "        DAMAGE_ASSIGNMENT: TOUGHNESS",
+                "      }",
+            ]
+            if m.group("attack"):
+                lines += [
+                    "      NULLIFY {",
+                    f"        FILTER {{ {filter_str} }}",
+                    "        EFFECTS: [ATTACK]",
+                    "      }",
+                ]
+            lines += ["    ]", "  }"]
+            return lines
+
+        # "Creatures you control can attack as though they didn't have
+        # defender." (Felothar's second sentence)
+        if re.match(r"^creatures you control can attack as though they didn'?t have defender\.?$", ll):
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      NULLIFY {",
+                '        FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }',
+                "        EFFECTS: [ATTACK]",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
         # "Creatures you control have haste"
         m = re.match(r'^creatures you control (?:have|gain) (.+)', ll)
         if m:
@@ -3010,6 +3062,27 @@ class PatternMatcher:
                 "  ELSE: [ MOVE { $target TO: YOU.hand } ]",
                 "}",
             ]
+
+        # "Return all <Type> creature cards from your graveyard to the
+        # battlefield [tapped][, then destroy all <Type>s]." (Zombie
+        # Apocalypse) — mass reanimation via MOVE's FILTER field (v0.59,
+        # mirrors DESTROY/EXILE's existing mass-effect support).
+        m = re.match(
+            r'^return all (\w+) creature cards from your graveyard to the battlefield( tapped)?'
+            r'(?:,?\s*then destroy all (\w+)s?)?\.?$', ll)
+        if m:
+            type_word, tapped, destroy_type = m.groups()
+            state = " STATE: TAPPED" if tapped else ""
+            lines = [
+                "MOVE {",
+                f'  FILTER {{ AND {{ TYPE: "{type_word.title()}" TYPE: "Creature" }} SELECTION: ALL }}',
+                "  ZONE: YOU.graveyard",
+                f"  TO: BATTLEFIELD{state}",
+                "}",
+            ]
+            if destroy_type:
+                lines.append(f'DESTROY {{ FILTER {{ TYPE: "{_singularize(destroy_type).title()}" SELECTION: ALL }} }}')
+            return lines
 
         # "Return target [creature-type] creature card from a graveyard to
         # the battlefield" — the optional leading word captures a creature-

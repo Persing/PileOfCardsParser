@@ -1426,7 +1426,8 @@ CREATE_TOKEN {
 
 ```
 MOVE {
-  <object reference | collection variable>            # bare subject — single object or bound collection
+  <object reference | collection variable>?           # bare subject — single object or bound collection
+  FILTER?: <FILTER { ... }>              # for mass moves — use SELECTION inside FILTER, mirrors DESTROY/EXILE
   EXCEPT?: <object reference>            # exclude a specific object; unbound vars treated as no exclusion
   ZONE?: <zone>                          # source zone — optional, inferred from current zone if omitted
   TO: <zone>
@@ -1438,6 +1439,8 @@ MOVE {
   CONDITION?: <condition expression>     # move only occurs if true
 }
 ```
+
+The bare subject and `FILTER` are mutually exclusive, same convention as `DESTROY`/`EXILE` (Sections 15.3–15.4) — use the bare subject for a single object or a previously bound collection, `FILTER` with `SELECTION` for a mass move not built from a prior `CHOOSE`/`SEARCH` step (e.g. "return all Zombie creature cards from your graveyard to the battlefield").
 
 `STATE` applies when the destination is `BATTLEFIELD`. `ATTACKING` and `BLOCKING` accept an optional argument for the combat assignment — `STATE: ATTACKING($event.defending)` enters attacking that specific defender; `STATE: BLOCKING($attacker)` enters blocking that specific attacker. Omit the argument when the assignment is unspecified. `LOCATION` applies when the destination is a library or ordered zone. When `OBJECT` is a collection variable, `TOP_ANY_ORDER` and `BOTTOM_ANY_ORDER` place all objects in any order chosen by the player. `EXCEPT` excludes a specific object from the set.
 
@@ -1461,6 +1464,15 @@ MOVE {
   $creature
   TO: BATTLEFIELD
   STATE: ATTACKING($event.defending)
+}
+
+# Mass move — return all Zombie creature cards from graveyard to
+# battlefield tapped (Zombie Apocalypse)
+MOVE {
+  FILTER { AND { TYPE: "Zombie" TYPE: "Creature" } SELECTION: ALL }
+  ZONE: YOU.graveyard
+  TO: BATTLEFIELD
+  STATE: TAPPED
 }
 ```
 
@@ -1861,6 +1873,15 @@ GRANT {
 When `ZONE` is specified, the grant is a continuous static effect over objects in that zone. The engine tracks entry and exit — the grant applies while the object is in the zone and expires when it leaves. `ZONE: YOU.hand` is the canonical form for granting properties to cards in hand.
 
 Stat fields use signed delta syntax — `POWER: +1` grants a continuous +1 power bonus. These stack with other continuous effects per the engine’s layer system. `COST_REDUCTION` granted inside a `STATIC` block with a scoping `FILTER` applies only to spells matching that filter. `TYPES`, `SUBTYPES`, and `SUPERTYPES` inside `GRANT` are **additive** — they append to the existing type line for the duration and expire cleanly. For substitutive characteristic changes use `STATS` (Section 15.41).
+
+`DAMAGE_ASSIGNMENT: POWER | TOUGHNESS` — changes which characteristic the recipient uses to assign combat damage (default `POWER`). `TOUGHNESS` is the "assigns combat damage equal to its toughness rather than its power" idiom (Assault Formation, Arcades the Strategist, Felothar the Steadfast):
+
+```
+GRANT {
+  FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }
+  DAMAGE_ASSIGNMENT: TOUGHNESS
+}
+```
 
 ```
 STATIC {
@@ -2704,6 +2725,30 @@ CANT {
 }
 ```
 
+### 18a. NULLIFY — Restriction Exceptions
+
+```
+NULLIFY {
+  SELF | $<variable> | ALL                                    # single subject, or ALL for any object
+  | FILTER { <filter criteria> SELECTION: <N | ALL> }             # mass exception
+  EFFECTS: [ <Section 15 primitive> ... ]                     # same vocabulary as CANT.EFFECTS
+  DURATION?: <duration expression>
+}
+```
+
+The structural inverse of `CANT` (same schema shape, opposite effect): for the listed effects, the subject is no longer prevented from performing them by any restriction that would otherwise apply — including one imposed by its own keyword. Unlike simply not applying the keyword's restriction, `NULLIFY` leaves the source restriction (and the keyword or ability granting it) fully intact; other rules or interactions that check for the restriction's *presence* (e.g. `HAS_KEYWORD: @DEFENDER`) still see it. Only the restriction's *effect* on the listed actions is suppressed for the nullified subject.
+
+```
+# Creatures you control can attack as though they didn't have defender
+# (Arcades, the Strategist; Felothar the Steadfast) — Defender itself
+# (@DEFENDER expands to CANT { SELF EFFECTS: [ATTACK] }) is untouched;
+# these creatures still HAS_KEYWORD: @DEFENDER for any effect that checks.
+NULLIFY {
+  FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }
+  EFFECTS: [ATTACK]
+}
+```
+
 ## 19. Temporal Expressions
 
 ### 19.1 DURATION — Effect Expiry
@@ -3155,6 +3200,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.59       |`NULLIFY { }` added (Section 18a) — structural inverse of `CANT`, same schema shape; suppresses a restriction's effect on the listed actions without removing the restriction's source (keyword/ability stays intact for anything checking its presence, e.g. `HAS_KEYWORD`) — closes the recurring "can attack as though it didn't have defender" idiom (user-directed: keep Defender itself intact, just nullify its attack restriction, rather than a blanket "override" that would hide the keyword too); `DAMAGE_ASSIGNMENT: POWER \| TOUGHNESS` field added to `GRANT` (Section 15.26) — "assigns combat damage equal to toughness rather than power" (Assault Formation idiom); `FILTER?`/`SELECTION` added to `MOVE` (Section 15.6), mirroring `DESTROY`/`EXILE`'s existing mass-effect support — `MOVE` previously required a pre-bound collection variable for any multi-object move, no way to move "all cards in a zone matching a filter" directly; encoded: Arcades the Strategist, Felothar the Steadfast, Zombie Apocalypse|
 |v0.58       |`WHEN_TAPPED { FILTER { } }` event added (Section 5) — a matching permanent becomes tapped, regardless of cause (attacking, activation cost, effect); `REDUCTION` field added to activation-cost-bearing parameterized keyword macros (Section 23) — e.g. `@EQUIP("{4}" REDUCTION: <expr>) AS $equipped`, mirroring `ACTIVATED`'s own `COST.REDUCTION` (Section 4); applies only to the macro's own activation cost, not the card's mana cost; `@DISGUISE("<mana>")` documented (previously builtin-only, undocumented); encoded: Kilo Apogee Mind, Magda Brazen Outlaw, Fugitive Codebreaker, Crown of Gondor|
 |v0.57       |`$player.damage_dealt_this_turn` accessor added (Appendix D.1) — collection of damage instances dealt by sources this player controls this turn, each exposing `.combat`/`.source`/`.recipient`; `COMBAT:`/`SOURCE: <FILTER { }>` added to FILTER criteria (Section 14.1) to query it (`SOURCE:` follows the `ENCHANTED_BY:` nested-filter idiom); `@FREERUNNING("<cost>")` macro defined (Section 23, Appendix A.2) — may cast for this cost if you dealt combat damage this turn with an Assassin or your commander; encoded: Ezio Auditore da Firenze|
 |v0.56       |`GOAD` effect primitive added (Section 15.35a) — target creature must attack each combat if able and can't attack you or planeswalkers you control; `WHEN_SACRIFICE { FILTER { } }` event added (Section 5) — distinct from `WHEN_DIES`, which fires for any battlefield-to-graveyard move regardless of cause; `.zone` property accessor added (Section 13) — the zone a card/permanent currently occupies; `OR()`/`AND()` boolean combinators added for `CONDITION` expressions (Section 16) — distinct from `FILTER`'s `OR { }`/`AND { }`, which combine filter criteria rather than standalone conditions; encoded: Alela Cunning Conqueror, Korvold Fae-Cursed King, The Ur-Dragon, Edgar Markov|
@@ -3220,4 +3266,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.58. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.59. All prior versions are superseded.*
