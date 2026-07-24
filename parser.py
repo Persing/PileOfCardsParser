@@ -846,9 +846,37 @@ class PatternMatcher:
         if not effect_text:
             return [f"  # SPEC_GAP: triggered with no effect: {line}"]
 
+        # "...during each opponent's turn"/"...during your turn" — a DURING
+        # scope (Section 19.2) baked into the trigger sentence itself
+        # rather than a separate "Activate only..." clause (that form is
+        # already handled for ACTIVATED via _infer_during). Strip it before
+        # event-matching so the underlying event pattern still recognizes
+        # the rest of the sentence (Alela: "cast your first spell during
+        # each opponent's turn" — the ordinal-per-turn pattern otherwise
+        # expects a bare "each turn" suffix, not this turn-scope phrasing).
+        during = None
+        dm = re.search(r"\s+during (each opponent'?s|your) turn$", trigger_text, re.IGNORECASE)
+        if dm:
+            during = "OPPONENTS_TURN" if dm.group(1).lower().startswith("each opponent") else "YOUR_TURN"
+            trigger_text = trigger_text[:dm.start()].strip()
+
+        # "...while <name>/this creature is attacking" — a CONDITION baked
+        # into the trigger sentence itself; `attacking` is already a
+        # documented boolean permanent property (Section 13), so SELF.
+        # attacking composes directly (Fire Lord Azula).
+        trigger_cond = None
+        am = re.search(
+            r"\s+while (?:this creature|" + re.escape(card_name) + r") is attacking$",
+            trigger_text, re.IGNORECASE)
+        if am:
+            trigger_cond = "SELF.attacking"
+            trigger_text = trigger_text[:am.start()].strip()
+
         event_block = self._build_event_block(trigger_text, card)
         condition = _extract_condition(effect_text, card_name)
         actual_effect = _strip_condition(effect_text) if condition else effect_text
+        if trigger_cond:
+            condition = f"AND({trigger_cond}, {condition})" if condition else trigger_cond
 
         pay_or_effect = self._match_pay_or_effect(actual_effect, card)
         if pay_or_effect is not None:
@@ -866,6 +894,8 @@ class PatternMatcher:
                 event_block = _bind_event_block(event_block, "$event")
 
         result = ["  TRIGGERED {"]
+        if during:
+            result.append(f"    DURING: {during}")
         result += [f"    {e}" for e in event_block]
         if condition:
             result.append(f"    CONDITION: {condition}")
@@ -1083,6 +1113,11 @@ class PatternMatcher:
             return [f'WHEN_ATTACKS {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} }}']
 
         # ── Cast events ────────────────────────────────────────────────────
+        # Plain "Whenever you cast a spell" (Ms. Bumbleflower) — no color,
+        # type, or ordinal qualifier. Checked first since it's a strict
+        # prefix of several of the more specific patterns below.
+        if re.match(r'when(?:ever)? you cast a spell$', ll):
+            return ['WHEN_CAST { FILTER { CONTROLLER: YOU } }']
         if "you cast an artifact or enchantment spell" in ll:
             return ['WHEN_CAST { FILTER { TYPE: ["Artifact", "Enchantment"] CONTROLLER: YOU } }']
         if "you cast an instant or sorcery spell" in ll:
@@ -1132,8 +1167,11 @@ class PatternMatcher:
                 op = "GTE" if mv_dir == "greater" else "LTE"
                 parts.append(f"MV: {op} {mv_num}")
             return [f'WHEN_CAST {{ FILTER {{ {" ".join(parts)} }} }}']
-        # "Whenever you cast your first/second/third spell each turn" (Stella Lee)
-        m = re.match(r"when(?:ever)? you cast your (first|second|third) spell each turn$", ll)
+        # "Whenever you cast your first/second/third spell [each turn]"
+        # (Stella Lee; Alela — "each turn" is already implied once the
+        # "during each opponent's turn" scope above has been stripped to a
+        # DURING field, so it's optional here rather than required).
+        m = re.match(r"when(?:ever)? you cast your (first|second|third) spell(?: each turn)?$", ll)
         if m:
             ordinal = {"first": 1, "second": 2, "third": 3}[m.group(1)]
             return [
@@ -1150,6 +1188,17 @@ class PatternMatcher:
             return ["@WHEN_DRAW { FILTER { CONTROLLER: OPPONENT } }"]
         if "a player draws a card" in ll or "whenever a player draws" in ll:
             return ["@WHEN_DRAW { FILTER { ANY } }"]
+
+        # ── Life-gain events ────────────────────────────────────────────────
+        # WHEN_GAIN_LIFE has existed in the spec (Section 5) since before
+        # this pattern was ever wired to trigger text — lifegain-matters is
+        # a whole recurring archetype (Oloro, Aetherflux Reservoir, ...).
+        if "whenever you gain life" in ll:
+            return ["WHEN_GAIN_LIFE { FILTER { YOU } }"]
+        if "whenever an opponent gains life" in ll:
+            return ["WHEN_GAIN_LIFE { FILTER { CONTROLLER: OPPONENT } }"]
+        if "whenever a player gains life" in ll:
+            return ["WHEN_GAIN_LIFE { FILTER { ANY } }"]
 
         # ── Damage events ──────────────────────────────────────────────────
         if re.search(r'deals combat damage to (an opponent|a player)', ll):
@@ -2219,6 +2268,12 @@ class PatternMatcher:
             lines = [f"DRAW {{ PLAYER: YOU COUNT: {n} }}"]
             if "lose 1 life" in ll:
                 lines.append("LOSE_LIFE { PLAYER: YOU AMOUNT: 1 }")
+            # "...and each opponent loses N life" (Oloro) — a trailing
+            # compound tail the regex above doesn't capture (unanchored,
+            # so it was silently dropped with no gap marker).
+            opp_lose = re.search(r'and each opponent loses (\d+) life$', ll)
+            if opp_lose:
+                lines.append(f"LOSE_LIFE {{ PLAYER: OPPONENTS AMOUNT: {opp_lose.group(1)} }}")
             return lines
 
         # "Draw two cards. You may play an additional land this turn." — compound
