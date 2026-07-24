@@ -2608,8 +2608,25 @@ class PatternMatcher:
             results.append(f"GRANT {{ {subj} POWER: {pw.upper()} TOUGHNESS: {tg.upper()} DURATION: {duration} }}")
             gain_m = re.search(r'and (?:gains?|has) (.+?) until end of turn', ll)
             if gain_m:
-                grants = self._parse_keyword_grants(gain_m.group(1))
-                results.append(f"GRANT {{ {subj} {' '.join(grants)} DURATION: {duration} }}")
+                grant_clause = gain_m.group(1)
+                # "gains your choice of A, B, C, or D" — a choose-one-of-N
+                # keyword grant, distinct from a plain comma/and-joined
+                # keyword list (which _parse_keyword_grants treats as ALL of
+                # them being granted together, not a choice among them).
+                choice_m = re.match(r'^your choice of (.+)$', grant_clause)
+                if choice_m:
+                    raw_opts = [o.strip() for o in re.split(r',\s*(?:or\s+)?|\s+or\s+', choice_m.group(1)) if o.strip()]
+                    results.append("CHOICE {")
+                    results.append("  PLAYER: YOU")
+                    results.append("  TIMING: RESOLUTION")
+                    results.append("  COUNT: 1")
+                    for opt in raw_opts:
+                        kw = self._parse_keyword_grants(opt)
+                        results.append(f"  OPTION {{ EFFECT: [ GRANT {{ {subj} {' '.join(kw)} DURATION: {duration} }} ] }}")
+                    results.append("}")
+                else:
+                    grants = self._parse_keyword_grants(grant_clause)
+                    results.append(f"GRANT {{ {subj} {' '.join(grants)} DURATION: {duration} }}")
             return results
 
         # "+X/+X where X is the number of Y" — variable pump

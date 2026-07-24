@@ -2866,6 +2866,7 @@ Keywords fall into three forms:
 @EXERT
 @PROVOKE
 @HORSEMANSHIP
+@BANDING
 @UNBLOCKABLE     # expands to CANT { SELF EFFECTS: [BLOCK] }
 ```
 

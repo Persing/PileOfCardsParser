@@ -17,6 +17,13 @@
     "source": "builtin",
     "reviewed": true
   },
+  "Banding": {
+    "form": "simple",
+    "pattern": "^[Bb]anding$",
+    "cdl_template": "@BANDING",
+    "source": "builtin",
+    "reviewed": true
+  },
   "Trample": {
     "form": "simple",
     "pattern": "^[Tt]rample$",
