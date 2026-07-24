@@ -1342,6 +1342,23 @@ class PatternMatcher:
                 "  }",
             ]
 
+        # "<Type> spells you control can't be countered" (Rhythm of the
+        # Wild) — mass restriction, distinct from "this spell can't be
+        # countered" (self, header-level ability type).
+        m = re.match(r"^(\w+) spells you control can'?t be countered\.?$", ll)
+        if m:
+            type_name = _singularize(m.group(1)).title()
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      CANT {",
+                f'        FILTER {{ TYPE: "{type_name}" CATEGORY: SPELL CONTROLLER: YOU SELECTION: ALL }}',
+                "        EFFECTS: [COUNTER]",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
         # "Spells you cast with mana value N or greater/less have <grant>"
         # (Imoti) — no type qualifier, MV-gated.
         m = re.match(r'^spells you cast with mana value (\d+) or (greater|less) have (.+)$', ll)
