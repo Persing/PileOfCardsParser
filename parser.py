@@ -1031,6 +1031,15 @@ class PatternMatcher:
                 filter_parts.append("EXCEPT: SELF")
             return [f'WHEN_ETB {{ FILTER {{ {" ".join(filter_parts)} }} }}']
 
+        # "Whenever one or more <Type> you control enter" (Marneus Calgar —
+        # "tokens" isn't a real type word, use CATEGORY: TOKEN instead;
+        # mirrors the "one or more <Type> you control attack" generalization).
+        m = re.match(r'when(?:ever)? one or more (\w+) you control enters?', ll)
+        if m:
+            word = _singularize(m.group(1)).title()
+            type_clause = "CATEGORY: TOKEN" if word == "Token" else f'TYPE: "{word}"'
+            return [f'WHEN_ETB {{ FILTER {{ {type_clause} CONTROLLER: YOU }} }}']
+
         # ── Dies events ────────────────────────────────────────────────────
         if re.match(r'when(?:ever)? (?:this creature|' + name_pattern + r') dies', ll):
             return ["WHEN_DIES { FILTER { SELF } }"]
@@ -2556,7 +2565,10 @@ class PatternMatcher:
             return [f'ADD_COUNTER {{ {subj} NAME: "{counter}" COUNT: {n} }}']
 
         # ── SEARCH ────────────────────────────────────────────────────────
-        m = re.match(r'^search your library for(?: up to (\w+))? ([\w\s]+?) card', ll)
+        # Note: the descriptor capture allows commas so multi-type lists
+        # ("a Plains, Island, Swamp, or Mountain card") reach _match_search
+        # instead of silently failing to match at all.
+        m = re.match(r'^search your library for(?: up to (\w+))? ([\w\s,]+?) card', ll)
         if m:
             return self._match_search(text, card)
 
@@ -2940,6 +2952,30 @@ class PatternMatcher:
                 f'REVEAL {{ FROM: YOU.library COUNT: UNTIL {{ FILTER {{ TYPE: "{type_str}" }} AS $match }} }} AS $revealed',
                 f"MOVE {{ $match TO: BATTLEFIELD{state} }}",
                 "MOVE { $revealed EXCEPT: $match TO: YOU.library LOCATION: BOTTOM ORDER: RANDOM }",
+            ]
+
+        # "Exile the top [N] card(s) of your library. [Until the end of your
+        # next turn,] you may play {it|that card|them} [this turn]." —
+        # impulse draw. Section 15.34a's own worked example is exactly this
+        # shape (EXILE + GRANT { PLAY { } } + DURATION), just never wired to
+        # a parser pattern (Jeska's Will, Stella Lee).
+        m = re.match(
+            r'^exile the top(?: (\w+))? cards? of your library\.\s*'
+            r'(?:until the end of your next turn,\s*)?'
+            r'you may play (?:it|that card|them)(?: this turn)?\.?$', ll)
+        if m:
+            count = _word_to_num(m.group(1)) if m.group(1) else 1
+            if "until the end of your next turn" in ll:
+                duration = "UNTIL { WHEN_END_STEP_BEGIN { FILTER { YOU } } }"
+            else:
+                duration = "END_OF_TURN"
+            return [
+                f"EXILE {{ TOP({count}, YOU.library) }} AS $exiled",
+                "GRANT {",
+                "  $exiled",
+                "  PLAY { $exiled }",
+                f"  DURATION: {duration}",
+                "}",
             ]
 
         # "You may choose new targets for target spell or ability" (Deflecting
