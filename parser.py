@@ -1176,6 +1176,15 @@ class PatternMatcher:
         if "counter is put on a creature you control" in ll:
             return ['WHEN_COUNTER_ADDED { FILTER { TYPE: "Creature" CONTROLLER: YOU } }']
 
+        # ── Tapped events (WHEN_TAPPED, v0.58) ──────────────────────────────
+        if re.match(r'when(?:ever)? (?:this (?:creature|permanent)|' + name_pattern + r') becomes tapped', ll):
+            return ["WHEN_TAPPED { FILTER { SELF } }"]
+        m = re.match(r'when(?:ever)? (?:a|an|another) (\w+) you control becomes tapped', ll)
+        if m:
+            type_word = _singularize(m.group(1)).title()
+            excl = " EXCEPT: SELF" if "another" in ll else ""
+            return [f'WHEN_TAPPED {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU{excl} }} }}']
+
         # ── Discard events ─────────────────────────────────────────────────
         if "you discard a card" in ll:
             return ["WHEN_DISCARD { FILTER { YOU } }"]
@@ -4181,6 +4190,24 @@ def _splice_activation_reduction(ability_lines: list[str], reduction_expr: str) 
     return False
 
 
+def _splice_keyword_reduction(ability_lines: list[str], reduction_expr: str) -> bool:
+    """Find the most recently emitted parameterized keyword macro line
+    (e.g. '  @EQUIP("{4}") AS $equipped', '  @DISGUISE("{5}{R}")') and
+    insert REDUCTION: <expr> as a trailing field inside its parens
+    (Section 23, v0.58 — REDUCTION on activation-cost-bearing keyword
+    macros), mutating `ability_lines` in place. Returns False if no such
+    line is found (the counterpart to `_splice_activation_reduction`,
+    which handles the plain ACTIVATED { COST { } } case instead)."""
+    pattern = re.compile(r'^(\s*)@(\w+)\("([^"]*)"\)(.*)$')
+    for i in range(len(ability_lines) - 1, -1, -1):
+        m = pattern.match(ability_lines[i])
+        if m:
+            indent, kw, cost, trailing = m.groups()
+            ability_lines[i] = f'{indent}@{kw}("{cost}" REDUCTION: {reduction_expr}){trailing}'
+            return True
+    return False
+
+
 def _inject_may_true(effect_lines: list[str]) -> list[str]:
     """
     Insert MAY: TRUE as a field inside the first effect block's braces
@@ -4641,8 +4668,39 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
                     type_clause = (f'AND {{ TYPE: "Legendary" TYPE: "{type_word.title()}" }}'
                                    if legendary else f'TYPE: "{type_word.title()}"')
                     reduction = f'"{cost}" * COUNT(BATTLEFIELD FILTER {{ {type_clause} CONTROLLER: YOU }})'
-                    if _splice_activation_reduction(ability_lines, reduction):
+                    if _splice_activation_reduction(ability_lines, reduction) or \
+                            _splice_keyword_reduction(ability_lines, reduction):
                         continue
+
+                # "This cost is reduced by {N} for each <type1> and
+                # <type2> card in your graveyard." (Fugitive Codebreaker's
+                # Disguise cost) — same COUNT-scaling idiom as above,
+                # scoped to the graveyard instead of the battlefield.
+                rm2 = re.match(
+                    r"this cost is reduced by (\{[^}]+\}) for each (\w+) and (\w+) card"
+                    r" in your graveyard\.?$", ll)
+                if rm2:
+                    cost, type1, type2 = rm2.groups()
+                    reduction = (f'"{cost}" * COUNT(YOU.graveyard FILTER '
+                                 f'{{ TYPE: ["{type1.title()}", "{type2.title()}"] }})')
+                    if _splice_activation_reduction(ability_lines, reduction) or \
+                            _splice_keyword_reduction(ability_lines, reduction):
+                        continue
+
+                # "This ability costs {N} less to activate if you're the
+                # monarch." (Crown of Gondor's Equip cost) — a CONDITION-
+                # gated reduction rather than a COUNT-scaled one; CASE
+                # selects the applicable mana expression (Section 16),
+                # composed with REDUCTION's existing mana-expression slot.
+                rm3 = re.match(
+                    r"this ability costs (\{[^}]+\}) less to activate if you're the monarch\.?$", ll)
+                if rm3:
+                    cost = rm3.group(1)
+                    reduction = f'CASE {{ WHEN: YOU.is_monarch THEN: "{cost}" ELSE: "{{0}}" }}'
+                    if _splice_activation_reduction(ability_lines, reduction) or \
+                            _splice_keyword_reduction(ability_lines, reduction):
+                        continue
+
                 ability_lines.append("")
                 ability_lines += matcher.match_static(line, card)
 

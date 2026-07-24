@@ -365,6 +365,8 @@ WHEN_EQUIP            { FILTER { <filter criteria> } }  # equipment becomes atta
 AS_EQUIP              { FILTER { <filter criteria> } }  # simultaneous with equip — choices as part of attach
 WHEN_GAIN_LIFE        { FILTER { <player descriptor> } }  # a player gains life
 AS_GAIN_LIFE          { FILTER { <player descriptor> } }  # simultaneous with life gain — use in REPLACE
+WHEN_TAPPED           { FILTER { <filter criteria> } }  # a permanent becomes tapped, regardless of cause
+                                                         # (attacking, activation cost, effect, ...)
 
 # — Zone change primitive —
 WHEN_ZONE_CHANGE {
@@ -2882,6 +2884,15 @@ Keywords fall into three forms:
 # Single parameter — name may be omitted: @EQUIP("{2}") AS $equipped
 # $equipped is card-scoped — use DECLARE: $equipped at card level for explicit forward reference
 # Activates at sorcery speed — DURING: SORCERY_SPEED implied
+@DISGUISE("<mana>")
+# Cast face down for {3} as a 2/2 creature with ward {2}; turn face up any time for this cost
+
+# Any parameterized keyword macro whose parameter is an activation cost (e.g.
+# @EQUIP, @DISGUISE, @CYCLING and its type variants) accepts an optional
+# trailing REDUCTION field, mirroring the REDUCTION field inside ACTIVATED's
+# own COST block (Section 4): @EQUIP("{4}" REDUCTION: <expr>) AS $equipped.
+# The reduction applies only to that macro's own activation cost, not the
+# mana cost to cast the card.
 
 @CREW(<N>)
 # Tap creatures with total power GTE N to animate this Vehicle as a creature until end of turn
@@ -3144,6 +3155,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.58       |`WHEN_TAPPED { FILTER { } }` event added (Section 5) — a matching permanent becomes tapped, regardless of cause (attacking, activation cost, effect); `REDUCTION` field added to activation-cost-bearing parameterized keyword macros (Section 23) — e.g. `@EQUIP("{4}" REDUCTION: <expr>) AS $equipped`, mirroring `ACTIVATED`'s own `COST.REDUCTION` (Section 4); applies only to the macro's own activation cost, not the card's mana cost; `@DISGUISE("<mana>")` documented (previously builtin-only, undocumented); encoded: Kilo Apogee Mind, Magda Brazen Outlaw, Fugitive Codebreaker, Crown of Gondor|
 |v0.57       |`$player.damage_dealt_this_turn` accessor added (Appendix D.1) — collection of damage instances dealt by sources this player controls this turn, each exposing `.combat`/`.source`/`.recipient`; `COMBAT:`/`SOURCE: <FILTER { }>` added to FILTER criteria (Section 14.1) to query it (`SOURCE:` follows the `ENCHANTED_BY:` nested-filter idiom); `@FREERUNNING("<cost>")` macro defined (Section 23, Appendix A.2) — may cast for this cost if you dealt combat damage this turn with an Assassin or your commander; encoded: Ezio Auditore da Firenze|
 |v0.56       |`GOAD` effect primitive added (Section 15.35a) — target creature must attack each combat if able and can't attack you or planeswalkers you control; `WHEN_SACRIFICE { FILTER { } }` event added (Section 5) — distinct from `WHEN_DIES`, which fires for any battlefield-to-graveyard move regardless of cause; `.zone` property accessor added (Section 13) — the zone a card/permanent currently occupies; `OR()`/`AND()` boolean combinators added for `CONDITION` expressions (Section 16) — distinct from `FILTER`'s `OR { }`/`AND { }`, which combine filter criteria rather than standalone conditions; encoded: Alela Cunning Conqueror, Korvold Fae-Cursed King, The Ur-Dragon, Edgar Markov|
 |v0.55       |`ENCHANTED_BY: <FILTER { }>` added to FILTER criteria (Section 14.1) — matches permanents with an attached Aura satisfying the given filter, e.g. "enchanted by an Aura you control"; `*` scaling operator scope widened to `COST`/`REDUCTION` (mana-amount) contexts, not just `COST_REDUCTION`/`ADD_MANA` — scales the amount owed rather than reducing/producing mana, needed for per-counter scaling activation costs (Cumulative upkeep pattern); `ADD_COUNTER?:` added to `COST` schema (Section 4) — counters as a cost, the reverse of `REMOVE_COUNTER`; encoded: Eriette of the Charmed Apple, Mystic Remora, Auntie Ool Cursewretch|
@@ -3208,4 +3220,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.57. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.58. All prior versions are superseded.*
