@@ -297,6 +297,20 @@
     "source": "builtin",
     "reviewed": true
   },
+  "Morph": {
+    "form": "parameterized",
+    "pattern": "^[Mm]orph (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@MORPH(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Megamorph": {
+    "form": "parameterized",
+    "pattern": "^[Mm]egamorph (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@MEGAMORPH(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
   "Changeling": {
     "form": "simple",
     "pattern": "^[Cc]hangeling$",

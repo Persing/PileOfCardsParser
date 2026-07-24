@@ -284,7 +284,7 @@ _PARAMETERIZED_KEYWORD_STARTS = {
     "harmonize", "bestow", "affinity", "annihilator", "echo", "emerge",
     "escape", "adapt", "protection", "flanking", "banding", "freerunning",
     "blitz", "ninjutsu", "commander ninjutsu", "channel", "evoke", "morph",
-    "disguise", "dash", "buyback", "madness", "miracle", "suspend",
+    "megamorph", "disguise", "dash", "buyback", "madness", "miracle", "suspend",
     "replicate", "transmute", "dredge", "graft", "modular", "amplify",
     "bloodthirst", "provoke", "rampage", "landwalk",
     # Station is a keyword that expands to an activated ability
