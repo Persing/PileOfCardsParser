@@ -2162,6 +2162,14 @@ class PatternMatcher:
         if not ll:
             return []
 
+        # "Activate only as a sorcery"/"Activate only during your turn" —
+        # already captured as DURING on the enclosing ACTIVATED block by
+        # _infer_during; a bare restriction clause reaching match_effect on
+        # its own (e.g. as a CREATE_TOKEN remainder) is redundant, not an
+        # unhandled effect, so it's dropped rather than gapped.
+        if re.match(r'^activate only (?:as a sorcery|during your turn)$', ll):
+            return []
+
         # Guard: don't recurse deeper than 1 level for compound splitting
         def _sub(t: str) -> list[str]:
             return self.match_effect(t, card, _depth + 1) if _depth < 1 else [f"# SPEC_GAP: effect not matched: {t}"]
@@ -2614,6 +2622,12 @@ class PatternMatcher:
                 "TARGET { TARGET_CLASSES: [PERMANENT] FILTER { TYPE: \"Equipment\" CONTROLLER: YOU } SELECTION: RANGE 0..1 } AS $target",
                 "ATTACH { $target TO: SELF }",
             ]
+        # "then attach this Equipment to it" — self-attaches to a token
+        # created earlier in the same ability (e.g. Ancestral Blade's ETB);
+        # $token is bound by the preceding CREATE_TOKEN when this remainder
+        # references it.
+        if ll in ("attach this equipment to it", "then attach this equipment to it"):
+            return ["ATTACH { SELF TO: $token }"]
 
         # Named subject pump: "Put three +1/+1 counters on [Cardname]. It gains trample until end of turn."
         m = re.match(r'^put (\w+) (\+1/\+1) counters on (?:' + re.escape(card_name) + r'|this creature)', ll)
@@ -3509,8 +3523,16 @@ class PatternMatcher:
             r'(\d+)/(\d+) '  # P/T
             r'(white|blue|black|red|green|colorless|white and blue)? ?'  # color
             r'([\w\s]+?) '  # subtype(s) — greedy but stops before token
-            r'(?:artifact )?creature token'
-            r'(?: with (.+))?',  # abilities
+            r'(?:artifact )?creature tokens?'
+            r'(?: with ("[^"]*"|[^.]+))?',  # abilities — a quoted ability
+            # description ("This token gets +1/+1...") is tried first so an
+            # internal period inside the quotes doesn't end the match early;
+            # otherwise stop at the first sentence boundary, since a
+            # trailing period starts an unrelated clause (e.g. Slime Against
+            # Humanity's "...with trample. Put X +1/+1 counters on it,
+            # where X is..." is NOT part of the "with" ability list — a
+            # greedy .+ here previously swallowed the whole rest of the
+            # line as bogus keyword fragments).
             ll
         )
         if m:
@@ -3541,11 +3563,53 @@ class PatternMatcher:
                 token_lines.append(f"  COUNT: {count}")
             if state:
                 token_lines.append(f"  STATE: {state.upper().replace(' AND ', '_AND_')}")
+            post_lines = []
             if abilities:
-                grants = self._parse_keyword_grants(abilities)
-                for g in grants:
-                    token_lines.append(f"  {g}")
-            token_lines.append("}")
+                # A quoted clause is a full granted ability description, not
+                # a keyword list — _parse_keyword_grants would otherwise
+                # emit a bogus UNKNOWN_KEYWORD for the entire sentence.
+                quoted_m = re.match(r'^"(.+)"$', abilities.strip())
+                if quoted_m:
+                    inner = quoted_m.group(1)
+                    pump_m = re.match(r'^this token gets ([+\-]\d+)/([+\-]\d+) for each (\w+) you control\.?$', inner)
+                    if pump_m:
+                        pw, tg, type_word = pump_m.groups()
+                        # Bare GRANT with no DURATION defaults to permanent
+                        # (Section 15 preamble) — correct here since the
+                        # bonus must keep recalculating continuously, not
+                        # apply once at creation. Kept as a sibling EFFECT
+                        # entry, not merged into CREATE_TOKEN's own base-stat
+                        # fields (POWER/TOUGHNESS there are the token's fixed
+                        # definition, not a delta).
+                        count_expr = f'COUNT(BATTLEFIELD FILTER {{ TYPE: "{type_word.title()}" CONTROLLER: YOU }})'
+                        grant_parts = []
+                        if pw != "+0":
+                            grant_parts.append(f"POWER: +{count_expr}")
+                        if tg != "+0":
+                            grant_parts.append(f"TOUGHNESS: +{count_expr}")
+                        if grant_parts:
+                            post_lines.append(f"GRANT {{ $token {' '.join(grant_parts)} }}")
+                    else:
+                        token_lines.append(f"  # SPEC_GAP: token ability not matched: {inner}")
+                else:
+                    grants = self._parse_keyword_grants(abilities)
+                    for g in grants:
+                        token_lines.append(f"  {g}")
+            token_lines.append("} AS $token" if post_lines else "}")
+            token_lines += post_lines
+            # A trailing sentence after the token clause is a separate
+            # effect (e.g. Slime Against Humanity's "...with trample. Put X
+            # +1/+1 counters on it, where X is...") — recurse into it rather
+            # than silently dropping it now that the "with" capture above no
+            # longer swallows it by accident.
+            remainder = text[m.end():].strip()
+            remainder = re.sub(r'^[.,]\s*(?:then\s+)?', '', remainder).strip()
+            if remainder:
+                # Bind the created token as $token so the remainder can
+                # reference it (e.g. "then attach this Equipment to it").
+                if re.search(r'\bit\b|\bthem\b', remainder.lower()):
+                    token_lines[-1] = "} AS $token"
+                return token_lines + self.match_effect(remainder, card, 1)
             return token_lines
 
         return [f"# SPEC_GAP: create token pattern unmatched: {text}"]
