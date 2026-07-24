@@ -1520,6 +1520,23 @@ LOSE_LIFE {
 }
 ```
 
+### 15.10a MAX_HAND_SIZE
+
+```
+MAX_HAND_SIZE {
+  PLAYER: <player descriptor>
+  VALUE: <N | NONE>   # NONE = no maximum hand size
+}
+```
+
+Sets a player's maximum hand size, overriding the default of seven. Used inside `STATIC` for a continuous effect ("you have no maximum hand size," Thought Vessel) — omit `DURATION` for as long as the source is in play, same as any other `STATIC` effect.
+
+```
+STATIC {
+  EFFECT: [ MAX_HAND_SIZE { PLAYER: YOU VALUE: NONE } ]
+}
+```
+
 ### 15.11 ADD_COUNTER
 
 ```
@@ -3065,6 +3082,7 @@ Cards with exalted use `@EXALTED` with no inline `EFFECT` — the macro expands 
 |`@FLASHBACK("<mana>")`       |`KEYWORD("Flashback")(MANA: "<mana>")` — `ALT_CAST` from graveyard; `EFFECT: [ CAST { SELF } ]`; exile on resolution|
 |`@CREW(<N>)`                 |`ACTIVATED { DURING: SORCERY_SPEED COST { TAP { COUNT: RANGE 1..ALL FILTER { TYPE: "Creature" NOT { SELF } } } AS $crew THRESHOLD: SUM($crew.power) GTE <N> } EFFECT: [ GRANT { SELF TYPES: ["Creature"] DURATION: END_OF_TURN } ] }`|
 |`@MOBILIZE(<N>)`             |`TRIGGERED { WHEN_ATTACKS { FILTER { SELF } } }` — creates N 1/1 R Warrior tokens `STATE: ATTACKING`; `DELAYED_TRIGGER { WHEN_END_STEP_BEGIN { FILTER { ANY } } EFFECT: [ SACRIFICE { $tokens } ] }`|
+|`@AMASS(<N>, "<subtype>")`   |Built entirely from existing primitives, no new core primitive needed: `CASE { WHEN: COUNT(BATTLEFIELD FILTER { TYPE: "Army" CONTROLLER: YOU }) EQ 0 THEN: [ CREATE_TOKEN { COLOR: B TYPES: ["Creature"] SUBTYPES: ["<subtype>", "Army"] POWER: 0 TOUGHNESS: 0 } AS $army ADD_COUNTER { $army NAME: "+1/+1" COUNT: <N> } ] ELSE: [ CHOOSE { FROM: BATTLEFIELD FILTER { TYPE: "Army" CONTROLLER: YOU } COUNT: 1 } AS $army ADD_COUNTER { $army NAME: "+1/+1" COUNT: <N> } ] }` — rule 701.42: create a 0/0 black `<subtype>` Army token if you don't control one, else add the counters to an existing Army you control|
 |`@CYCLING("<cost>")`         |`ACTIVATED { ZONE: YOU.hand COST { MANA: "<cost>" DISCARD: SELF } EFFECT: [ DRAW { COUNT: 1 } ] }`|
 |`@TYPECYCLING("<cost>", "<subtype>")` |`ACTIVATED { ZONE: YOU.hand COST { MANA: "<cost>" DISCARD: SELF } EFFECT: [ SEARCH { FROM: YOU.library FILTER { TYPE: "<subtype>" } COUNT: 1 REVEAL: TRUE } AS $found MOVE { $found TO: YOU.hand } ] }` — base macro for all land-type cycling variants|
 |`@PLAINSCYCLING("<cost>")`   |`@TYPECYCLING("<cost>", "Plains")`|
@@ -3209,6 +3227,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.61       |`MAX_HAND_SIZE { PLAYER: <player descriptor> VALUE: N \| NONE }` added (Section 15.10a) — sets a player's maximum hand size, no prior primitive existed for this genuinely common template ("you have no maximum hand size," Reliquary Tower idiom); `@AMASS(<N>, "<subtype>")` added (Appendix A.2) — deliberately built from *existing* primitives only (`CASE`/`CREATE_TOKEN`/`ADD_COUNTER`/`CHOOSE`, rule 701.42), not a new core primitive, per explicit user pushback against adding one when composition already covers it; encoded: Thought Vessel, Sauron the Dark Lord|
 |v0.60       |`COPY_SPELL` — added a bare-subject form (`COPY_SPELL { $event ... }`) alongside the existing `TARGET { }` form, mirroring `MOVE`/`DESTROY`/`EXILE`'s established mutually-exclusive convention — closes "whenever you cast a spell, copy *that* spell" (no new targeting occurs, unlike "copy target spell"); also corrected a spec/parser mismatch — the field was documented as `NEW_TARGETS?: <BOOLEAN>` but the parser has shipped `RETARGET: OPTIONAL` since before this session (e.g. Stella Lee's activated ability) — spec renamed to match already-encoded output rather than the reverse; encoded: Fire Lord Azula, Ulalek Fused Atrocity|
 |v0.59       |`NULLIFY { }` added (Section 18a) — structural inverse of `CANT`, same schema shape; suppresses a restriction's effect on the listed actions without removing the restriction's source (keyword/ability stays intact for anything checking its presence, e.g. `HAS_KEYWORD`) — closes the recurring "can attack as though it didn't have defender" idiom (user-directed: keep Defender itself intact, just nullify its attack restriction, rather than a blanket "override" that would hide the keyword too); `DAMAGE_ASSIGNMENT: POWER \| TOUGHNESS` field added to `GRANT` (Section 15.26) — "assigns combat damage equal to toughness rather than power" (Assault Formation idiom); `FILTER?`/`SELECTION` added to `MOVE` (Section 15.6), mirroring `DESTROY`/`EXILE`'s existing mass-effect support — `MOVE` previously required a pre-bound collection variable for any multi-object move, no way to move "all cards in a zone matching a filter" directly; encoded: Arcades the Strategist, Felothar the Steadfast, Zombie Apocalypse|
 |v0.58       |`WHEN_TAPPED { FILTER { } }` event added (Section 5) — a matching permanent becomes tapped, regardless of cause (attacking, activation cost, effect); `REDUCTION` field added to activation-cost-bearing parameterized keyword macros (Section 23) — e.g. `@EQUIP("{4}" REDUCTION: <expr>) AS $equipped`, mirroring `ACTIVATED`'s own `COST.REDUCTION` (Section 4); applies only to the macro's own activation cost, not the card's mana cost; `@DISGUISE("<mana>")` documented (previously builtin-only, undocumented); encoded: Kilo Apogee Mind, Magda Brazen Outlaw, Fugitive Codebreaker, Crown of Gondor|
@@ -3276,4 +3295,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.60. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.61. All prior versions are superseded.*

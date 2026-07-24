@@ -1320,6 +1320,14 @@ class PatternMatcher:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
 
+        # "You have no maximum hand size." (Thought Vessel, v0.61)
+        if ll == "you have no maximum hand size.":
+            return [
+                "  STATIC {",
+                "    EFFECT: [ MAX_HAND_SIZE { PLAYER: YOU VALUE: NONE } ]",
+                "  }",
+            ]
+
         # "Eminence — As long as <Name> is in the command zone or on the
         # battlefield, other <Type> spells you cast cost {N} less to cast."
         # Same self-reference-by-name-prefix approach as _extract_condition,
@@ -3109,6 +3117,15 @@ class PatternMatcher:
         # ── PROLIFERATE ───────────────────────────────────────────────────
         if re.match(r'^proliferate', ll):
             return ["@PROLIFERATE"]
+
+        # ── AMASS (v0.61) ───────────────────────────────────────────────────
+        # "amass <Type> N" (Sauron's "amass Orcs 1") — @AMASS is built
+        # entirely from existing primitives (Appendix A.2), not a new core
+        # primitive, per explicit user direction.
+        m = re.match(r'^amass (\w+?)s? (\d+)$', ll)
+        if m:
+            subtype, n = m.groups()
+            return [f'@AMASS({n}, "{subtype.title()}")']
 
         # ── CANT BE BLOCKED ───────────────────────────────────────────────
         m = re.match(r"^target (\w+) can't be blocked this turn", ll)
