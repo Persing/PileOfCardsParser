@@ -885,6 +885,30 @@ class PatternMatcher:
         el = text.strip().rstrip('.')
         ll = el.lower()
 
+        # "[you may] sacrifice a/another <type>[ you control]. If you do,
+        # <effect>" — same "Optional cost pattern" shape as the mana-cost
+        # branch below, with a SACRIFICE cost (COST schema, Section 4)
+        # instead of MANA. Binds the sacrificed object as $sacrificed so the
+        # inner effect can reference its properties (e.g. "that creature's
+        # power") — substituted from "that creature"/"that permanent" before
+        # handing the inner text to match_effect.
+        m = re.match(r"^(?:you may )?sacrifice (another|a|an) (\w+)(?: you control)?\.\s*if you do,\s*(.+)$", ll)
+        if m:
+            article, type_word, sac_effect = m.groups()
+            excl = " EXCEPT: SELF" if article == "another" else ""
+            type_filter = "CONTROLLER: YOU" if type_word == "permanent" else f'TYPE: "{type_word.title()}" CONTROLLER: YOU'
+            sac_effect = re.sub(r'\bthat (?:creature|permanent)\b', '$sacrificed', sac_effect)
+            effect_lines = self.match_effect(sac_effect, card)
+            return [
+                "CHOICE {",
+                "  TIMING: RESOLUTION",
+                "  PLAYER: YOU",
+                "  COUNT: RANGE 0..1",
+                "  OPTION {",
+                f"    COST: SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: 1 FILTER {{ {type_filter}{excl} }} }} AS $sacrificed",
+                "    EFFECT: [",
+            ] + [f"      {e}" for e in effect_lines] + ["    ]", "  }", "}"]
+
         # "[you may] pay <cost>. If/When you do, <effect>" — the Section 10
         # "Optional cost pattern" worked example: a single OPTION carrying
         # both COST and EFFECT, COUNT: RANGE 0..1 (distinct from the
@@ -3318,6 +3342,9 @@ class PatternMatcher:
         ll = text.lower()
 
         # ── Named token types ──────────────────────────────────────────────
+        pm = re.match(r"create a number of treasure tokens equal to (\$\w+)'?s power$", ll)
+        if pm:
+            return [f"CREATE_TOKEN {{ TOKEN: @Treasure PLAYER: YOU COUNT: {pm.group(1)}.power }}"]
         if "treasure token" in ll:
             n = _extract_token_count(ll)
             return [f"CREATE_TOKEN {{ TOKEN: @Treasure PLAYER: YOU COUNT: {n} }}"]
