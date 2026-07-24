@@ -3375,8 +3375,8 @@ class PatternMatcher:
             # guess at; if the destination clause isn't recognized, fall
             # through rather than emit a MOVE referencing an unbound $chosen.
             dest_m = re.search(
-                r'you may put (?:a |an? )?([\w\-]+ )?(?:non-human )?(\w+) cards? from among them '
-                r'(onto the battlefield|into your hand)',
+                r'you may (?:put|reveal) (?:a |an? )?([\w\-]+ )?(?:non-human )?(\w+) cards? from among them '
+                r'(?:and put it )?(onto the battlefield|into your hand)( tapped)?',
                 ll)
             if dest_m:
                 type_str = (dest_m.group(2) or "creature").title()
@@ -3390,9 +3390,37 @@ class PatternMatcher:
                     "} AS $chosen",
                     f"MOVE {{ $chosen TO: {dest} }}",
                 ]
+                if dest_m.group(4):
+                    lines[-1] = f"MOVE {{ $chosen TO: {dest} STATE: TAPPED }}"
                 if "bottom of your library" in ll:
                     lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.library LOCATION: BOTTOM ORDER: RANDOM }")
                 elif "into your graveyard" in ll and "put the rest" in ll:
+                    lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.graveyard }")
+                return lines
+
+            # "Look at the top N cards of your library. Put N2 of them/those
+            # cards into your hand and the rest/other [cards] on the bottom
+            # of your library [in a random/any order]/into your graveyard."
+            # — a free pick of N2 cards (no type filter), distinct from the
+            # single type-filtered "may put/reveal a <type> card" shape above.
+            pick_m = re.search(
+                r'put (\w+) of (?:them|those cards) into your hand and the '
+                r'(?:rest|other)(?: cards?)? '
+                r'(on the bottom of your library(?: in (?:a random|any) order)?|into your graveyard)',
+                ll)
+            if pick_m:
+                n2 = _word_to_num(pick_m.group(1))
+                lines = [
+                    f"{prim} {{ FROM: YOU.library COUNT: {n} }} AS $top",
+                    "CHOOSE {",
+                    "  FROM: $top",
+                    f"  COUNT: {n2}",
+                    "} AS $chosen",
+                    "MOVE { $chosen TO: YOU.hand }",
+                ]
+                if pick_m.group(2).startswith("on the bottom"):
+                    lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.library LOCATION: BOTTOM ORDER: RANDOM }")
+                else:
                     lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.graveyard }")
                 return lines
 
