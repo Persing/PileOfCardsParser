@@ -378,7 +378,7 @@ def classify_line(line: str, card: dict) -> str:
 
     # Named-prefix triggers: "Landfall — Whenever...", "Eminence — Whenever..."
     # Pattern: [Word(s)] — When/Whenever/At ...
-    named_prefix_match = re.match(r'^([a-z][a-z\s\']*?)\s*[—\-]+\s*(when(?:ever)?\s|at\s)', ll)
+    named_prefix_match = re.match(r"^([a-z][a-z\s',]*?)\s*[—\-]+\s*(when(?:ever)?\s|at\s)", ll)
     if named_prefix_match:
         prefix = named_prefix_match.group(1).strip()
         following = named_prefix_match.group(2).strip()
@@ -821,7 +821,7 @@ class PatternMatcher:
         # ability_categories.md Sec. "Named/Category Triggers": this is a
         # flavor/category label, not a separate ability, whenever the text
         # after the dash begins with When/Whenever/At.
-        m = re.match(r"^[A-Z][\w' ]*? [—-]\s*((?:when(?:ever)?|at)\b.*)$", line, re.IGNORECASE)
+        m = re.match(r"^[A-Z][\w', ]*? [—-]\s*((?:when(?:ever)?|at)\b.*)$", line, re.IGNORECASE)
         if m:
             line = m.group(1)
             line = line[0].upper() + line[1:] if line else line
@@ -1007,6 +1007,19 @@ class PatternMatcher:
         if re.match(r'when(?:ever)? (?:a |another )?creature you control attacks', ll):
             excl = " EXCEPT: SELF" if "another" in ll else ""
             return [f'WHEN_ATTACKS {{ FILTER {{ TYPE: "Creature" CONTROLLER: YOU{excl} }} }}']
+
+        # "Whenever one or more <Type> creatures you control attack" (Aloy —
+        # a card-type qualifier needing AND{} for the compound "artifact
+        # creature") vs. "Whenever one or more <Type> you control attack"
+        # (Choco/Ur-Dragon — a creature-type word standing alone).
+        m = re.match(r'when(?:ever)? one or more (\w+) creatures? you control attacks?', ll)
+        if m:
+            type_word = m.group(1).title()
+            return [f'WHEN_ATTACKS {{ FILTER {{ AND {{ TYPE: "{type_word}" TYPE: "Creature" }} CONTROLLER: YOU }} }}']
+        m = re.match(r'when(?:ever)? one or more (\w+) you control attacks?', ll)
+        if m:
+            type_word = m.group(1).title()
+            return [f'WHEN_ATTACKS {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} }}']
 
         # ── Cast events ────────────────────────────────────────────────────
         if "you cast an artifact or enchantment spell" in ll:
