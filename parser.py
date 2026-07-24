@@ -891,7 +891,7 @@ class PatternMatcher:
             # "AS $event" to every other TRIGGERED block.
             aef = actual_effect.lower()
             if ("defending player" in aef or "that many" in aef or "that player" in aef
-                    or "copy of it" in aef):
+                    or "copy of it" in aef or "that permanent" in aef):
                 event_block = _bind_event_block(event_block, "$event")
 
         result = ["  TRIGGERED {"]
@@ -1135,6 +1135,8 @@ class PatternMatcher:
             return ['WHEN_CAST { FILTER { TYPE: ["Artifact", "Enchantment"] CONTROLLER: YOU } }']
         if "you cast an instant or sorcery spell" in ll:
             return ['WHEN_CAST { FILTER { TYPE: ["Instant", "Sorcery"] CONTROLLER: YOU } }']
+        if re.match(r'when(?:ever)? a player casts an instant or sorcery spell', ll):
+            return ['WHEN_CAST { FILTER { TYPE: ["Instant", "Sorcery"] } }']
         if "you cast a noncreature spell" in ll:
             return ['WHEN_CAST { FILTER { NOT { TYPE: "Creature" } CONTROLLER: YOU } }']
         if "an opponent casts a noncreature spell" in ll:
@@ -1223,6 +1225,19 @@ class PatternMatcher:
         if m:
             type_word = _singularize(m.group(1)).title()
             return [f'WHEN_DAMAGE_DEALT {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} COMBAT: TRUE TARGET_TYPE: PLAYER }}']
+
+        # "Whenever another source you control deals exactly N damage to a
+        # permanent or player" (Ghyrson Starn) — TARGET_TYPE omitted since
+        # "a permanent or player" already covers the full damage-recipient
+        # space (creature/planeswalker/battle/player).
+        m = re.match(r'when(?:ever)? another source you control deals exactly (\d+) damage to a permanent or player', ll)
+        if m:
+            return [
+                'WHEN_DAMAGE_DEALT {',
+                '  FILTER { CONTROLLER: YOU EXCEPT: SELF }',
+                f'  CONDITION: $event.amount EQ {m.group(1)}',
+                '}',
+            ]
 
         # ── Counter events ─────────────────────────────────────────────────
         # "Whenever you put one or more <type> counters on a creature you control"
@@ -2621,7 +2636,7 @@ class PatternMatcher:
             ]
 
         m = re.match(
-            r'^(?:\w[\w\s,]+ )?deals? (\d+|\$\w+|that much) damage to (?:each creature|each opponent|each player|target|that player|you|' + re.escape(
+            r'^(?:[\w\s,-]+ )?deals? (?:(\d+|\$\w+|that much) )?damage (?:to|equal to) (?:any target|each creature|each opponent|each player|target|that permanent|that player|you|the number|' + re.escape(
                 card_name) + r')', ll)
         if m:
             return self._match_damage(text, card)
@@ -3476,6 +3491,10 @@ class PatternMatcher:
     def _match_damage(self, text: str, card: dict) -> list[str]:
         ll = text.lower().strip()
         card_name = card.get("name", "").lower()
+        # Short self-reference (oracle text uses the pre-comma name, e.g.
+        # "Niv-Mizzet deals..." for "Niv-Mizzet, Parun") — re.escape so a
+        # hyphenated name's "-" is treated literally, not as a regex range.
+        short_name = re.escape(card_name.split(",")[0].strip())
 
         # "deals damage to target X equal to..."
         m = re.match(
@@ -3502,9 +3521,13 @@ class PatternMatcher:
                 return [f"DAMAGE {{ $target SOURCE: SELF AMOUNT: {amount} }}"]
 
         # Any named card "deals N damage to each opponent/player/target"
-        # (covers Ragost, Rin and Seri, and any named card damage)
-        m = re.match(r'^(?:' + re.escape(
-            card_name) + r'|this (?:spell|creature|permanent)) deals (\d+) damage to (each opponent|each player|target .+|any target)',
+        # (covers Ragost, Rin and Seri, and any named card damage). Matches
+        # on the short (pre-comma) name — legendary creatures' oracle text
+        # almost always self-references by first name only, not the full
+        # "Name, Epithet" string.
+        m = re.match(r'^(?:' + short_name +
+                     r'|this (?:spell|creature|permanent)) deals (\d+) damage to '
+                     r'(each opponent|each player|that permanent or player|that player|target .+|any target)',
                      ll)
         if m:
             amount, target_text = m.group(1), m.group(2)
@@ -3512,6 +3535,14 @@ class PatternMatcher:
                 return [f"DAMAGE {{ OPPONENTS SOURCE: SELF AMOUNT: {amount} }}"]
             elif "each player" in target_text:
                 return [f"DAMAGE {{ ALL_PLAYERS SOURCE: SELF AMOUNT: {amount} }}"]
+            elif target_text == "that player":
+                # Non-targeted — "that player" refers to the already-bound
+                # triggering event (e.g. the opponent who drew a card).
+                return [f"DAMAGE {{ $event SOURCE: SELF AMOUNT: {amount} }}"]
+            elif target_text == "that permanent or player":
+                # Non-targeted — the damage-event's own recipient (Ghyrson
+                # Starn), distinct from $event itself (the damage source).
+                return [f"DAMAGE {{ $event.recipient SOURCE: SELF AMOUNT: {amount} }}"]
             elif "any target" in target_text:
                 return [
                     "DAMAGE {",
@@ -3530,12 +3561,16 @@ class PatternMatcher:
                     "}",
                 ]
 
-        # Loose named card match (Ragost when card_name doesn't include comma)
-        m = re.match(r'^(\w+) deals (\d+) damage to (each opponent|each player|any target|target .+)', ll)
+        # Loose named card match (any other self-reference not caught
+        # above) — "[\w-]" so a hyphenated name ("Niv-Mizzet") is captured
+        # as one word instead of stopping at the hyphen.
+        m = re.match(r'^([\w-]+) deals (\d+) damage to (each opponent|each player|that player|any target|target .+)', ll)
         if m:
             amount, target_text = m.group(2), m.group(3)
             if "each opponent" in target_text:
                 return [f"DAMAGE {{ OPPONENTS SOURCE: SELF AMOUNT: {amount} }}"]
+            elif target_text == "that player":
+                return [f"DAMAGE {{ $event SOURCE: SELF AMOUNT: {amount} }}"]
             elif "any target" in target_text:
                 return [
                     "DAMAGE {",
@@ -3553,6 +3588,23 @@ class PatternMatcher:
                     f"  AMOUNT: {amount}",
                     "}",
                 ]
+
+        # "It deals damage equal to the number of <Type> you control to
+        # target <Type>." (Stadium Headliner) — same idea as the Rin and
+        # Seri COUNT-scaled pattern below, but with the amount clause
+        # before the target clause instead of after.
+        m = re.match(
+            r'^it deals damage equal to the number of (\w+) you control to target (\w+)', ll)
+        if m:
+            count_type, target_word = m.groups()
+            tc = _target_class_for(target_word)
+            return [
+                "DAMAGE {",
+                f"  TARGET {{ TARGET_CLASSES: [{tc}] }} AS $dmg_target",
+                "  SOURCE: SELF",
+                f'  AMOUNT: COUNT(BATTLEFIELD FILTER {{ TYPE: "{_singularize(count_type).title()}" CONTROLLER: YOU }})',
+                "}",
+            ]
 
         # "Rin and Seri deals damage to any target equal to the number of Dogs you control"
         m = re.match(r'^.+ deals damage to (any target|target .+) equal to the number of (\w+) you control', ll)
