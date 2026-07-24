@@ -1108,6 +1108,86 @@ class PatternMatcher:
     def match_static(self, line: str, card: dict) -> list[str]:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
+        short_name = card_name.split(",", 1)[0].strip() if "," in card_name else card_name
+
+        # "Cumulative upkeep {N}" — reminder text: "At the beginning of your
+        # upkeep, put an age counter on this permanent, then sacrifice it
+        # unless you pay its upkeep cost for each age counter on it."
+        # Composition mirrors the existing "unless that player pays" CHOICE
+        # shape in _match_pay_or_effect (pay to avoid vs. the fallback
+        # effect), scaled by age-counter count via the v0.55-widened `*`
+        # operator.
+        m = re.match(r'^cumulative upkeep (\{[^}]+\})\.?$', ll)
+        if m:
+            cost = m.group(1)
+            return [
+                "  TRIGGERED {",
+                "    WHEN_UPKEEP_BEGIN { FILTER { YOU } }",
+                "    EFFECT: [",
+                '      ADD_COUNTER { SELF NAME: "age" COUNT: 1 }',
+                "      CHOICE {",
+                "        PLAYER: YOU",
+                "        TIMING: RESOLUTION",
+                "        COUNT: 1",
+                f'        OPTION {{ COST: MANA: "{cost}" * SELF.counters.age }}',
+                "        OPTION { EFFECT: [ SACRIFICE { SELF } ] }",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Firebending N" / "Firebending X, where X is <Name>'s power" —
+        # reminder text: "Whenever this creature attacks, add N red mana.
+        # This mana lasts until end of combat." Pure composition: a real
+        # TRIGGERED ability (classify_line buckets the bare keyword-style
+        # line as STATIC, but the emitted block need not be STATIC — callers
+        # append match_static's return value directly). "Lasts until end of
+        # combat" is covered by the blanket "any effect block may include an
+        # optional DURATION" rule (Section 15 preamble), not a new field.
+        m = re.match(r'^firebending (\d+)\.?$', ll)
+        if m:
+            return [
+                "  TRIGGERED {",
+                "    WHEN_ATTACKS { FILTER { SELF } }",
+                "    EFFECT: [",
+                f'      ADD_MANA {{ PLAYER: YOU AMOUNT: {{ "{{R}}" COUNT: {m.group(1)} }} DURATION: END_OF_COMBAT }}',
+                "    ]",
+                "  }",
+            ]
+        m = re.match(r"^firebending x,? where x is (?:" + re.escape(card_name) + "|" +
+                     re.escape(short_name) + r")'s power\.?$", ll)
+        if m:
+            return [
+                "  TRIGGERED {",
+                "    WHEN_ATTACKS { FILTER { SELF } }",
+                "    EFFECT: [",
+                '      ADD_MANA { PLAYER: YOU AMOUNT: { "{R}" COUNT: SELF.power } DURATION: END_OF_COMBAT }',
+                "    ]",
+                "  }",
+            ]
+
+        # "Each creature that's enchanted by an Aura you control can't attack
+        # you or planeswalkers you control." (Eriette of the Charmed Apple)
+        # — v0.55 ENCHANTED_BY filter field. DEFENDING accepting a FILTER
+        # (not just a single object reference) for "any of your
+        # planeswalkers" is a small extrapolation of the established
+        # DEFENDING field (GRANT's WHEN_ATTACK) consistent with FILTER being
+        # the spec's general mechanism for "any object matching criteria."
+        if ll == "each creature that's enchanted by an aura you control can't attack you or planeswalkers you control.":
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      CANT {",
+                '        FILTER { TYPE: "Creature" ENCHANTED_BY: { CONTROLLER: YOU } SELECTION: ALL }',
+                "        EFFECTS: [ ATTACK { DEFENDING: YOU } ]",
+                "      }",
+                "      CANT {",
+                '        FILTER { TYPE: "Creature" ENCHANTED_BY: { CONTROLLER: YOU } SELECTION: ALL }',
+                '        EFFECTS: [ ATTACK { DEFENDING: FILTER { TYPE: "Planeswalker" CONTROLLER: YOU } } ]',
+                "      }",
+                "    ]",
+                "  }",
+            ]
 
         # "Each <Type> card in your hand has miracle. Its miracle cost is
         # equal to its mana cost reduced by {N}." — literally the spec's own
@@ -1266,8 +1346,14 @@ class PatternMatcher:
             cost_text = m.group(1).rstrip('.')
             addl_cost = None
             lm = re.match(r'^pay (\d+) life$', cost_text)
+            bm = re.match(r'^blight (\d+)$', cost_text)
             if lm:
                 addl_cost = f"PAY_LIFE: {lm.group(1)}"
+            elif bm:
+                # "Blight N" — reminder text: "a player puts N -1/-1 counters
+                # on a creature they control." v0.55 ADD_COUNTER cost field.
+                addl_cost = (f'ADD_COUNTER: {{ NAME: "-1/-1" COUNT: {bm.group(1)} '
+                             f'TARGET: CHOOSE {{ FROM: BATTLEFIELD COUNT: 1 FILTER {{ TYPE: "Creature" CONTROLLER: YOU }} }} }}')
             else:
                 sm = re.match(r'^sacrifice (a|an) (\w+)$', cost_text)
                 if sm:
