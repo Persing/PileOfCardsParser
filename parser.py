@@ -891,7 +891,7 @@ class PatternMatcher:
             # "AS $event" to every other TRIGGERED block.
             aef = actual_effect.lower()
             if ("defending player" in aef or "that many" in aef or "that player" in aef
-                    or "copy of it" in aef or "that permanent" in aef):
+                    or "copy of it" in aef or "that permanent" in aef or "copy that spell" in aef):
                 event_block = _bind_event_block(event_block, "$event")
 
         result = ["  TRIGGERED {"]
@@ -3337,6 +3337,19 @@ class PatternMatcher:
                 "  }",
                 "}",
             ]
+
+        # ── COPY SPELL (bare subject, v0.60) ────────────────────────────────
+        # "Copy that spell. You may choose new targets for the copy." (Fire
+        # Lord Azula) — "that spell" is the already-cast spell that
+        # triggered this WHEN_CAST ability, so no new TARGET { } occurs;
+        # copies the already-bound $event directly (see the "that spell"
+        # auto-bind trigger in match_triggered).
+        if re.match(r"^copy that spell\.?\s*(?:you may choose new targets for the copy\.?)?$", ll):
+            lines = ["COPY_SPELL {", "  $event"]
+            if "you may choose new targets" in ll:
+                lines.append("  RETARGET: OPTIONAL")
+            lines.append("}")
+            return lines
 
         # ── COPY SPELL ────────────────────────────────────────────────────
         # "Copy target instant or sorcery spell you control. You may choose new targets."

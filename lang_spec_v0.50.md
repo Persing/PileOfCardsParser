@@ -2358,12 +2358,13 @@ DELAYED_TRIGGER {
 
 ```
 COPY_SPELL {
-  TARGET { TARGET_CLASSES: [SPELL] } AS $<n>
-  NEW_TARGETS?: <BOOLEAN>   # if TRUE, caster may choose new targets for the copy
+  TARGET { TARGET_CLASSES: [SPELL] } AS $<n>   # for "copy target spell" — a fresh targeting choice
+  | <object reference>                          # bare subject — copy an already-bound spell, no new targeting
+  RETARGET?: OPTIONAL   # if present, caster may choose new targets for the copy
 }
 ```
 
-Creates a copy of the target spell on the stack. The copy is not cast and does not use the stack a second time — it is created directly. If `NEW_TARGETS: TRUE`, the controller of the copy may choose new targets for it.
+`TARGET` and the bare subject are mutually exclusive, same convention as `MOVE`/`DESTROY`/`EXILE` (Sections 15.3, 15.4, 15.6). Use `TARGET` when the copying ability itself targets a spell on the stack ("copy target instant or sorcery"); use the bare subject when the copied spell is already known from context — most commonly `$event` on a `WHEN_CAST` trigger ("whenever you cast a spell, copy that spell"), where no new targeting decision occurs. Creates a copy of the spell on the stack. The copy is not cast and does not use the stack a second time — it is created directly. If `RETARGET: OPTIONAL` is present, the controller of the copy may choose new targets for it.
 
 ```
 # Copy target instant or sorcery, may choose new targets
@@ -2372,7 +2373,15 @@ COPY_SPELL {
     TARGET_CLASSES: [SPELL]
     FILTER { TYPE: ["Instant", "Sorcery"] }
   } AS $spell
-  NEW_TARGETS: TRUE
+  RETARGET: OPTIONAL
+}
+
+# "Whenever you cast a spell..., copy that spell. You may choose new
+# targets for the copy." (Fire Lord Azula) — no new targeting, the spell
+# is already bound from the triggering WHEN_CAST event.
+COPY_SPELL {
+  $event
+  RETARGET: OPTIONAL
 }
 ```
 
@@ -3200,6 +3209,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.60       |`COPY_SPELL` — added a bare-subject form (`COPY_SPELL { $event ... }`) alongside the existing `TARGET { }` form, mirroring `MOVE`/`DESTROY`/`EXILE`'s established mutually-exclusive convention — closes "whenever you cast a spell, copy *that* spell" (no new targeting occurs, unlike "copy target spell"); also corrected a spec/parser mismatch — the field was documented as `NEW_TARGETS?: <BOOLEAN>` but the parser has shipped `RETARGET: OPTIONAL` since before this session (e.g. Stella Lee's activated ability) — spec renamed to match already-encoded output rather than the reverse; encoded: Fire Lord Azula, Ulalek Fused Atrocity|
 |v0.59       |`NULLIFY { }` added (Section 18a) — structural inverse of `CANT`, same schema shape; suppresses a restriction's effect on the listed actions without removing the restriction's source (keyword/ability stays intact for anything checking its presence, e.g. `HAS_KEYWORD`) — closes the recurring "can attack as though it didn't have defender" idiom (user-directed: keep Defender itself intact, just nullify its attack restriction, rather than a blanket "override" that would hide the keyword too); `DAMAGE_ASSIGNMENT: POWER \| TOUGHNESS` field added to `GRANT` (Section 15.26) — "assigns combat damage equal to toughness rather than power" (Assault Formation idiom); `FILTER?`/`SELECTION` added to `MOVE` (Section 15.6), mirroring `DESTROY`/`EXILE`'s existing mass-effect support — `MOVE` previously required a pre-bound collection variable for any multi-object move, no way to move "all cards in a zone matching a filter" directly; encoded: Arcades the Strategist, Felothar the Steadfast, Zombie Apocalypse|
 |v0.58       |`WHEN_TAPPED { FILTER { } }` event added (Section 5) — a matching permanent becomes tapped, regardless of cause (attacking, activation cost, effect); `REDUCTION` field added to activation-cost-bearing parameterized keyword macros (Section 23) — e.g. `@EQUIP("{4}" REDUCTION: <expr>) AS $equipped`, mirroring `ACTIVATED`'s own `COST.REDUCTION` (Section 4); applies only to the macro's own activation cost, not the card's mana cost; `@DISGUISE("<mana>")` documented (previously builtin-only, undocumented); encoded: Kilo Apogee Mind, Magda Brazen Outlaw, Fugitive Codebreaker, Crown of Gondor|
 |v0.57       |`$player.damage_dealt_this_turn` accessor added (Appendix D.1) — collection of damage instances dealt by sources this player controls this turn, each exposing `.combat`/`.source`/`.recipient`; `COMBAT:`/`SOURCE: <FILTER { }>` added to FILTER criteria (Section 14.1) to query it (`SOURCE:` follows the `ENCHANTED_BY:` nested-filter idiom); `@FREERUNNING("<cost>")` macro defined (Section 23, Appendix A.2) — may cast for this cost if you dealt combat damage this turn with an Assassin or your commander; encoded: Ezio Auditore da Firenze|
@@ -3266,4 +3276,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.59. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.60. All prior versions are superseded.*
