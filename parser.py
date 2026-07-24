@@ -1115,6 +1115,16 @@ class PatternMatcher:
             type_word = _singularize(m.group(1)).title()
             return [f'WHEN_ATTACKS {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} }}']
 
+        # "Whenever you attack with one or more <Type>" (Sidar Jabari) —
+        # same shape as the "one or more <Type> you control attack" pattern
+        # above, just with "you" as the grammatical subject instead of the
+        # attacking creatures themselves. A very common tribal/aggro
+        # trigger template ("attack with three or more creatures", etc.).
+        m = re.match(r'when(?:ever)? you attack with one or more (\w+)', ll)
+        if m:
+            type_word = _singularize(m.group(1)).title()
+            return [f'WHEN_ATTACKS {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} }}']
+
         # ── Cast events ────────────────────────────────────────────────────
         # Plain "Whenever you cast a spell" (Ms. Bumbleflower) — no color,
         # type, or ordinal qualifier. Checked first since it's a strict
@@ -2277,6 +2287,14 @@ class PatternMatcher:
             opp_lose = re.search(r'and each opponent loses (\d+) life$', ll)
             if opp_lose:
                 lines.append(f"LOSE_LIFE {{ PLAYER: OPPONENTS AMOUNT: {opp_lose.group(1)} }}")
+            # "..., then discard a/N card(s)" (Sidar Jabari's own draw-then-
+            # discard, the classic "loot" idiom) — another trailing
+            # compound tail this same unanchored regex was silently
+            # dropping.
+            discard_m = re.search(r'then discard (?:a card|(\d+|two|three) cards?)$', ll)
+            if discard_m:
+                dn = _word_to_num(discard_m.group(1)) if discard_m.group(1) else 1
+                lines.append(f"DISCARD {{ PLAYER: YOU COUNT: {dn} }}")
             return lines
 
         # "Draw two cards. You may play an additional land this turn." — compound
@@ -2933,12 +2951,38 @@ class PatternMatcher:
                 "}",
             ]
 
-        # "Return target creature card from a graveyard to the battlefield"
+        # "Choose target creature card in your graveyard. If that card's MV
+        # is LTE the number of experience counters you have, return it to
+        # the battlefield. Otherwise, put it into your hand." (Meren) — a
+        # targeted MOVE whose destination is conditional, composed via
+        # CASE's own THEN/ELSE effect-list branches (Section 16). Player-
+        # level experience counters use the same .counters."<name>"
+        # accessor already documented for objects (Appendix D).
         m = re.match(
-            r'^return target (creature|permanent|artifact|enchantment) card (?:with .+? )?from (?:a |your )?graveyard to the battlefield',
+            r"^choose target creature card in your graveyard\.\s*if that card'?s mana value is"
+            r" less than or equal to the number of experience counters you have,\s*"
+            r"return it to the battlefield\.\s*otherwise,\s*put it into your hand\.?$", ll)
+        if m:
+            return [
+                'TARGET { TARGET_CLASSES: [CARD] ZONE: YOU.graveyard FILTER { TYPE: "Creature" } } AS $target',
+                "CASE {",
+                '  WHEN: $target.mv LTE YOU.counters."experience"',
+                "  THEN: [ MOVE { $target TO: BATTLEFIELD } ]",
+                "  ELSE: [ MOVE { $target TO: YOU.hand } ]",
+                "}",
+            ]
+
+        # "Return target [creature-type] creature card from a graveyard to
+        # the battlefield" — the optional leading word captures a creature-
+        # type qualifier ("Knight creature card", Sidar Jabari) alongside
+        # the plain "creature card"/"permanent card"/etc. shape.
+        m = re.match(
+            r'^return target (?:(\w+) )?(creature|permanent|artifact|enchantment) card (?:with .+? )?from (?:a |your )?graveyard to the battlefield',
             ll)
         if m:
-            type_str = m.group(1).title()
+            subtype_word, base_type = m.groups()
+            type_str = (f'AND {{ TYPE: "{subtype_word.title()}" TYPE: "{base_type.title()}" }}'
+                        if subtype_word else f'TYPE: "{base_type.title()}"')
             mv = _extract_mv_constraint(ll)
             # "power X or less" (Ruthless Technomancer) — X here isn't a
             # {X} mana-cost variable, it's however many objects were paid
@@ -2950,7 +2994,7 @@ class PatternMatcher:
                 power = f"POWER: {'GTE' if pw.group(2) == 'greater' else 'LTE'} {amount}"
             else:
                 power = ""
-            filter_parts = " ".join(filter(None, [f'TYPE: "{type_str}"', mv, power]))
+            filter_parts = " ".join(filter(None, [type_str, mv, power]))
             ctrl_dest = "$target.owner.control" if "owner's control" in ll else "YOU.control"
             lines = [
                 "MOVE {",
