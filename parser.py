@@ -1109,6 +1109,25 @@ class PatternMatcher:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
 
+        # "Each <Type> card in your hand has miracle. Its miracle cost is
+        # equal to its mana cost reduced by {N}." — literally the spec's own
+        # "Aminatou pattern" worked example (Section 15.26).
+        m = re.match(
+            r'^each (\w+) cards? in your hand has miracle\.\s*its miracle cost is equal to its '
+            r'mana cost reduced by (\{[^}]+\})\.?$', ll)
+        if m:
+            type_word, reduction = m.groups()
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                f'        FILTER {{ TYPE: "{type_word.title()}" ZONE: YOU.hand SELECTION: ALL }}',
+                f'        @MIRACLE(mana_cost - "{reduction}")',
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
         # "As long as there are N or more <counter> counters among <Type>s you
         # control, <Name> has <grants>." (Tom Bombadil) — conditional
         # self-grant using the STATIC block's own CONDITION field with
