@@ -1342,6 +1342,25 @@ class PatternMatcher:
                 "  }",
             ]
 
+        # "Spells you cast with mana value N or greater/less have <grant>"
+        # (Imoti) — no type qualifier, MV-gated.
+        m = re.match(r'^spells you cast with mana value (\d+) or (greater|less) have (.+)$', ll)
+        if m:
+            mv_num, mv_dir, grant_text = m.groups()
+            grant_text = grant_text.rstrip('.')
+            op = "GTE" if mv_dir == "greater" else "LTE"
+            grants = self._parse_keyword_grants(grant_text)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                f'        FILTER {{ CATEGORY: SPELL CONTROLLER: YOU MV: {op} {mv_num} SELECTION: ALL }}',
+            ] + [f"        {g}" for g in grants] + [
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
         # "<Type> spells you cast have/gain <grant>" (First Sliver, Ezio)
         m = re.match(r'^(\w+) spells you cast (?:have|gain) (.+)', ll)
         if m:
