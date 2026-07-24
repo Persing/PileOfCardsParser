@@ -234,6 +234,13 @@
     "source": "builtin",
     "reviewed": true
   },
+  "Freerunning": {
+    "form": "parameterized",
+    "pattern": "^[Ff]reerunning ((?:\\{[^}]+\\})+)$",
+    "cdl_template": "@FREERUNNING(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
   "Surveil": {
     "form": "parameterized",
     "pattern": "^[Ss]urveil (\\d+)$",

@@ -50,11 +50,16 @@ class KeywordStore:
         result = template
         groups = match.groups()
         if groups:
-            # Named substitutions by position: {cost} for first group, {n} for numeric
+            # Named substitutions by position: {cost} for first group, {n} for numeric.
+            # The captured mana expression keeps its own braces intact — every
+            # template already wraps {cost} in quotes (e.g. @WARD("{cost}")),
+            # matching the spec's own canonical example @WARD("{2}"). A prior
+            # version of this stripped the outer braces before substituting,
+            # so every parameterized mana-cost keyword rendered without them
+            # at all (@WARD("2") instead of @WARD("{2}")) — silent, since
+            # nothing here validates against the spec's own documented format.
             g = groups[0] if groups else ""
-            # Strip outer braces from mana cost for the template slot
-            # (template uses the raw mana string already quoted)
-            result = result.replace("{cost}", g.lstrip("{").rstrip("}") if g.startswith("{") else g)
+            result = result.replace("{cost}", g)
             result = result.replace("{n}", g)
             # If multiple groups, handle them
             if len(groups) > 1:

@@ -1229,6 +1229,9 @@ ATTACKING: <TRUE | FALSE>            # e.g. ATTACKING: TRUE matches attacking cr
 BLOCKING: <TRUE | FALSE>             # e.g. BLOCKING: TRUE matches blocking creatures
 ENCHANTED_BY: <FILTER { ... }>       # matches permanents with an attached Aura satisfying the given filter
                                      # e.g. ENCHANTED_BY: { CONTROLLER: YOU } — "enchanted by an Aura you control"
+COMBAT: <TRUE | FALSE>               # e.g. COMBAT: TRUE — matches combat damage instances (damage_dealt_this_turn)
+SOURCE: <FILTER { ... }>            # matches damage instances whose source satisfies the given filter
+                                     # e.g. SOURCE: { OR { TYPE: "Assassin" SELF IN YOU.commanders } }
 NOT { <filter criteria> }           # e.g. NOT { CATEGORY: TOKEN }
 AND { <filter criteria> ... }
 OR { <filter criteria> ... }
@@ -2904,6 +2907,7 @@ Keywords fall into three forms:
 @FORESTCYCLING("<cost>")    # discard this card: search for a Forest
 @DESERTCYCLING("<cost>")    # discard this card: search for a Desert
 @OFFSPRING("<cost>")        # optional additional cost at cast time; if paid, create a 1/1 token copy on ETB
+@FREERUNNING("<cost>")      # may cast for this cost if you dealt combat damage this turn with an Assassin or commander
 @PROLIFERATE                # choose any number of permanents/players with counters; add one of each counter kind
 ```
 
@@ -3004,6 +3008,7 @@ Cards with exalted use `@EXALTED` with no inline `EFFECT` — the macro expands 
 |`@FORESTCYCLING("<cost>")`   |`@TYPECYCLING("<cost>", "Forest")`|
 |`@DESERTCYCLING("<cost>")`   |`@TYPECYCLING("<cost>", "Desert")`|
 |`@OFFSPRING("<cost>")`       |`STATIC { DURING: CAST MAY: TRUE COST: MANA: "<cost>" EFFECT: [ DELAYED_TRIGGER { @WHEN_ETB { FILTER { SELF } } EFFECT: [ CREATE_TOKEN { COPY_OF: SELF POWER: 1 TOUGHNESS: 1 } ] } ] }` — optional additional cost at cast time; if paid, when creature enters create a 1/1 token copy of it|
+|`@FREERUNNING("<cost>")`     |`ALT_COST { MANA: "<cost>" CONDITION: COUNT(YOU.damage_dealt_this_turn FILTER { COMBAT: TRUE SOURCE: { OR { TYPE: "Assassin" SELF IN YOU.commanders } } }) GTE 1 }` — may cast for this cost instead of mana cost if you dealt combat damage this turn with an Assassin or your commander|
 |`@PROLIFERATE`              |`CHOOSE { FILTER { TARGET_CLASSES: [PERMANENT, PLAYER] } SELECTION: RANGE 0..ALL PLAYER: YOU } AS $chosen` then `EACH AS $obj IN $chosen { EACH AS $ct IN $obj.counters { ADD_COUNTER { $obj NAME: $ct COUNT: 1 } } }` — choose any permanents/players with counters; add one of each kind already present|
 
 ### A.3 General Pattern Macros
@@ -3106,6 +3111,7 @@ This appendix tracks property accessors the engine must make available at runtim
 | `$player.deck` | Collection — full deckbuilding card pool | Resolved |
 | `$player.companions` | Collection — cards declared as companions pre-game | Resolved |
 | `$player.lands` | Collection — land permanents controlled by this player | Unresolved |
+| `$player.damage_dealt_this_turn` | Collection of damage instances dealt by sources this player controls this turn — each exposes `.combat` (Boolean), `.source` (object reference), `.recipient` (player/object) | Resolved |
 
 ### D.2 Permanent / Object Accessors
 
@@ -3137,6 +3143,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.57       |`$player.damage_dealt_this_turn` accessor added (Appendix D.1) — collection of damage instances dealt by sources this player controls this turn, each exposing `.combat`/`.source`/`.recipient`; `COMBAT:`/`SOURCE: <FILTER { }>` added to FILTER criteria (Section 14.1) to query it (`SOURCE:` follows the `ENCHANTED_BY:` nested-filter idiom); `@FREERUNNING("<cost>")` macro defined (Section 23, Appendix A.2) — may cast for this cost if you dealt combat damage this turn with an Assassin or your commander; encoded: Ezio Auditore da Firenze|
 |v0.56       |`GOAD` effect primitive added (Section 15.35a) — target creature must attack each combat if able and can't attack you or planeswalkers you control; `WHEN_SACRIFICE { FILTER { } }` event added (Section 5) — distinct from `WHEN_DIES`, which fires for any battlefield-to-graveyard move regardless of cause; `.zone` property accessor added (Section 13) — the zone a card/permanent currently occupies; `OR()`/`AND()` boolean combinators added for `CONDITION` expressions (Section 16) — distinct from `FILTER`'s `OR { }`/`AND { }`, which combine filter criteria rather than standalone conditions; encoded: Alela Cunning Conqueror, Korvold Fae-Cursed King, The Ur-Dragon, Edgar Markov|
 |v0.55       |`ENCHANTED_BY: <FILTER { }>` added to FILTER criteria (Section 14.1) — matches permanents with an attached Aura satisfying the given filter, e.g. "enchanted by an Aura you control"; `*` scaling operator scope widened to `COST`/`REDUCTION` (mana-amount) contexts, not just `COST_REDUCTION`/`ADD_MANA` — scales the amount owed rather than reducing/producing mana, needed for per-counter scaling activation costs (Cumulative upkeep pattern); `ADD_COUNTER?:` added to `COST` schema (Section 4) — counters as a cost, the reverse of `REMOVE_COUNTER`; encoded: Eriette of the Charmed Apple, Mystic Remora, Auntie Ool Cursewretch|
 |v0.54       |`REVEAL`/`LOOK` `COUNT: UNTIL { FILTER { } AS $<n>? }` added (Section 15.18a) — reveals cards one at a time from `LOCATION` until one matches `FILTER`, then stops; distinct from `SEARCH` (no shuffle — unmatched revealed cards go to the bottom in random order, the rest of the zone keeps its order); block-level `AS` binds the whole revealed pile, `UNTIL`'s own `AS` binds the single matching card; encoded: Atla Palani Nest Tender, Raph & Mikey Troublemakers, Tom Bombadil|
@@ -3200,4 +3207,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.56. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.57. All prior versions are superseded.*
