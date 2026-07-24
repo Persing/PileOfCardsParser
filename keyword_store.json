@@ -423,6 +423,48 @@
     "source": "builtin",
     "reviewed": true
   },
+  "Dash": {
+    "form": "parameterized",
+    "pattern": "^[Dd]ash (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@DASH(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Buyback": {
+    "form": "parameterized",
+    "pattern": "^[Bb]uyback (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@BUYBACK(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Modular": {
+    "form": "parameterized",
+    "pattern": "^[Mm]odular (\\d+)$",
+    "cdl_template": "@MODULAR({n})",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Miracle": {
+    "form": "parameterized",
+    "pattern": "^[Mm]iracle (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@MIRACLE(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Replicate": {
+    "form": "parameterized",
+    "pattern": "^[Rr]eplicate (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@REPLICATE(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Blitz": {
+    "form": "parameterized",
+    "pattern": "^[Bb]litz (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@BLITZ(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
   "Changeling": {
     "form": "simple",
     "pattern": "^[Cc]hangeling$",
