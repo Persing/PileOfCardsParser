@@ -356,6 +356,9 @@ WHEN_COUNTER_ADDED    { FILTER { <filter criteria> } }  # a counter is placed on
 AS_COUNTER_ADDED      { FILTER { <filter criteria> } }  # simultaneous with counter placement
 WHEN_LEAVES_BATTLEFIELD { FILTER { <filter criteria> } } # a permanent leaves the battlefield
 AS_LEAVES_BATTLEFIELD   { FILTER { <filter criteria> } } # simultaneous with leaves-battlefield
+WHEN_SACRIFICE        { FILTER { <filter criteria> } }  # a permanent is sacrificed — distinct from WHEN_DIES,
+                                                         # which fires for any battlefield-to-graveyard move
+                                                         # regardless of cause (destroy, lethal damage, etc.)
 WHEN_CREATE_TOKEN     { FILTER { <filter criteria> } }  # one or more tokens are created
 AS_CREATE_TOKEN       { FILTER { <filter criteria> } }  # simultaneous with token creation — use in REPLACE
 WHEN_EQUIP            { FILTER { <filter criteria> } }  # equipment becomes attached (triggered)
@@ -1023,6 +1026,8 @@ $var.colors       # set of colors this permanent produces or has
 <collection>.colors  # union of colors across all members of the collection
 $var.creatures    # collection of creatures controlled by player
 $var.creatures.power  # list of power values mapped over collection
+$var.zone         # the zone this card/permanent currently occupies — one of the
+                  # Section 12 zone constants (BATTLEFIELD, COMMAND_ZONE, etc.) (leaf)
 ```
 
 **Counter property access:**
@@ -2206,6 +2211,21 @@ ATTACK {
 
 Represents a creature declaring as an attacker.
 
+### 15.35a GOAD
+
+```
+GOAD {
+  <object reference>              # the creature being goaded
+  DURATION?: <duration expression>  # default: until your next turn
+}
+```
+
+Goads the specified creature: for as long as the effect lasts, its controller must attack with it each combat if able, and it can't attack you or planeswalkers you control. Rule 701.37 governs how "must attack if able" and the attack-restriction interact with other goad effects and attack requirements — not re-derived in CDL.
+
+```
+GOAD { $target }
+```
+
 ### 15.36 BLOCK
 
 ```
@@ -2558,6 +2578,13 @@ Boolean permanent properties are valid conditions directly via dot notation:
 ```
 SELF.tapped          # true if this permanent is tapped
 $target.tapped       # true if the bound target is tapped
+```
+
+**`OR()`/`AND()`** combine condition expressions with boolean logic — distinct from `FILTER`'s `OR { }`/`AND { }`, which combine filter *criteria* rather than standalone condition expressions:
+
+```
+CONDITION: OR(SELF.zone EQ BATTLEFIELD, SELF.zone EQ COMMAND_ZONE)
+CONDITION: AND(YOU.is_monarch, COUNT(YOU.hand) GTE 7)
 ```
 
 For temporal scoping (“only during your turn”, “only during combat” etc.) use `DURING:` on the enclosing ability block rather than `CONDITION:` — see Section 19.2.
@@ -3110,6 +3137,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.56       |`GOAD` effect primitive added (Section 15.35a) — target creature must attack each combat if able and can't attack you or planeswalkers you control; `WHEN_SACRIFICE { FILTER { } }` event added (Section 5) — distinct from `WHEN_DIES`, which fires for any battlefield-to-graveyard move regardless of cause; `.zone` property accessor added (Section 13) — the zone a card/permanent currently occupies; `OR()`/`AND()` boolean combinators added for `CONDITION` expressions (Section 16) — distinct from `FILTER`'s `OR { }`/`AND { }`, which combine filter criteria rather than standalone conditions; encoded: Alela Cunning Conqueror, Korvold Fae-Cursed King, The Ur-Dragon, Edgar Markov|
 |v0.55       |`ENCHANTED_BY: <FILTER { }>` added to FILTER criteria (Section 14.1) — matches permanents with an attached Aura satisfying the given filter, e.g. "enchanted by an Aura you control"; `*` scaling operator scope widened to `COST`/`REDUCTION` (mana-amount) contexts, not just `COST_REDUCTION`/`ADD_MANA` — scales the amount owed rather than reducing/producing mana, needed for per-counter scaling activation costs (Cumulative upkeep pattern); `ADD_COUNTER?:` added to `COST` schema (Section 4) — counters as a cost, the reverse of `REMOVE_COUNTER`; encoded: Eriette of the Charmed Apple, Mystic Remora, Auntie Ool Cursewretch|
 |v0.54       |`REVEAL`/`LOOK` `COUNT: UNTIL { FILTER { } AS $<n>? }` added (Section 15.18a) — reveals cards one at a time from `LOCATION` until one matches `FILTER`, then stops; distinct from `SEARCH` (no shuffle — unmatched revealed cards go to the bottom in random order, the rest of the zone keeps its order); block-level `AS` binds the whole revealed pile, `UNTIL`'s own `AS` binds the single matching card; encoded: Atla Palani Nest Tender, Raph & Mikey Troublemakers, Tom Bombadil|
 |v0.53       |`TRIGGER_COUNT` primitive added (Section 15.44) — static effect causing matched permanents' triggered abilities to fire N times instead of once ("triggers an additional time"), with an optional `CAUSE` field scoping it to one triggering event type; no prior primitive could express ability-trigger duplication, distinct from `REPLACE`'s event-replacement semantics (state-based events, not "an ability triggering"); encoded: Annie Joins Up, Splinter Radical Rat, Isshin Two Heavens as One, Teysa Karlov                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -3172,4 +3200,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.55. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.56. All prior versions are superseded.*

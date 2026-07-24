@@ -856,7 +856,8 @@ class PatternMatcher:
             # exposes it), "that many" resolves to $event.amount — bind the
             # event only when actually referenced, to avoid adding a no-op
             # "AS $event" to every other TRIGGERED block.
-            if "defending player" in actual_effect.lower() or "that many" in actual_effect.lower():
+            aef = actual_effect.lower()
+            if "defending player" in aef or "that many" in aef or "that player" in aef:
                 event_block = _bind_event_block(event_block, "$event")
 
         result = ["  TRIGGERED {"]
@@ -1035,6 +1036,16 @@ class PatternMatcher:
             excl = " EXCEPT: SELF" if "another" in ll else ""
             return [f"WHEN_DIES {{ FILTER {{ TYPE: \"{type_word}\" CONTROLLER: {ctrl}{excl} }} }}"]
 
+        # ── Sacrifice events (WHEN_SACRIFICE, v0.56) ────────────────────────
+        # Distinct from WHEN_DIES — sacrifice is the specific action, not
+        # any battlefield-to-graveyard move (destroy, lethal damage, etc.).
+        if re.match(r'when(?:ever)? you sacrifice a permanent', ll):
+            return ["WHEN_SACRIFICE { FILTER { CONTROLLER: YOU } }"]
+        m = re.match(r'when(?:ever)? you sacrifice an? (\w+)', ll)
+        if m:
+            type_word = _singularize(m.group(1)).title()
+            return [f'WHEN_SACRIFICE {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} }}']
+
         # ── Attack events ──────────────────────────────────────────────────
         # "attacks?" — compound/partner names ("Raph & Mikey") take the
         # plural verb form ("Raph & Mikey attack") even for a single card.
@@ -1131,6 +1142,11 @@ class PatternMatcher:
             subj = card_name if card_name in ll else "SELF"
             tgt = "PLAYER"
             return [f"WHEN_DAMAGE_DEALT {{ FILTER {{ SELF }} COMBAT: TRUE TARGET_TYPE: {tgt} }}"]
+
+        m = re.match(r'when(?:ever)? one or more (\w+) you control deals? combat damage to a player', ll)
+        if m:
+            type_word = _singularize(m.group(1)).title()
+            return [f'WHEN_DAMAGE_DEALT {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} COMBAT: TRUE TARGET_TYPE: PLAYER }}']
 
         # ── Counter events ─────────────────────────────────────────────────
         # "Whenever you put one or more <type> counters on a creature you control"
@@ -2231,6 +2247,15 @@ class PatternMatcher:
                 "}",
             ]
 
+        # ── GOAD (Section 15.35a, v0.56) ────────────────────────────────────
+        m = re.match(r'^goad target creature(?: that player controls)?$', ll)
+        if m:
+            ctrl = " CONTROLLER: $event.recipient" if "that player" in ll else ""
+            return [
+                f'TARGET {{ TARGET_CLASSES: [PERMANENT] FILTER {{ TYPE: "Creature"{ctrl} }} }} AS $target',
+                "GOAD { $target }",
+            ]
+
         # ── SACRIFICE (effect form, Section 15.30a) ────────────────────────
         # Bare "sacrifice it"/"sacrifice self" and "sacrifice a/another
         # <type>[ you control]" — SACRIFICE as an effect primitive (distinct
@@ -2437,6 +2462,16 @@ class PatternMatcher:
                 duration = "END_OF_TURN" if "end of turn" in trailing.group(2) else "YOUR_NEXT_TURN"
                 grants = self._parse_keyword_grants(grant_text)
                 results.append(f"GRANT {{ {subj} {' '.join(grants)} DURATION: {duration} }}")
+            else:
+                # "... and draw a card" — a bare compound tail this pattern
+                # otherwise silently dropped (only "those creatures gain X"
+                # was handled). Confirmed via Korvold, Fae-Cursed King: "put
+                # a +1/+1 counter on Korvold and draw a card" was emitting
+                # only the ADD_COUNTER with zero gap marker for the DRAW half.
+                draw_m = re.search(r'\band (?:you )?draws? (?:a card|(\d+|two|three) cards?)$', ll)
+                if draw_m:
+                    n = _word_to_num(draw_m.group(1)) if draw_m.group(1) else 1
+                    results.append(f"DRAW {{ PLAYER: YOU COUNT: {n} }}")
             return results
 
         # "Put N +1/+1 counters on each [type] you control"
@@ -4133,9 +4168,20 @@ def _filter_for_subject_phrase(phrase: str) -> str:
     return "FILTER { " + " ".join(parts) + " }"
 
 
+_IE_PLURAL_EXCEPTIONS = {"zombies": "zombie", "faeries": "faerie", "genies": "genie", "pixies": "pixie"}
+
+
 def _singularize(word: str) -> str:
     """Best-effort singular form of an English creature-type plural
-    ("Dwarves" -> "Dwarf", "Slivers" -> "Sliver", "Horrors" -> "Horror")."""
+    ("Dwarves" -> "Dwarf", "Slivers" -> "Sliver", "Horrors" -> "Horror").
+    A plain "ies" -> "y" suffix swap is ambiguous: it's correct for a
+    consonant+y pluralization ("Harpies" -> "Harpy") but wrong for a
+    handful of real MTG creature types that already end in "ie" and
+    pluralize with a bare "s" ("Zombies" -> "Zombie", not "Zomby") —
+    checked against a small exception list first."""
+    if word.lower() in _IE_PLURAL_EXCEPTIONS:
+        singular = _IE_PLURAL_EXCEPTIONS[word.lower()]
+        return singular.capitalize() if word[0].isupper() else singular
     if word.endswith("ves"):
         return word[:-3] + "f"
     if word.endswith("ies"):
