@@ -842,7 +842,7 @@ class PatternMatcher:
             return [f"  # SPEC_GAP: triggered with no effect: {line}"]
 
         event_block = self._build_event_block(trigger_text, card)
-        condition = _extract_condition(effect_text)
+        condition = _extract_condition(effect_text, card_name)
         actual_effect = _strip_condition(effect_text) if condition else effect_text
 
         pay_or_effect = self._match_pay_or_effect(actual_effect, card)
@@ -1186,6 +1186,33 @@ class PatternMatcher:
     def match_static(self, line: str, card: dict) -> list[str]:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
+
+        # "Eminence — As long as <Name> is in the command zone or on the
+        # battlefield, other <Type> spells you cast cost {N} less to cast."
+        # Same self-reference-by-name-prefix approach as _extract_condition,
+        # and the same v0.56 .zone/OR() composition.
+        em_m = re.match(
+            r'^eminence\s*[—-]+\s*as long as (.+?) is in the command zone( or on the battlefield)?,\s*'
+            r'other (\w+) spells you cast cost (\{[^}]+\}) less to cast\.?$', ll)
+        if em_m:
+            name_ref, or_battlefield, type_word, reduction = em_m.groups()
+            orig_reduction_m = re.search(r'\{[^}]+\} less to cast\.?$', line.strip())
+            if orig_reduction_m:
+                reduction = orig_reduction_m.group(0).split(' less')[0]
+            if card_name.startswith(name_ref.strip()):
+                zone_cond = ("OR(SELF.zone EQ COMMAND_ZONE, SELF.zone EQ BATTLEFIELD)" if or_battlefield
+                             else "SELF.zone EQ COMMAND_ZONE")
+                return [
+                    "  STATIC {",
+                    f"    CONDITION: {zone_cond}",
+                    "    EFFECT: [",
+                    "      GRANT {",
+                    f'        FILTER {{ TYPE: "{type_word.title()}" CATEGORY: SPELL CONTROLLER: YOU EXCEPT: SELF }}',
+                    f'        COST_REDUCTION: "{reduction}"',
+                    "      }",
+                    "    ]",
+                    "  }",
+                ]
 
         # "Threshold — As long as there are N or more cards in your
         # graveyard, this creature gets +X/+X, is <color>, and has
@@ -3936,7 +3963,7 @@ def _split_trigger(line: str) -> tuple[str, str, str]:
     return (line, "", "")
 
 
-def _extract_condition(text: str) -> Optional[str]:
+def _extract_condition(text: str, card_name: str = "") -> Optional[str]:
     """Extract 'if X' guard condition from beginning of effect text."""
     ll = text.lower()
     m = re.match(r'^if (an opponent is the monarch|you control a commander|you control a creature|there is no monarch)', ll)
@@ -3950,6 +3977,22 @@ def _extract_condition(text: str) -> Optional[str]:
             return 'COUNT(BATTLEFIELD FILTER { TYPE: "Creature" CONTROLLER: YOU }) GTE 1'
         if cond_text == "there is no monarch":
             return "COUNT(ALL FILTER { is_monarch: TRUE }) EQ 0"
+
+    # "if <Name> is in the command zone or on the battlefield" / "if <Name>
+    # is in the command zone" (Eminence idiom) — self-reference by short
+    # name, per the v0.56 .zone accessor + CONDITION OR() (user-approved).
+    cl = card_name.lower()
+    if cl:
+        # Self-reference is some prefix of the full name ("Sidar Jabari" for
+        # "Sidar Jabari of Zhalfir", "Edgar" for "Edgar Markov") — rather
+        # than guess which prefix length is "the" short name, extract
+        # whatever name-like phrase appears before "is in the command
+        # zone" and verify it's actually a prefix of this card's name.
+        cz_m = re.match(r'^if (.+?) is in the command zone( or on the battlefield)?\b', ll)
+        if cz_m and cl.startswith(cz_m.group(1).strip()):
+            if cz_m.group(2):
+                return "OR(SELF.zone EQ COMMAND_ZONE, SELF.zone EQ BATTLEFIELD)"
+            return "SELF.zone EQ COMMAND_ZONE"
     return None
 
 
