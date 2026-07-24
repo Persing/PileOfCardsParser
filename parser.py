@@ -1246,10 +1246,13 @@ class PatternMatcher:
             return ["WHEN_GAIN_LIFE { FILTER { ANY } }"]
 
         # ── Damage events ──────────────────────────────────────────────────
-        if re.search(r'deals combat damage to (an opponent|a player)', ll):
-            subj = card_name if card_name in ll else "SELF"
-            tgt = "PLAYER"
-            return [f"WHEN_DAMAGE_DEALT {{ FILTER {{ SELF }} COMBAT: TRUE TARGET_TYPE: {tgt} }}"]
+        # "deals combat damage to..." (COMBAT: TRUE) vs. the unqualified
+        # "deals damage to an opponent" (Lu Xun) — any damage, combat or
+        # not, so COMBAT is omitted entirely (the field is optional and
+        # unrestricted when absent).
+        if re.search(r'deals (?:combat )?damage to (an opponent|a player)', ll):
+            combat = " COMBAT: TRUE" if "combat damage" in ll else ""
+            return [f"WHEN_DAMAGE_DEALT {{ FILTER {{ SELF }}{combat} TARGET_TYPE: PLAYER }}"]
 
         m = re.match(r'when(?:ever)? one or more (\w+) you control deals? combat damage to a player', ll)
         if m:
