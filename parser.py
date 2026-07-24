@@ -248,6 +248,7 @@ class AbilityType:
     COST_REDUCTION = "cost_reduction"  # "This spell costs {N} less to cast"
     CANT_BE_COUNTERED = "cant_be_countered"
     ENTERS_TAPPED = "enters_tapped"
+    CONSTRUCTED_OVERRIDE = "constructed_override"  # "A deck can have any number of cards named X"
     SAGA_CHAPTER = "saga_chapter"  # "N+ | [text]" from our card data encoding
     UNKNOWN = "unknown"
 
@@ -355,6 +356,10 @@ def classify_line(line: str, card: dict) -> str:
     # ── 6. Cost reduction (rule 601.2e, header-level) ─────────────────────────
     if re.match(r'^this spell costs? .+ less to cast', ll):
         return AbilityType.COST_REDUCTION
+
+    # ── 6a. Deck-construction override (Section 2.5, header-level) ───────────
+    if re.match(r'^a deck can have any number of cards named ', ll):
+        return AbilityType.CONSTRUCTED_OVERRIDE
 
     # ── 7. ETB replacement effect (rule 614.1c) ───────────────────────────────
     # "As this [permanent] enters" / "As it enters" / "As [cardname] is turned face up"
@@ -593,10 +598,13 @@ def _is_mana_ability(cost_text: str, effect_text: str) -> bool:
 
 def _strip_reminder(line: str) -> str:
     """Strip parenthetical reminder text from a line, keeping the ability text."""
-    # Remove trailing reminder: " (This creature can't be blocked...)"
-    result = re.sub(r'\s*\([A-Z][^)]{8,}\)\s*$', '', line.strip())
+    # Remove trailing reminder: " (This creature can't be blocked...)" — also
+    # matches reminders that open with a mana cost instead of a capital
+    # letter, e.g. "({U}{B}, Return an unblocked attacker ...)" (Commander
+    # ninjutsu) or "({2}, Discard this card: ...)" (Swampcycling).
+    result = re.sub(r'\s*\((?:[A-Z]|\{)[^)]{8,}\)\s*$', '', line.strip())
     # Remove standalone reminder-only parens anywhere (rare)
-    result = re.sub(r'\s*\([A-Z][^)]{8,}\)', '', result)
+    result = re.sub(r'\s*\((?:[A-Z]|\{)[^)]{8,}\)', '', result)
     return result.strip()
 
 
@@ -1108,6 +1116,27 @@ class PatternMatcher:
     def match_static(self, line: str, card: dict) -> list[str]:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
+
+        # "Each creature spell you cast with toughness greater than its
+        # power costs {N} less to cast." (Doran) — the Kutzil pattern
+        # (Section 14.1): SELF inside a FILTER means the object currently
+        # being evaluated, so this compares each spell's own two stats
+        # directly rather than needing a new comparison mechanism.
+        m = re.match(
+            r'^each creature spell you cast with toughness greater than its power '
+            r'costs (\{[^}]+\}) less to cast\.?$', ll)
+        if m:
+            reduction = m.group(1)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                '        FILTER { TYPE: "Creature" CATEGORY: SPELL CONTROLLER: YOU TOUGHNESS: GT SELF.power }',
+                f'        COST_REDUCTION: "{reduction}"',
+                "      }",
+                "    ]",
+                "  }",
+            ]
         short_name = card_name.split(",", 1)[0].strip() if "," in card_name else card_name
 
         # "Cumulative upkeep {N}" — reminder text: "At the beginning of your
@@ -1776,6 +1805,9 @@ class PatternMatcher:
             # Cost reduction for spell itself
             if "this spell costs" in ll and "less" in ll:
                 continue  # handled in header COST_REDUCTION
+            # Deck-construction override → CONSTRUCTED_OVERRIDE at header level
+            if re.match(r'^a deck can have any number of cards named ', ll):
+                continue
 
             # Bullet point modes (CHOICE)
             if line.startswith('•'):
@@ -3917,6 +3949,7 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
     cant_be_countered = False
     enters_tapped = False
     cost_reductions = []
+    constructed_overrides = []
 
     for line in lines:
         ll = line.lower()
@@ -3934,6 +3967,17 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
             m = re.search(r'(\{[^}]+\}) less', ll)
             if m:
                 cost_reductions.append(m.group(1))
+        # "A deck can have any number of cards named X." — Section 2.5,
+        # already documented (v0.48, Rat Colony worked example) but never
+        # wired up to a parser pattern.
+        if re.match(r'^a deck can have any number of cards named ', ll):
+            constructed_overrides.append("COPY_LIMIT: ANY_NUMBER")
+        # NOTE: "Companion — Your starting deck contains at least N cards
+        # more than the minimum deck size" (Yorion) also maps to
+        # CONSTRUCTED_OVERRIDE { COMPANION: { CONDITION: ... } } per Section
+        # 2.5, but there's no worked example or documented "minimum deck
+        # size" constant/accessor for the CONDITION expression itself —
+        # left as an honest gap rather than guessing at that syntax.
 
     # ── 4. Inject header-level fields ─────────────────────────────────────
     if enters_tapped:
@@ -3946,6 +3990,10 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
     for ac in alt_costs:
         alt_block = _build_alt_cost(ac, card)
         header += alt_block
+    if constructed_overrides:
+        header.append("  CONSTRUCTED_OVERRIDE {")
+        header += [f"    {co}" for co in constructed_overrides]
+        header.append("  }")
 
     # ── 5. Separate CARD header close from ability section ─────────────────
     # We'll append abilities then close the block
@@ -3995,7 +4043,8 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
                          AbilityType.ADDL_COST,
                          AbilityType.ALT_COST,
                          AbilityType.COST_REDUCTION,
-                         AbilityType.CANT_BE_COUNTERED):
+                         AbilityType.CANT_BE_COUNTERED,
+                         AbilityType.CONSTRUCTED_OVERRIDE):
                 continue
 
             # ── Keyword ability ───────────────────────────────────────────
