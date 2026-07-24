@@ -1342,6 +1342,55 @@ class PatternMatcher:
                 "  }",
             ]
 
+        # "Nontoken <Type>s you control are <Type2> in addition to their
+        # other types." (Toph) — GRANT's TYPES field is additive, so this
+        # composes directly without needing STATS' substitutive semantics.
+        m = re.match(r'^nontoken (\w+)s you control are (\w+) in addition to their other types\.?$', ll)
+        if m:
+            src_type, add_type = m.groups()
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                f'        FILTER {{ TYPE: "{src_type.title()}" CONTROLLER: YOU CATEGORY: NONTOKEN SELECTION: ALL }}',
+                f'        TYPES: ["{add_type.title()}"]',
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Each nonland permanent you control is all colors." (Leyline of
+        # the Guildpact) — GRANT is documented as "fully open" (any card-
+        # level property, incl. COLOR, per the v0.31 changelog); adding all
+        # five colors achieves the same result as a substitutive "is all
+        # colors" effect since the union is already the complete set.
+        if ll == "each nonland permanent you control is all colors.":
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                '        FILTER { CATEGORY: NONLAND CONTROLLER: YOU SELECTION: ALL }',
+                '        COLOR: ["W", "U", "B", "R", "G"]',
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Lands you control are every basic land type in addition to their
+        # other types." (Leyline of the Guildpact) — basic land types are
+        # SUBTYPES (additive, same reasoning as the Toph pattern above).
+        if ll == "lands you control are every basic land type in addition to their other types.":
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                '        FILTER { TYPE: "Land" CONTROLLER: YOU SELECTION: ALL }',
+                '        SUBTYPES: ["Plains", "Island", "Swamp", "Mountain", "Forest"]',
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
         # "<Type> spells you control can't be countered" (Rhythm of the
         # Wild) — mass restriction, distinct from "this spell can't be
         # countered" (self, header-level ability type).
