@@ -418,7 +418,14 @@ def classify_line(line: str, card: dict) -> str:
     if re.match(r'^skip\b', ll):
         return AbilityType.REPLACEMENT
     # 614.1d: continuous "X enters tapped" / "X enters with"
-    if re.search(r'\benters(?: the battlefield)? (?:tapped|with\b)', ll) and not ll.startswith("this"):
+    # The "this ... enters tapped" shape is excluded here because step 2
+    # (ENTERS_TAPPED, header-level) already claims it earlier in this same
+    # function — excluding it again at this step is redundant for that verb,
+    # but must not also swallow "this ... enters with a counter" (Festercreep),
+    # which no earlier step handles.
+    if re.search(r'\benters(?: the battlefield)? with\b', ll):
+        return AbilityType.REPLACEMENT
+    if re.search(r'\benters(?: the battlefield)? tapped\b', ll) and not ll.startswith("this"):
         return AbilityType.REPLACEMENT
     # "if [subject] would [event]" pattern (without "instead" — partial replacement)
     if re.match(r'^if .+\bwould\b', ll) and not re.match(r'^if you would (gain|lose) life', ll):
@@ -1750,6 +1757,24 @@ class PatternMatcher:
                 "    EVENT: AS_GAIN_LIFE { FILTER { YOU } } AS $event",
                 "    WITH: [",
                 "      GAIN_LIFE { PLAYER: YOU AMOUNT: $event.amount * 2 }",
+                "    ]",
+                "  }",
+            ]
+
+        # ── "This [creature/permanent] enters with a counter on it" (614.1d) ──
+        # The entry itself is unmodified (MOVE FROM $event inherits all
+        # fields); ADD_COUNTER is the augmentation, mirroring how the
+        # existing "twice that many counter doubling" REPLACE above modifies
+        # an inherited event rather than replacing it outright.
+        m = re.match(r'^this (?:creature|permanent) enters with an? (\+1/\+1|-1/-1|\w+) counters? on it\.?$', ll)
+        if m:
+            counter_name = m.group(1)
+            return [
+                "  REPLACE {",
+                "    EVENT: AS_ETB { FILTER { SELF } } AS $event",
+                "    WITH: [",
+                "      MOVE FROM $event { }",
+                f'      ADD_COUNTER {{ SELF NAME: "{counter_name}" COUNT: 1 }}',
                 "    ]",
                 "  }",
             ]
