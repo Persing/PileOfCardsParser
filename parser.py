@@ -1046,6 +1046,24 @@ class PatternMatcher:
         if m:
             return [f'WHEN_ETB {{ FILTER {{ TYPE: "Creature" CONTROLLER: YOU POWER: GTE {m.group(1)} }} }}']
 
+        # "<Name> or another [nontoken] <Type>[ or <Type>] you control enters"
+        # (Q17 — Maralen, Pantlaza, High Perfect Morcant, Go-Shintai) — no
+        # OR{SELF, ...} composition needed: SELF already satisfies its own
+        # type filter (Maralen IS an Elf/Faerie), so this is exactly
+        # equivalent to a bare type-filtered WHEN_ETB with no EXCEPT: SELF
+        # (the "<Name> or" is naming-convention clarity in the oracle text,
+        # not a distinct rules requirement).
+        m = re.match(
+            r'when(?:ever)? ' + name_pattern + r' or another (nontoken )?(\w+)(?: or (\w+))? you control enters', ll)
+        if m:
+            nontoken, type1, type2 = m.groups()
+            type_clause = (f'TYPE: ["{type1.title()}", "{type2.title()}"]' if type2
+                            else f'TYPE: "{type1.title()}"')
+            filter_parts = [type_clause, "CONTROLLER: YOU"]
+            if nontoken:
+                filter_parts.append("CATEGORY: NONTOKEN")
+            return [f'WHEN_ETB {{ FILTER {{ {" ".join(filter_parts)} }} }}']
+
         # "(a|another) [nontoken] [legendary] <Type> you control [with <keyword>] enters"
         m = re.match(
             r'when(?:ever)? (?:a|another) (nontoken )?(legendary )?(\w+) you control(?: with (\w+))? enters', ll)
