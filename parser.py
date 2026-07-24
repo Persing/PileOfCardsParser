@@ -2405,6 +2405,46 @@ class PatternMatcher:
         if re.match(r'^activate only (?:as a sorcery|during your turn)$', ll):
             return []
 
+        # "Investigate" (keyword action, rule 701.30) = "create a Clue
+        # token." Reuses the @Clue token definition (Appendix B) already
+        # wired for explicit "create a Clue token" phrasing in
+        # _match_create_token — this handles the far more common bare
+        # keyword-action form instead ("Investigate.", "...investigate.").
+        if re.match(r'^investigates?$', ll):
+            return ["CREATE_TOKEN { TOKEN: @Clue PLAYER: YOU COUNT: 1 }"]
+
+        # "Return this card from your graveyard to your hand/the battlefield
+        # [tapped][ with a/two <counter> counter(s) on it][ attached to that
+        # creature]" — a self-reference MOVE (Section 15.6) out of the
+        # graveyard; the Unearth-less reanimation-ability idiom shared by
+        # many activated/triggered "return this card" abilities. "tapped and
+        # attacking" (needs two simultaneous STATE values) and the delayed
+        # "...at the beginning of the next end step" variants aren't handled
+        # — gap honestly rather than guess at unprecedented STATE/DELAYED
+        # composition.
+        m = re.match(
+            r'^return this card from your graveyard to (your hand|the battlefield)'
+            r'( tapped)?'
+            r'((?:,? then attach it to that creature)|(?: attached to that creature))?'
+            r'(?: with (a|two) ([\w+/\-]+) counters? on it)?$',
+            ll, re.IGNORECASE)
+        if m:
+            dest, tapped, attach_clause, count_word, counter_name = m.groups()
+            lines = ["MOVE {", "  SELF", "  ZONE: YOU.graveyard"]
+            if dest.lower() == "your hand":
+                lines.append("  TO: YOU.hand")
+            else:
+                lines.append("  TO: BATTLEFIELD")
+                if tapped:
+                    lines.append("  STATE: TAPPED")
+            lines.append("}")
+            if attach_clause:
+                lines.append("ATTACH { SELF TO: $event }")
+            if counter_name:
+                n = 2 if count_word == "two" else 1
+                lines.append(f'ADD_COUNTER {{ SELF NAME: "{counter_name}" COUNT: {n} }}')
+            return lines
+
         # Guard: don't recurse deeper than 1 level for compound splitting
         def _sub(t: str) -> list[str]:
             return self.match_effect(t, card, _depth + 1) if _depth < 1 else [f"# SPEC_GAP: effect not matched: {t}"]
