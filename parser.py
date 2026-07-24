@@ -2878,6 +2878,30 @@ class PatternMatcher:
                 results = results + ["GRANT { $target @HASTE DURATION: END_OF_TURN }"]
             return results
 
+        # "Until end of turn, target creature you control with power N or
+        # greater gains <keyword> and 'Whenever this creature deals combat
+        # damage to a player, draw a card.'" (Herd Heirloom) — a temporary
+        # GRANT carrying a full nested TRIGGERED sub-block, per Section
+        # 15.26's own documented capability ("GRANT bodies may contain
+        # complete TRIGGERED/ACTIVATED/STATIC blocks").
+        m = re.match(
+            r'^until end of turn, target creature you control with power (\d+) or greater gains (\w+) and '
+            r'"whenever this creature deals combat damage to a player, draw a card\."$', ll)
+        if m:
+            power_min, keyword = m.groups()
+            return [
+                f'TARGET {{ TARGET_CLASSES: [PERMANENT] FILTER {{ TYPE: "Creature" CONTROLLER: YOU POWER: GTE {power_min} }} }} AS $target',
+                "GRANT {",
+                "  $target",
+                f"  @{keyword.upper()}",
+                "  TRIGGERED {",
+                "    WHEN_DAMAGE_DEALT { FILTER { SELF } COMBAT: TRUE TARGET_TYPE: PLAYER }",
+                "    EFFECT: [ DRAW { PLAYER: YOU COUNT: 1 } ]",
+                "  }",
+                "  DURATION: END_OF_TURN",
+                "}",
+            ]
+
         # ── REGENERATE ────────────────────────────────────────────────────
         m = re.match(r'^regenerate (this creature|this permanent|target creature|target permanent|\w[\w\s]+)', ll)
         if m:
