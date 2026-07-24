@@ -4396,11 +4396,16 @@ def _parse_cost(cost_raw: str) -> list[str]:
             type_name = m.group(2).title()
             lines.append(
                 f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: {count} FILTER {{ TYPE: "{type_name}" CONTROLLER: YOU }} }}')
-        elif re.match(r'^sacrifice (?:a |an )?(\w+)', part, re.IGNORECASE):
-            m = re.match(r'^sacrifice (?:a |an )?(.+)', part, re.IGNORECASE)
+        elif re.match(r'^sacrifice (?:a |an |another )?(\w+)', part, re.IGNORECASE):
+            # "another" wasn't stripped alongside "a"/"an" — silently
+            # became a literal (nonexistent) "Another Creature" type
+            # instead of TYPE: "Creature" ... EXCEPT: SELF (Felothar).
+            another = bool(re.match(r'^sacrifice another\b', part, re.IGNORECASE))
+            m = re.match(r'^sacrifice (?:a |an |another )?(.+)', part, re.IGNORECASE)
             type_name = m.group(1).title() if m else "Permanent"
+            excl = " EXCEPT: SELF" if another else ""
             lines.append(
-                f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: 1 FILTER {{ TYPE: "{type_name}" CONTROLLER: YOU }} }}')
+                f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: 1 FILTER {{ TYPE: "{type_name}" CONTROLLER: YOU }}{excl} }}')
         elif re.match(r'^discard', part, re.IGNORECASE):
             lines.append("DISCARD: SELF")
         elif re.match(r'^pay \d+ life', part, re.IGNORECASE):
