@@ -21,15 +21,15 @@ Earlier revisions of this document described a workflow of copying the spec and 
 
 ## Current state (verify with `python parser.py --all` — don't trust this number as-is)
 
-As of the last commit in this repo: **167 SPEC_GAP markers across 294 cards**, spec at **v0.55**.
+As of the last commit in this repo: **151 SPEC_GAP markers across 294 cards**, spec at **v0.57**.
 
 Gap breakdown by message type (regenerate via the inline snippet below — don't trust this table verbatim either):
 
 | Type | Count |
 |---|---|
-| `effect not matched` | ~70 |
-| `event not matched` | ~35 |
-| `static pattern unmatched` | 25 |
+| `effect not matched` | 66 |
+| `event not matched` | 34 |
+| `static pattern unmatched` | 24 |
 | `orphan choice option` | 9 |
 | `create token pattern unmatched` | 6 |
 | `ETB replacement` | 4 |
@@ -38,9 +38,10 @@ Gap breakdown by message type (regenerate via the inline snippet below — don't
 | `replacement` | 1 |
 | `replacement (instead)` | 1 |
 | `ROLL_DIE — no primitive` | 1 |
+| `token ability not matched` | 1 |
 | `zone-entry replacement` | 1 |
 
-Plus 13 `UNKNOWN_KEYWORD` markers (mostly reminder-text-derived tokens on Psychic Paper, Slime Against Humanity, Urza's Avenger, and two parameterized keywords not yet in the store — `freerunning {cost}`, `offspring {cost}`, and now also `Commander ninjutsu {cost}` — see below).
+Plus 5 `UNKNOWN_KEYWORD` markers — down from 14 at the start of this session (see the fourth pass below). Remaining: Psychic Paper (4 fragments — a genuinely mixed keyword+static sentence, not really "a keyword," known hard case) and Yuriko's `Commander ninjutsu {cost}` (explicitly left as a gap — no plain "Ninjutsu" keyword exists yet to specialize from; would mean inventing the whole special-action mechanic from scratch).
 
 **2026-07-23 gap-filling session (237 → 167 across ~35 commits, spec v0.53 → v0.55):** worked through generalizable patterns rather than single-card fixes — see `git log` for the full list. First pass (237→198) generalized "cast a `<color/type>` spell" and "Nth spell each turn" triggers; added the `ADD_MANA` effect-list form (Section 15.24); generalized mass `DESTROY`/`EXILE ALL`; added the "pay `{cost}`. If you do, effect" optional-cost idiom; generalized the `LOOK`/`REVEAL`-at-library pattern; added `REVEAL`/`LOOK` `COUNT: UNTIL { }` (**v0.54**, user-approved) for "reveal until you find X"; fixed free-cast `ALT_COST` detection on spells; added `BECOME_MONARCH`, the no-monarch condition, and the Propaganda attack-tax pattern (an existing spec worked example that had never been wired up).
 
@@ -57,7 +58,21 @@ Third pass (170→167, `static pattern unmatched` ~30→25) went looking for mor
 
 A residual bug was found and flagged as a follow-up rather than fixed: Boseiju's `DESTROY` target ("artifact, enchantment, or nonbasic land an opponent controls") is a 3-way compound the filter builder doesn't handle, silently collapsing to just "Artifact" — pre-existing, unrelated to the cost-splice fix that surfaced it.
 
-**Remaining `static pattern unmatched` gaps were deliberately left alone** rather than guessed at — each needs either a new primitive/macro (Blitz, dredge, Miracle-style per-zone grants don't apply here since the zone qualifier itself — "from your hand" on a *spells you cast* filter, not a card-in-hand filter — has no accessor; mana-cost-symbol substitution for K'rrik; a continuous "becomes a 4/4 creature" animation composition with no precedent in this corpus; a "count of distinct colors among a collection" aggregate for Sisay) or a design decision on genuinely ambiguous syntax (the "in the command zone or on the battlefield" Eminence idiom needs OR at the CONDITION level, which has no precedent; Yorion's Companion deck-size CONDITION has no worked example or "minimum deck size" accessor to build from). Surfacing any of these to the user for a concrete proposal, per the spec-change protocol, is the natural next step rather than composing something unverified.
+**Remaining `static pattern unmatched` gaps were deliberately left alone** rather than guessed at — each needs either a new primitive/macro (Blitz, dredge, Miracle-style per-zone grants don't apply here since the zone qualifier itself — "from your hand" on a *spells you cast* filter, not a card-in-hand filter — has no accessor; mana-cost-symbol substitution for K'rrik; a continuous "becomes a 4/4 creature" animation composition with no precedent in this corpus; a "count of distinct colors among a collection" aggregate for Sisay) or a design decision on genuinely ambiguous syntax (Yorion's Companion deck-size CONDITION has no worked example or "minimum deck size" accessor to build from — the Eminence "command zone or battlefield" idiom *was* closed this session, see below).
+
+**Fourth pass (167→151) covered the `effect not matched` cluster, then the remaining `UNKNOWN_KEYWORD`s**, per explicit user direction to do those two in sequence. `effect not matched` dropped from a peak of ~78 (it's the category everything else funnels into by default) down to 66; `UNKNOWN_KEYWORD` from 14 to 5. Highlights:
+
+- **Pure composition, no new primitives needed** — several already-fully-specified primitives had simply never been wired to a parser pattern: bare `SACRIFICE` as an *effect* (Section 15.30a — previously only existed as a cost field), `ATTACH` (Section 15.30b), `ADD_COUNTER` on a player subject (already documented: "applies to either a permanent or a player"), and Lord Xander's three "half X, rounded down" triggers (the spec's own `FLOOR(COUNT(...) / 2)` worked example, literally labeled "Lord Xander pattern").
+- **v0.56** (user-approved): `GOAD` effect primitive (Section 15.35a); `WHEN_SACRIFICE` event (Section 5, distinct from `WHEN_DIES` — sacrifice is a specific action, not any battlefield-to-graveyard move); `.zone` property accessor + `OR()`/`AND()` boolean combinators for `CONDITION` expressions (Section 13/16) — used together to finally close the recurring Eminence "in the command zone or on the battlefield" idiom (Ur-Dragon, Edgar Markov, Sidar Jabari, Oloro) that three earlier passes had flagged but not solved. **Explicitly declined**: reusing `WHEN_TARGET` (currently only a `GRANT`-body cost modifier, Section 15.26) as a standalone `TRIGGERED` event — user pushed back that "target" carries precise MTG rules meaning and the existing `GRANT` usage may need revisiting alongside any standalone form, not just a quick reuse. Crystalline Nautilus's "becomes the target of a spell or ability" trigger remains a gap pending that design conversation.
+- **v0.57** (user-approved): `$player.damage_dealt_this_turn` accessor + `COMBAT:`/`SOURCE: <FILTER {}>` filter fields (Appendix D.1, Section 14.1) + `@FREERUNNING("<cost>")` macro — closes Ezio's freerunning grant.
+- **A CHOICE-of-keyword-grant pattern** for "gains your choice of A, B, C, or D" (Urza's Avenger) — distinct from a plain comma-list grant, which would otherwise treat every option as granted simultaneously rather than as alternatives.
+- **Several more real, pre-existing bugs found and fixed, not just gaps closed:**
+  - `_singularize`'s blanket `"ies" → "y"` rule mishandled real creature types that already end in "ie" and pluralize with a bare "s" (`"Zombies" → "Zomby"`, `"Faeries" → "Faery"` instead of `"Zombie"`/`"Faerie"`) — silent, affected any card using those types in plural form.
+  - The bare "put a `<counter>` counter on `<subject>`" pattern only ever handled one specific compound tail ("those creatures gain X until EOT"); any other trailing clause was silently dropped. Korvold's "put a +1/+1 counter on Korvold **and draw a card**" was emitting only the `ADD_COUNTER`, silently missing the draw, with zero gap marker — this had been true since the very start of the session, just never surfaced because the *event* for that trigger didn't match until this pass's `WHEN_SACRIFICE` addition finally let the ability reach effect-matching at all.
+  - **The big one**: `KeywordStore._render` stripped the outer braces off a captured mana expression before substituting into a keyword template's `{cost}` slot — so `@WARD("{2}")` rendered as `@WARD("2")`, `@EQUIP("{1}")` as `@EQUIP("1")`, `@SWAMPCYCLING("{2}")` as `@SWAMPCYCLING("2")`, etc., silently contradicting the spec's own canonical example (`@WARD("{2}")`, Section 1) for **every parameterized mana-cost keyword in the corpus**, the whole time, with no gap marker at all (this is orthogonal to the gap count — it affected already-"passing" cards). Also broke multi-symbol costs outright (Freerunning's "{B}{B}" would have rendered as `@FREERUNNING("B}{B"` — genuinely malformed, not just missing braces). Fixed to substitute the capture as-is.
+  - The `CREATE_TOKEN` "with `<abilities>`" capture was unbounded (greedy `.+` to end of string), so any trailing sentence after a token-creation clause got fed to the keyword parser as if it were more keywords — e.g. Slime Against Humanity's "...with trample. Put X +1/+1 counters on it, where X is..." produced three bogus `UNKNOWN_KEYWORD` fragments instead of one real `@TRAMPLE` plus an honest gap. Also silently required the *singular* "creature token" — "creature token**s**" (plural) never matched at all, so Breya's "two 1/1 blue Thopter artifact creature token**s** with flying" silently lost the `@FLYING` grant entirely with the stray "s" as an orphaned fragment. Both fixed; also added quoted-token-ability parsing (`CREATE_TOKEN ... AS $token` + a separate `GRANT { $token ... }`, since a token's dynamic P/T-scaling text isn't part of its own fixed base-stat fields) which closes both "Urza" legends, and `AS $token` + `ATTACH` wiring for Ancestral Blade's "then attach this Equipment to it."
+
+Given how many of these were "a correctly-specified thing silently misrouted or truncated, not a missing pattern," **the standing lesson from this whole session is: when generalizing or newly reaching a code path, always diff the full gap list AND spot-check a few outputs by eye, not just the count** — several of the worst bugs here (the keyword-brace stripping, the counter+draw drop, the plural-token miss) produced *zero* gap marker and were only found by actually reading rendered CDL output side-by-side with the oracle text while working on something adjacent.
 
 **Several real correctness bugs were found and fixed along the way, not just gaps closed** — worth knowing about since they affected output that wasn't flagged as a gap:
 - `_bind_event_block` was corrupting unmatched-event gap messages by appending `AS $event` to them.
@@ -68,6 +83,16 @@ A residual bug was found and flagged as a follow-up rather than fixed: Boseiju's
 - `_word_to_num` had no entries past "eight", silently defaulting to 1 for "nine"/"ten" — now fixed for both.
 
 A follow-up task was flagged (not yet done): several other bare `$target` references in `match_effect` (e.g. "target player draws N cards", "target opponent gains life") have no `TARGET {}` block declaring them anywhere in their ability's output — same class of bug as the ones above, found but out of scope for this session. Confirmed affected: Cerebral Vortex, Merciless Javelineer, Cinderhaze Wretch, The Wise Mothman.
+
+### Outstanding background tasks (spawned this session, not yet actioned)
+
+Three issues were found and flagged via spawn_task rather than fixed inline, each self-contained enough for a fresh session to pick up directly:
+
+1. **Bare `$target` with no `TARGET {}` declaration** — see directly above. Affects Cerebral Vortex, Merciless Javelineer, Cinderhaze Wretch, The Wise Mothman.
+2. **Boseiju's `DESTROY` target drops 2 of 3 compound types** — "artifact, enchantment, or nonbasic land an opponent controls" silently collapses to `FILTER { TYPE: "Artifact" CONTROLLER: OPPONENT }`. The DESTROY-target regex/`_build_destroy_filter` only handle a single type word or a documented 2-way compound, not an N-way "X, Y, or Z" list with a per-member qualifier ("nonbasic"). Pre-existing, surfaced while building the activation-cost-reduction splice for Boseiju's Channel ability.
+3. **"Sacrifice X artifacts" cost mis-parsed as a literal type name** — Ruthless Technomancer's second ability ("{2}{B}, Sacrifice X artifacts: ...") emits `SACRIFICE: CHOOSE { ... FILTER { TYPE: "X Artifacts" ... } }`, treating "X Artifacts" as a nonexistent permanent type instead of "sacrifice a variable count X of artifacts." `_parse_cost`'s sacrifice-count regex only recognizes literal number words/digits, not "X" as a variable. Pre-existing, surfaced while fixing the "sacrifice X. If you do, effect" idiom on a different ability of the same card.
+
+If starting a fresh session and these chips are still showing/pending, either pick one directly or ask the user which to prioritize — no need to re-discover them from scratch.
 
 `--bootstrap` (LLM-assisted keyword expansion) is still non-functional — `bootstrap_keyword()`'s HTTP request never sets `x-api-key`/`anthropic-version` headers and nothing reads an API key from the environment. Every call fails and is silently swallowed by a broad `except`. Fix it or add missing keywords to `keyword_store.json` by hand (that's what happened for `Riot`/`Flanking` this session).
 
@@ -99,7 +124,7 @@ CDL output + SPEC_GAP markers for unhandled lines
 | `parser.py` | Main parser — tokenizer, classifier, all emitters |
 | `keyword_store.json` | Keyword definition store — patterns and CDL templates |
 | `ability_categories.md` | Rules-derived corpus defining each ability category |
-| `lang_spec_v0.50.md` | The spec — filename is stale (kept for continuity), content is current as of v0.55, see its own closing line |
+| `lang_spec_v0.50.md` | The spec — filename is stale (kept for continuity), content is current as of v0.57, see its own closing line |
 | `mtg_card.txt` | Raw 294-card corpus, plain-text block format |
 | `cards.json` | Same 294 cards, converted to the JSON list `parser.py` reads — regenerate via `convert_cards.py` if missing |
 | `convert_cards.py` | One-off `mtg_card.txt` → `cards.json` converter |
@@ -235,10 +260,12 @@ Most remaining gaps are in `match_effect`, shared across TRIGGERED, ACTIVATED, a
 | Q10 | COPY constructs (`COPY_SPELL`, `COPY_PERMANENT`, `COPY_OF`) — provisional | Open |
 | Q11 | Event property appendix — full enumeration of `$event` fields per event type | Flagged |
 | Q13 | `ROLL_DIE` primitive — needed for Mr. House and dice-rolling cards | Open — no mechanism defined |
-| Q14 | CHOICE assembly on activated abilities (Breya) | **Closed this session** — see "Modal choices" above |
-| Q15 | Named-prefix trigger coverage (Eminence, Landfall, Alliance, Cheer, Trance, ...) | **Substantially closed this session** — prefix stripping implemented; underlying event patterns for some named-prefix triggers (Edgar Markov's "cast another Vampire spell", Sidar Jabari's "attack with one or more Knights") still individually gap, but are no longer *structurally* blocked |
-| Q16 (new) | "Choose X or Y" persistent named-mode STATIC pattern (Hollowmurk Siege, Outpost Siege) | Open — distinct from the one-shot modal CHOICE assembler built this session |
-| Q17 (new) | `SELF` as an `OR {}` filter alternative ("X or another Type you control enters") | Open — composition looks plausible but no worked example anywhere to confirm the syntax |
+| Q14 | CHOICE assembly on activated abilities (Breya) | Closed |
+| Q15 | Named-prefix trigger coverage (Eminence, Landfall, Alliance, Cheer, Trance, ...) | **Closed** — prefix stripping implemented; the Eminence "command zone or battlefield" condition itself (Ur-Dragon, Edgar Markov, Sidar Jabari, Oloro) closed in the 2026-07-23/24 session via `.zone` + `CONDITION` `OR()` (v0.56) |
+| Q16 | "Choose X or Y" persistent named-mode STATIC pattern (Hollowmurk Siege, Outpost Siege) | Open — distinct from the one-shot modal CHOICE assembler |
+| Q17 | `SELF` as an `OR {}` filter alternative ("X or another Type you control enters") | Open — composition looks plausible but no worked example anywhere to confirm the syntax |
+| Q18 (new) | `WHEN_TARGET` as a standalone `TRIGGERED` event, not just a `GRANT`-body cost modifier (Crystalline Nautilus: "When this permanent becomes the target of a spell or ability, sacrifice it.") | **Explicitly deferred by user** — "target" carries precise MTG rules meaning; a quick reuse was proposed and declined pending more careful thought, possibly revisiting the existing `GRANT` usage too, not just adding a standalone form |
+| Q19 (new) | `Commander ninjutsu`/plain `Ninjutsu` keyword — a distinct special-action mechanic (swap in from hand/command zone by returning an unblocked attacker), no macro defined | Open — user said to specialize from a plain `Ninjutsu` macro if one already existed; none does, so left as a gap rather than inventing the mechanic from scratch (Yuriko, the Tiger's Shadow) |
 
 ## Known complex cards — handle carefully
 
@@ -255,9 +282,11 @@ Most remaining gaps are in `match_effect`, shared across TRIGGERED, ACTIVATED, a
 | Auntie Ool, Cursewretch | "Ward—Blight 2" — unrecognized cost mechanic |
 | Cards with Saga | Chapter triggers work; Q6 (phased enabling) still open |
 
-## Spec structure overview (v0.55)
+## Spec structure overview (v0.57)
 
-Section 1: Syntax conventions · Section 2: Card structure (2.1 `COST_REDUCTION`, 2.2 `ALT_COST`, 2.3 `ADDL_COST`, 2.4 `KEYWORD` blocks, 2.5 `CONSTRUCTED_OVERRIDE`) · Section 3: Ability block types · Sections 4–7.6: ACTIVATED (COST schema now has **`ADD_COUNTER?:` new in v0.55**, mirroring `REMOVE_COUNTER`), TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY · Section 8: TARGET · Section 9: CHOOSE · Section 10: CHOICE · Section 11: Variable binding · Section 12: Collections · Section 13: Scalar functions + property accessors (13.1 power/toughness model; `*` scaling operator **widened in v0.55** to `COST`/`REDUCTION` contexts, not just `COST_REDUCTION`/`ADD_MANA`) · Section 14: FILTER (14.1 now has an `AND {}` vs. `TYPE: [list]` worked example, and **`ENCHANTED_BY: <FILTER { }>` new in v0.55**) · Section 15: Effect vocabulary (... 15.18a `REVEAL`/`LOOK` — `COUNT: UNTIL { FILTER { } AS $match? }` (v0.54), for "reveal from the top until you find X" ... 15.42 `DELAYED_TRIGGER`, 15.43 `ALTER`, 15.44 `TRIGGER_COUNT`) · Section 16: Conditional expressions (`CASE`) · Section 17: `REPLACE` · Section 18: `CANT` · Section 19: Temporal expressions · Sections 20–22: Player descriptors, Object descriptors, `MAY` · Section 23: Keywords · Section 24: Open questions · Section 25: Version history (now through v0.55) · Appendix A: Keyword & macro definitions · Appendix B: Common token definitions · Appendix C: Counter definitions · Appendix D: Engine-required property accessors.
+Section 1: Syntax conventions · Section 2: Card structure (2.1 `COST_REDUCTION`, 2.2 `ALT_COST`, 2.3 `ADDL_COST`, 2.4 `KEYWORD` blocks, 2.5 `CONSTRUCTED_OVERRIDE`) · Section 3: Ability block types · Sections 4–7.6: ACTIVATED (COST schema has `ADD_COUNTER?:` (v0.55), mirroring `REMOVE_COUNTER`), TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY · Section 8: TARGET · Section 9: CHOOSE · Section 10: CHOICE · Section 11: Variable binding · Section 12: Collections · Section 13: Scalar functions + property accessors (13.1 power/toughness model; `*` scaling operator widened to `COST`/`REDUCTION` contexts (v0.55); `.zone` accessor (v0.56)) · Section 14: FILTER (14.1 has an `AND {}` vs. `TYPE: [list]` worked example; `ENCHANTED_BY: <FILTER { }>` (v0.55); `COMBAT:`/`SOURCE: <FILTER { }>` (v0.57)) · Section 15: Effect vocabulary (... 15.18a `REVEAL`/`LOOK` — `COUNT: UNTIL { FILTER { } AS $match? }` (v0.54), for "reveal from the top until you find X" ... 15.30a `SACRIFICE` (effect form) · 15.30b `ATTACH` · 15.35a `GOAD` (v0.56) ... 15.42 `DELAYED_TRIGGER`, 15.43 `ALTER`, 15.44 `TRIGGER_COUNT`) · Section 16: Conditional expressions (`CASE`; `OR()`/`AND()` boolean combinators (v0.56)) · Section 17: `REPLACE` · Section 18: `CANT` · Section 19: Temporal expressions · Sections 20–22: Player descriptors, Object descriptors, `MAY` · Section 23: Keywords · Section 24: Open questions · Section 25: Version history (now through v0.57) · Appendix A: Keyword & macro definitions (now includes `@FREERUNNING`, `@BANDING`) · Appendix B: Common token definitions · Appendix C: Counter definitions · Appendix D: Engine-required property accessors (now includes `$player.damage_dealt_this_turn`).
+
+New event since v0.56: `WHEN_SACRIFICE { FILTER { } }` (Section 5) — distinct from `WHEN_DIES`.
 
 ## On the "cards already encoded" list from prior handoffs
 
