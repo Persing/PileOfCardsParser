@@ -2341,7 +2341,46 @@ class PatternMatcher:
         if re.match(r'^choose (one|two|one or more|one or both)', ll):
             return self._match_choice(text, card)
 
-        # ── DRAW ──────────────────────────────────────────────────────────
+        # ── DRAW ("that many") ──────────────────────────────────────────────
+        # "You may draw that many cards. Do this only once each turn."
+        # (Terrasymbiosis) — "that many" is the number of +1/+1 counters
+        # just placed, already exposed by this exact event's own CONDITION
+        # field ($event.counters."+1/+1"). The "only once each turn" tail
+        # is a card-level LIMIT/REPLENISH concern injected elsewhere
+        # (assemble_cdl scans the full trigger line for it) — here it's
+        # just noise to strip, not a second effect.
+        if re.match(r'^draw that many cards\.?\s*(?:do this only once each turn\.?)?$', ll):
+            return [f'DRAW {{ PLAYER: YOU COUNT: $event.counters."+1/+1" }}']
+
+        # "Draw that many cards, then you may put a permanent card from
+        # your hand onto the battlefield." (The Ur-Dragon) — "that many" is
+        # the number of matching attackers from the "one or more <Type> you
+        # control attack" event; computed directly via COUNT rather than
+        # assumed to be an $event property, since WHEN_ATTACKS's own event
+        # accessors (Section 5) don't document one for this shape.
+        m = re.match(
+            r'^draw that many cards,\s*then you may put a permanent card from your hand onto the battlefield\.?$',
+            ll)
+        if m:
+            return [
+                'DRAW { PLAYER: YOU COUNT: COUNT(BATTLEFIELD FILTER { TYPE: "Dragon" CONTROLLER: YOU ATTACKING: TRUE }) }',
+                "CHOOSE {",
+                "  FROM: YOU.hand",
+                "  COUNT: RANGE 0..1",
+                "  FILTER { CATEGORY: PERMANENT }",
+                "} AS $chosen",
+                "MOVE { $chosen TO: BATTLEFIELD }",
+            ]
+
+        # "You and that player each draw that many cards." (Xyris) — "that
+        # player"/"that many" both resolve to the already-bound damage
+        # event ($event.recipient, $event.amount).
+        if re.match(r'^you and that player each draw that many cards\.?$', ll):
+            return [
+                "DRAW { PLAYER: YOU COUNT: $event.amount }",
+                "DRAW { PLAYER: $event.recipient COUNT: $event.amount }",
+            ]
+
         m = re.match(r'^(?:you )?draw(s)? (?:a card|(\d+) cards?)(?:\s+and\s+you\s+lose\s+1\s+life)?', ll)
         if m:
             n = int(m.group(2)) if m.group(2) else 1
@@ -2776,10 +2815,40 @@ class PatternMatcher:
             return self._match_create_token(text, card)
 
         # ── MILL ──────────────────────────────────────────────────────────
-        m = re.match(r'^mill (?:a card|(\d+) cards?)', ll)
+        # Word-form counts ("mill two cards", Terra) weren't accepted —
+        # only digits. Trailing text (e.g. "<Name> gains <keyword> until
+        # end of turn") is now composed via the same self-reference-gain
+        # idiom used elsewhere, or gapped explicitly rather than silently
+        # dropped.
+        m = re.match(r'^mill (?:a card|(\w+) cards?)\.?\s*(.*)$', ll)
         if m:
-            n = int(m.group(1)) if m.group(1) else 1
-            return [f"MILL {{ PLAYER: YOU COUNT: {n} }}"]
+            n = _word_to_num(m.group(1)) if m.group(1) else 1
+            lines = [f"MILL {{ PLAYER: YOU COUNT: {n} }}"]
+            tail = m.group(2)
+            if tail:
+                card_first = card_name.split(',')[0].split(' ')[0]
+                gain_m = re.match(re.escape(card_first) + r' gains (.+?) until end of turn\.?$', tail)
+                return_m = re.match(
+                    r'then you may return a land card from your graveyard to the battlefield( tapped)?\.?$', tail)
+                if gain_m:
+                    grants = self._parse_keyword_grants(gain_m.group(1))
+                    lines.append(f"GRANT {{ SELF {' '.join(grants)} DURATION: END_OF_TURN }}")
+                elif return_m:
+                    state = " STATE: TAPPED" if return_m.group(1) else ""
+                    lines += [
+                        "MOVE {",
+                        "  TARGET {",
+                        "    TARGET_CLASSES: [CARD]",
+                        "    ZONE: YOU.graveyard",
+                        '    FILTER { TYPE: "Land" }',
+                        "  } AS $target",
+                        f"  TO: BATTLEFIELD{state}",
+                        "  MAY: TRUE",
+                        "}",
+                    ]
+                else:
+                    lines.append(f"# SPEC_GAP: effect not matched: {tail}")
+            return lines
 
         # ── UNTAP ─────────────────────────────────────────────────────────
         m = re.match(
