@@ -1099,6 +1099,18 @@ class PatternMatcher:
             excl = " EXCEPT: SELF" if "another" in ll else ""
             return [f"WHEN_DIES {{ FILTER {{ TYPE: \"{type_word}\" CONTROLLER: {ctrl}{excl} }} }}"]
 
+        # ── Leaves-battlefield events ───────────────────────────────────────
+        # Distinct from WHEN_DIES — any zone change off the battlefield
+        # (bounce, exile, sacrifice, death), not just death.
+        m = re.match(r'when(?:ever)? (?:a|an|another) (\w+)(?: (token))? (?:you control )?leaves the battlefield', ll)
+        if m:
+            type_word, token_word = m.groups()
+            type_word = type_word.title()
+            cat = " CATEGORY: TOKEN" if token_word else ""
+            ctrl = "YOU" if "you control" in ll else "ANY"
+            excl = " EXCEPT: SELF" if "another" in ll else ""
+            return [f'WHEN_LEAVES_BATTLEFIELD {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: {ctrl}{cat}{excl} }} }} AS $event']
+
         # ── Sacrifice events (WHEN_SACRIFICE, v0.56) ────────────────────────
         # Distinct from WHEN_DIES — sacrifice is the specific action, not
         # any battlefield-to-graveyard move (destroy, lethal damage, etc.).
@@ -2359,6 +2371,25 @@ class PatternMatcher:
         if re.match(r'^choose (one|two|one or more|one or both)', ll):
             return self._match_choice(text, card)
 
+        # "Draw a card if it was attacking. Otherwise, each opponent loses N
+        # life." (Zurgo Stormrender) — checked before the generic DRAW
+        # patterns below, which would otherwise match just the "draw a
+        # card" prefix and silently drop the rest. "it" is the permanent
+        # that just left the battlefield ($event, bound directly by the
+        # leaves-battlefield event matcher), and its attacking state at the
+        # moment of leaving is exactly what CASE/$event.source.attacking
+        # captures.
+        m = re.match(
+            r'^draw a card if it was attacking\.\s*otherwise,\s*each opponent loses (\d+) life\.?$', ll)
+        if m:
+            return [
+                "CASE {",
+                "  WHEN: $event.source.attacking",
+                "  THEN: [ DRAW { PLAYER: YOU COUNT: 1 } ]",
+                f"  ELSE: [ LOSE_LIFE {{ PLAYER: OPPONENTS AMOUNT: {m.group(1)} }} ]",
+                "}",
+            ]
+
         # ── DRAW ("that many") ──────────────────────────────────────────────
         # "You may draw that many cards. Do this only once each turn."
         # (Terrasymbiosis) — "that many" is the number of +1/+1 counters
@@ -3439,6 +3470,34 @@ class PatternMatcher:
         m = re.match(r'^target player gains (\d+) life', ll)
         if m:
             return [f"GAIN_LIFE {{ PLAYER: $target AMOUNT: {m.group(1)} }}"]
+
+        # ── DRAIN ("deals damage to each opponent and you gain life") ──────
+        # "[Cardname/it] deals N damage to each opponent and you gain N
+        # life." (Y'shtola — literal digits) or "...deals X damage to each
+        # opponent and you gain X life, where X is <count clause>."
+        # (Arabella — a shared variable bound to a COUNT expression).
+        # Checked before the narrower single-DAMAGE patterns below so the
+        # "and you gain life" tail isn't silently dropped.
+        short_card_name = re.escape(card_name.split(',')[0].strip())
+        m = re.match(
+            r'^(?:' + short_card_name + r'|it|this creature|this permanent) deals (\d+) damage to each '
+            r'opponent and you gain (\d+) life\.?$', ll)
+        if m:
+            dmg, life = m.groups()
+            return [
+                f"DAMAGE {{ OPPONENTS SOURCE: SELF AMOUNT: {dmg} }}",
+                f"GAIN_LIFE {{ PLAYER: YOU AMOUNT: {life} }}",
+            ]
+        m = re.match(
+            r'^(?:' + short_card_name + r'|it|this creature|this permanent) deals x damage to each '
+            r'opponent and you gain x life, where x is the number of creatures you control with power '
+            r'(\d+) or less\.?$', ll)
+        if m:
+            count_expr = f'COUNT(BATTLEFIELD FILTER {{ TYPE: "Creature" CONTROLLER: YOU POWER: LTE {m.group(1)} }})'
+            return [
+                f"DAMAGE {{ OPPONENTS SOURCE: SELF AMOUNT: {count_expr} }}",
+                f"GAIN_LIFE {{ PLAYER: YOU AMOUNT: {count_expr} }}",
+            ]
 
         # ── DAMAGE — named card or "it" ───────────────────────────────────
         # "[Cardname] deals N damage to each opponent"
@@ -4638,6 +4697,14 @@ def _extract_condition(text: str, card_name: str = "") -> Optional[str]:
             return 'COUNT(BATTLEFIELD FILTER { TYPE: "Creature" CONTROLLER: YOU }) GTE 1'
         if cond_text == "there is no monarch":
             return "COUNT(ALL FILTER { is_monarch: TRUE }) EQ 0"
+
+    # "if a player lost N or more life this turn" (Y'shtola) — reuses the
+    # already-documented $player.life_lost_this_turn accessor (Section 13)
+    # and the ALL-as-player-collection idiom already used for the
+    # no-monarch check above.
+    lm = re.match(r'^if a player lost (\d+) or more life this turn\b', ll)
+    if lm:
+        return f'COUNT(ALL FILTER {{ life_lost_this_turn: GTE {lm.group(1)} }}) GTE 1'
 
     # "if <Name> is in the command zone or on the battlefield" / "if <Name>
     # is in the command zone" (Eminence idiom) — self-reference by short
