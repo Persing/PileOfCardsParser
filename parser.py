@@ -890,7 +890,8 @@ class PatternMatcher:
             # event only when actually referenced, to avoid adding a no-op
             # "AS $event" to every other TRIGGERED block.
             aef = actual_effect.lower()
-            if "defending player" in aef or "that many" in aef or "that player" in aef:
+            if ("defending player" in aef or "that many" in aef or "that player" in aef
+                    or "copy of it" in aef):
                 event_block = _bind_event_block(event_block, "$event")
 
         result = ["  TRIGGERED {"]
@@ -1085,10 +1086,12 @@ class PatternMatcher:
         # any battlefield-to-graveyard move (destroy, lethal damage, etc.).
         if re.match(r'when(?:ever)? you sacrifice a permanent', ll):
             return ["WHEN_SACRIFICE { FILTER { CONTROLLER: YOU } }"]
-        m = re.match(r'when(?:ever)? you sacrifice an? (\w+)', ll)
+        m = re.match(r'when(?:ever)? you sacrifice an? (nontoken )?(\w+)', ll)
         if m:
-            type_word = _singularize(m.group(1)).title()
-            return [f'WHEN_SACRIFICE {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} }}']
+            nontoken, type_word = m.groups()
+            type_word = _singularize(type_word).title()
+            cat = " CATEGORY: NONTOKEN" if nontoken else ""
+            return [f'WHEN_SACRIFICE {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU{cat} }} }}']
 
         # ── Attack events ──────────────────────────────────────────────────
         # "attacks?" — compound/partner names ("Raph & Mikey") take the
@@ -3658,6 +3661,96 @@ class PatternMatcher:
             n = _extract_token_count(ll)
             return [f"CREATE_TOKEN {{ TOKEN: @Clue PLAYER: YOU COUNT: {n} }}"]
 
+        # ── Copy token: "...copy of up to one other target X you control.
+        # You get {E}{E}..." (Satya, Aetherflux Genius) — TARGET's own
+        # SELECTION: RANGE 0..1 expresses the "up to one" optionality; the
+        # energy grant reuses Section 15's own worked "ADD_COUNTER { YOU
+        # NAME: "energy" COUNT: 2 }" example verbatim. The trailing delayed
+        # sacrifice-unless-pay-energy clause has no established "pay
+        # counters as a cost" idiom anywhere in this corpus — gapped
+        # explicitly rather than guessed at.
+        m = re.match(
+            r"create a tapped and attacking token that'?s? a copy of up to one other target nontoken (\w+)"
+            r" you control\.?\s*you get \{e\}\{e\} \(two energy counters\)\.?\s*(.*)$", ll)
+        if m:
+            type_word, tail = m.groups()
+            lines = [
+                "CREATE_TOKEN {",
+                "  COPY_OF: TARGET {",
+                "    TARGET_CLASSES: [PERMANENT]",
+                f'    FILTER {{ TYPE: "{type_word.title()}" CONTROLLER: YOU CATEGORY: NONTOKEN EXCEPT: SELF }}',
+                "    SELECTION: RANGE 0..1",
+                "  } AS $original",
+                "  STATE: TAPPED_AND_ATTACKING",
+                "} AS $token",
+                'ADD_COUNTER { YOU NAME: "energy" COUNT: 2 }',
+            ]
+            if tail:
+                lines.append(f"# SPEC_GAP: effect not matched: {tail}")
+            return lines
+
+        # ── Copy token: "...copy of it. The token gains haste until end of
+        # turn. At the beginning of your next end step, sacrifice it unless
+        # you pay <cost>." (Ashling, the Limitless) — "it" = $event.source,
+        # the sacrificed permanent (see the "copy of it" auto-bind trigger
+        # in match_triggered). The delayed sacrifice-unless-pay reuses the
+        # same two-OPTION CHOICE shape as _match_pay_or_effect's "unless
+        # that player pays" idiom — one costed OPTION that averts the
+        # effect, one uncosted OPTION carrying the fallback SACRIFICE.
+        m = re.match(
+            r"create a token that'?s? a copy of it\.\s*the token gains haste until end of turn\.\s*"
+            r"at the beginning of your next end step,\s*sacrifice it unless you pay "
+            r'((?:\{[^}]+\})+)\.?$', ll)
+        if m:
+            cost = m.group(1).upper()
+            return [
+                "CREATE_TOKEN { COPY_OF: $event.source } AS $token",
+                "GRANT { $token @HASTE DURATION: END_OF_TURN }",
+                "DELAYED_TRIGGER {",
+                "  WHEN_END_STEP_BEGIN { FILTER { YOU } }",
+                "  EFFECT: [",
+                "    CHOICE {",
+                "      PLAYER: YOU",
+                "      TIMING: RESOLUTION",
+                "      COUNT: 1",
+                f'      OPTION {{ COST: MANA: "{cost}" }}',
+                "      OPTION { EFFECT: [ SACRIFICE { $token } ] }",
+                "    }",
+                "  ]",
+                "}",
+            ]
+
+        # ── Copy token: "Create a token that's a copy of it[, except ...]" ──
+        # (Miirym, Sentinel Wyrm) — "it" is the entering permanent that
+        # caused this ETB trigger, i.e. $event.source (see the "copy of it"
+        # auto-bind trigger in match_triggered). COPY_OF's own override
+        # semantics (Section 15.33 — "any additional field overrides the
+        # corresponding copied value") handle "except the token isn't
+        # legendary" directly: SUPERTYPES here fully replaces the copied
+        # supertype list rather than merging with it.
+        m = re.match(r"create a token that'?s? a copy of it(?:, except (.+))?$", ll)
+        if m:
+            lines = ["CREATE_TOKEN {", "  COPY_OF: $event.source"]
+            exc = m.group(1)
+            if exc and "isn't legendary" in exc:
+                lines.append('  SUPERTYPES: []')
+            lines.append("} AS $token")
+            return lines
+
+        # ── Copy token: "Create a token that's a copy of enchanted X" ──────
+        # (Mechanized Production) — $enchanted is bound by the card's own
+        # "Enchant <object descriptor>" declaration line.
+        m = re.match(r"create a token that'?s? a copy of enchanted \w+\.?\s*(then .+)?$", ll)
+        if m:
+            lines = ["CREATE_TOKEN { COPY_OF: $enchanted } AS $token"]
+            # "Then if you control N or more artifacts with the same name as
+            # one another, you win the game." — no WIN_GAME primitive
+            # exists in the spec (alternate win conditions aren't modeled
+            # yet); gap it explicitly rather than silently drop it.
+            if m.group(1):
+                lines.append(f"# SPEC_GAP: effect not matched: {m.group(1)}")
+            return lines
+
         # ── Copy token: "Create a token that's a copy of target creature" ──
         m = re.match(r"create a token that'?s? a copy of target (\w+)", ll)
         if m:
@@ -4790,6 +4883,16 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
 
             # ── Static ability ────────────────────────────────────────────
             elif atype == AbilityType.STATIC:
+                # "Enchant <object descriptor>" — the Aura target-
+                # declaration line (Section 23's @ENCHANT macro), same
+                # shape as @EQUIP's own "AS $equipped" binding convention.
+                em = re.match(r"^enchant (.+)$", ll)
+                if em:
+                    filter_clause = _filter_for_subject_phrase(em.group(1))
+                    ability_lines.append("")
+                    ability_lines.append(f"  @ENCHANT({filter_clause}) AS $enchanted")
+                    continue
+
                 # "This ability costs {N} less to activate for each
                 # <Type> you control." — a trailing modifier sentence the
                 # tokenizer splits off from its own ACTIVATED ability line
