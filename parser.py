@@ -362,8 +362,13 @@ def classify_line(line: str, card: dict) -> str:
         return AbilityType.CONSTRUCTED_OVERRIDE
 
     # ── 7. ETB replacement effect (rule 614.1c) ───────────────────────────────
-    # "As this [permanent] enters" / "As it enters" / "As [cardname] is turned face up"
-    if re.match(r'^as (?:this|it)\b', ll) and re.search(r'\benters\b|\bturned face up\b|\bbecomes attached\b', ll):
+    # "As this [permanent] enters" / "As it enters" / "As [cardname] is turned
+    # face up" / "As <own name> enters" (self-reference by proper name rather
+    # than "this", e.g. Morophon: "As Morophon enters, choose ...")
+    card_name_l = card.get("name", "").lower()
+    short_name_l = card_name_l.split(",", 1)[0].strip() if "," in card_name_l else card_name_l
+    self_ref = r'(?:this|it' + (f'|{re.escape(card_name_l)}|{re.escape(short_name_l)}' if card_name_l else '') + ')'
+    if re.match(r'^as ' + self_ref + r'\b', ll) and re.search(r'\benters\b|\bturned face up\b|\bbecomes attached\b', ll):
         return AbilityType.REPLACEMENT  # ETB replacement — maps to REPLACE { AS_ETB }
 
     # ── 8. Triggered ability (rule 603) ───────────────────────────────────────
@@ -1116,6 +1121,47 @@ class PatternMatcher:
     def match_static(self, line: str, card: dict) -> list[str]:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
+
+        # "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to
+        # cast. This effect reduces only the amount of colored mana you
+        # pay." (Morophon) — $chosen_type from the ETB CHOOSE above. The
+        # "reduces only colored mana" note doesn't need its own field: a
+        # mana-expression COST_REDUCTION of exactly "{W}{U}{B}{R}{G}"
+        # already only ever subtracts those five colored symbols.
+        m = re.match(
+            r'^spells of the chosen type you cast cost (\{[^}]+(?:\}\{[^}]+)*\}) less to cast\.', ll)
+        if m:
+            orig_m = re.match(
+                r'^spells of the chosen type you cast cost (\{[^}]+(?:\}\{[^}]+)*\}) less to cast\.',
+                line.strip(), re.IGNORECASE)
+            reduction = orig_m.group(1) if orig_m else m.group(1)
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                "        FILTER { CATEGORY: SPELL CONTROLLER: YOU TYPE: $chosen_type }",
+                f'        COST_REDUCTION: "{reduction}"',
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "Other creatures you control of the chosen type get +1/+1." (Morophon)
+        m = re.match(r'^other creatures you control of the chosen type get ([+\-]\d+)/([+\-]\d+)\.?$', ll)
+        if m:
+            pw, tg = m.groups()
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                '        FILTER { AND { TYPE: "Creature" TYPE: $chosen_type } CONTROLLER: YOU SELECTION: ALL }',
+                "        EXCEPT: SELF",
+                f"        POWER: {pw}",
+                f"        TOUGHNESS: {tg}",
+                "      }",
+                "    ]",
+                "  }",
+            ]
 
         # "Each creature spell you cast with toughness greater than its
         # power costs {N} less to cast." (Doran) — the Kutzil pattern
@@ -1884,6 +1930,28 @@ class PatternMatcher:
           614.1d — continuous "[Objects] enter tapped"
         """
         ll = line.lower().strip()
+        card_name = card.get("name", "").lower()
+        short_name = card_name.split(",", 1)[0].strip() if "," in card_name else card_name
+
+        # "As <name> enters, choose a creature type." (Morophon) — CHOOSE
+        # with OPTIONS: CREATURE_TYPE, card-scoped via DECLARE for reference
+        # by the STATIC grants that key off the chosen type. The entry
+        # itself is unmodified (MOVE FROM $event inherits all fields),
+        # mirroring the Festercreep "enters with a counter" composition.
+        m = re.match(r'^as (?:' + re.escape(card_name) + '|' + re.escape(short_name) +
+                     r') enters,? choose a creature type\.?$', ll)
+        if m:
+            return [
+                "  DECLARE: $chosen_type",
+                "",
+                "  REPLACE {",
+                "    EVENT: AS_ETB { FILTER { SELF } } AS $event",
+                "    WITH: [",
+                "      MOVE FROM $event { }",
+                "      CHOOSE AS $chosen_type { OPTIONS: CREATURE_TYPE COUNT: 1 }",
+                "    ]",
+                "  }",
+            ]
 
         # ── "twice that many" counter doubling ───────────────────────────────
         if "twice that many" in ll and "+1/+1 counter" in ll:
