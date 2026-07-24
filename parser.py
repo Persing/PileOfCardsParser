@@ -628,6 +628,12 @@ def _is_keyword_line(clean: str) -> bool:
     parts = [p.strip().lower() for p in clean.split(',') if p.strip()]
     if not parts:
         return False
+    # "Protection from X[, from Y][, and from Z]" is a single keyword with a
+    # compound, comma-separated source list — fold the "from Y"/"and from Z"
+    # continuation fragments back into it before the per-fragment check
+    # below, which would otherwise see them as their own (invalid) keyword
+    # starts and reject the whole line.
+    parts = _fold_protection_parts(parts)
     return all(_is_single_keyword(p) for p in parts)
 
 
@@ -726,16 +732,28 @@ class PatternMatcher:
     # ── Keywords ──────────────────────────────────────────────────────────────
 
     def match_keyword_line(self, line: str) -> list[str]:
-        """Handle a keyword line (may be comma-separated list)."""
+        """Handle a keyword line (may be comma- or ';'-separated list)."""
         clean = re.sub(r'\s*\([^)]+\)', '', line).strip().rstrip('.')
-        parts = [p.strip() for p in clean.split(',') if p.strip()]
+
+        # "Protection from X[, from Y][, and from Z]" is a single keyword
+        # with a compound source list, not multiple distinct keywords, even
+        # when it shares a line with other keywords ("Flying, protection
+        # from black") — _fold_protection_parts re-merges the "from Y"/"and
+        # from Z" continuation fragments the generic comma-split below would
+        # otherwise treat as their own (invalid) keyword starts.
         results = []
-        for part in parts:
-            cdl = self.kw_store.match(part)
-            if cdl:
-                results.append(f"  {cdl}")
-            else:
-                results.append(f"  # UNKNOWN_KEYWORD: {part}")
+        for segment in clean.split(';'):
+            raw_parts = [p.strip() for p in segment.split(',') if p.strip()]
+            for part in _fold_protection_parts(raw_parts):
+                prot = _match_protection_keyword(part)
+                if prot is not None:
+                    results.extend(prot)
+                    continue
+                cdl = self.kw_store.match(part)
+                if cdl:
+                    results.append(f"  {cdl}")
+                else:
+                    results.append(f"  # UNKNOWN_KEYWORD: {part}")
         return results
 
     # ── Mana abilities ────────────────────────────────────────────────────────
@@ -2141,12 +2159,18 @@ class PatternMatcher:
 
     def _parse_keyword_grants(self, text: str) -> list[str]:
         """Convert 'haste and lifelink' or 'flying' into @KEYWORD lines."""
-        # Split on "and" and ","
-        parts = re.split(r',\s*|\s+and\s+', text.strip().rstrip('.'))
+        # Split on "and" and "," — _fold_protection_parts re-merges a
+        # compound "protection from X, from Y, and from Z" back together
+        # (see match_keyword_line for the same fold, applied to static
+        # keyword lines rather than dynamically granted ones).
+        raw_parts = re.split(r',\s*|\s+and\s+', text.strip().rstrip('.'))
         result = []
-        for part in parts:
-            part = part.strip()
+        for part in _fold_protection_parts(raw_parts):
             if not part:
+                continue
+            prot = _match_protection_keyword(part)
+            if prot is not None:
+                result.extend(s.strip() for s in prot)
                 continue
             cdl = self.kw_store.match(part)
             if cdl:
@@ -4959,6 +4983,79 @@ def _word_to_num(word: str) -> int:
         return int(word)
     except (ValueError, TypeError):
         return 1
+
+
+_PROTECTION_COLORS = {"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"}
+
+
+def _protection_source_to_criterion(item: str) -> Optional[str]:
+    """One clause of a 'protection from <source>' list -> a FILTER criterion
+    string, or None if unrecognized (caller gaps honestly rather than guess).
+    "everything" -> "" (empty FILTER matches any source, same convention as
+    _filter_for_subject_phrase's bare "permanent"). Bare type-line words
+    (card types, creature types/subtypes, supertypes like "snow") all use
+    TYPE — FILTER's TYPE field matches any type-line word uniformly, per the
+    existing "legendary <type>" REDUCTION precedent elsewhere in this file.
+    """
+    item = item.strip().rstrip('.')
+    low = item.lower()
+    if low in _PROTECTION_COLORS:
+        return f'COLOR: {_PROTECTION_COLORS[low]}'
+    if low == "colorless":
+        return "COLOR: COLORLESS"
+    if low == "everything":
+        return ""
+    if low in ("multicolored", "monocolored"):
+        return None  # a color-count criterion, not a type/color match — no FILTER primitive for this
+    m = re.match(r'^non-(\w+) creatures?$', item, re.IGNORECASE)
+    if m:
+        return f'AND {{ TYPE: "Creature" NOT {{ TYPE: "{_singularize(m.group(1)).title()}" }} }}'
+    if re.match(r'^[A-Za-z][A-Za-z\-]*$', item):
+        return f'TYPE: "{_singularize(item).title()}"'
+    return None
+
+
+def _fold_protection_parts(raw_parts: list[str]) -> list[str]:
+    """Given comma/'and'-split fragments, re-merge any 'from <source>' or
+    'and from <source>' continuation fragment back onto a preceding
+    'protection from ...' fragment — 'protection from X, from Y, and from
+    Z' is one keyword with a compound source list, not three keywords."""
+    parts = []
+    for p in raw_parts:
+        p = p.strip()
+        if not p:
+            continue
+        if parts and re.match(r'^(and\s+)?from\s+', p, re.IGNORECASE) and \
+                re.match(r'^protection from ', parts[-1], re.IGNORECASE):
+            parts[-1] = f"{parts[-1]}, {p}"
+        else:
+            parts.append(p)
+    return parts
+
+
+def _match_protection_keyword(clean_line: str) -> Optional[list[str]]:
+    """'Protection from <source>[, from <source>...][, and from <source>]'
+    -> one @PROTECTION(FILTER {...}) line per source (Section 14.1's own
+    @PROTECTION worked example; the multi-source convention is precedented
+    by the keyword_store 'Protection from white and from black' entry this
+    generalizes and replaces). Returns None if any clause doesn't parse
+    (e.g. "protection from multicolored", "...from permanents with X
+    counters on them") so the caller falls back to an honest gap rather
+    than guessing at unprecedented syntax.
+    """
+    m = re.match(r'^protection from (.+)$', clean_line, re.IGNORECASE)
+    if not m:
+        return None
+    normalized = re.sub(r'\s+and\s+', ', ', m.group(1), flags=re.IGNORECASE)
+    items = [re.sub(r'^from\s+', '', i.strip(), flags=re.IGNORECASE)
+             for i in normalized.split(',') if i.strip()]
+    if not items:
+        return None
+    criteria = [_protection_source_to_criterion(i) for i in items]
+    if any(c is None for c in criteria):
+        return None
+    return [f'  @PROTECTION(FILTER {{ {c} }})' if c else '  @PROTECTION(FILTER {  })'
+            for c in criteria]
 
 
 def _filter_for_subject_phrase(phrase: str) -> str:

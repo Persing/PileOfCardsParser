@@ -269,13 +269,6 @@
     "source": "builtin",
     "reviewed": true
   },
-  "Protection from white and from black": {
-    "form": "complex",
-    "pattern": "^[Pp]rotection from white and from black$",
-    "cdl_template": "@PROTECTION(FILTER { COLOR: W })\n  @PROTECTION(FILTER { COLOR: B })",
-    "source": "builtin",
-    "reviewed": true
-  },
   "Harmonize": {
     "form": "parameterized",
     "pattern": "^[Hh]armonize (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
