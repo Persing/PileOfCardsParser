@@ -853,9 +853,10 @@ class PatternMatcher:
             may, actual_effect = _extract_may(actual_effect)
             effect_lines = self.match_effect(actual_effect, card)
             # "defending player" resolves to $event.defending (WHEN_ATTACKS
-            # exposes it) — bind the event only when actually referenced, to
-            # avoid adding a no-op "AS $event" to every other TRIGGERED block.
-            if "defending player" in actual_effect.lower():
+            # exposes it), "that many" resolves to $event.amount — bind the
+            # event only when actually referenced, to avoid adding a no-op
+            # "AS $event" to every other TRIGGERED block.
+            if "defending player" in actual_effect.lower() or "that many" in actual_effect.lower():
                 event_block = _bind_event_block(event_block, "$event")
 
         result = ["  TRIGGERED {"]
@@ -1049,11 +1050,11 @@ class PatternMatcher:
         # (Choco/Ur-Dragon — a creature-type word standing alone).
         m = re.match(r'when(?:ever)? one or more (\w+) creatures? you control attacks?', ll)
         if m:
-            type_word = m.group(1).title()
+            type_word = _singularize(m.group(1)).title()
             return [f'WHEN_ATTACKS {{ FILTER {{ AND {{ TYPE: "{type_word}" TYPE: "Creature" }} CONTROLLER: YOU }} }}']
         m = re.match(r'when(?:ever)? one or more (\w+) you control attacks?', ll)
         if m:
-            type_word = m.group(1).title()
+            type_word = _singularize(m.group(1)).title()
             return [f'WHEN_ATTACKS {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} }}']
 
         # ── Cast events ────────────────────────────────────────────────────
@@ -2777,6 +2778,41 @@ class PatternMatcher:
                 elif "into your graveyard" in ll and "put the rest" in ll:
                     lines.append("MOVE { $top EXCEPT: $chosen TO: YOU.graveyard }")
                 return lines
+
+        # "Reveal/look at that many cards from the top of your library.
+        #  Put any number of <Type> cards from among them onto the
+        #  battlefield and the rest on the bottom of your library in a
+        #  random order." — "that many" is $event.amount (the triggering
+        #  event's own count, e.g. combat damage dealt); match_triggered
+        #  binds $event when it sees "that many" in the effect text.
+        # Anchored end-to-end (not re.search) — Choco's superficially similar
+        # "look at that many cards ... You may put one of them into your
+        # hand. Then put any number of land cards from among them onto the
+        # battlefield tapped and the rest into your graveyard" has an extra
+        # pick-one-first step, a tapped destination state, and a different
+        # disposal zone, none of which this simpler shape represents; a
+        # loose match against it previously silently dropped all three.
+        m = re.match(
+            r'^(look at|reveal) that many cards from the top of your library\.\s*'
+            r'put any number of ([\w\-]+ )?(\w+) cards from among them onto the battlefield'
+            r' and the rest on the bottom of your library in a random order$', ll)
+        if m:
+            verb, qualifier, bare_type = m.groups()
+            prim = "LOOK" if verb == "look at" else "REVEAL"
+            # Prefer the more specific qualifier when both are present
+            # ("Dinosaur creature cards" — the subtype, not the bare
+            # "creature" card-type word right before "cards").
+            type_str = (qualifier or bare_type or "creature").strip().title()
+            return [
+                f"{prim} {{ FROM: YOU.library COUNT: $event.amount }} AS $top",
+                "CHOOSE {",
+                "  FROM: $top",
+                "  COUNT: RANGE 0..ALL",
+                f'  FILTER {{ TYPE: "{type_str}" }}',
+                "} AS $chosen",
+                "MOVE { $chosen TO: BATTLEFIELD }",
+                "MOVE { $top EXCEPT: $chosen TO: YOU.library LOCATION: BOTTOM ORDER: RANDOM }",
+            ]
 
         # "Reveal cards from the top of your library until you reveal a
         #  <type> card. Put that card onto the battlefield [tapped and
