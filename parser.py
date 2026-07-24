@@ -1109,6 +1109,27 @@ class PatternMatcher:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
 
+        # "As long as there are N or more <counter> counters among <Type>s you
+        # control, <Name> has <grants>." (Tom Bombadil) — conditional
+        # self-grant using the STATIC block's own CONDITION field with
+        # SUM(<collection>.<property>) (Section 13, REDUCTION worked example).
+        m = re.match(
+            r'^as long as there are? (\w+) or more (\w+) counters? among (\w+)s? you control,? '
+            r'(?:' + re.escape(card_name) + r') has (.+)$', ll)
+        if m:
+            n_word, counter_type, type_word, grant_text = m.groups()
+            n = _word_to_num(n_word)
+            grants = self._parse_keyword_grants(grant_text.rstrip('.'))
+            count_expr = f'SUM(BATTLEFIELD FILTER {{ TYPE: "{type_word.title()}" CONTROLLER: YOU }}.counters."{counter_type}")'
+            return [
+                "  STATIC {",
+                f"    CONDITION: {count_expr} GTE {n}",
+                "    EFFECT: [",
+                f"      GRANT {{ SELF {' '.join(grants)} }}",
+                "    ]",
+                "  }",
+            ]
+
         # ── Continuous dynamic P/T (self, "for each other <Type> you control") ──
         # "This creature gets +1/+0 for each other Rat you control." Delta
         # slots accept scalar expressions directly (v0.44) — no WHERE/$X
