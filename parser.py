@@ -1765,7 +1765,18 @@ class PatternMatcher:
         if m:
             type_word, grant_text = m.groups()
             grant_text = grant_text.rstrip('.')
+            # Trailing "as you cast them/it" is boilerplate on cast-time
+            # keywords (Freerunning, Offspring) — inherent to what those
+            # keywords mean, not part of the grant itself.
+            grant_text = re.sub(r'\s+as you cast (?:them|it)$', '', grant_text)
             type_name = _singularize(type_word).title()
+            # Extract from the original-case line, not the lowercased ll —
+            # _parse_keyword_grants looks up keyword names case-sensitively
+            # and mana symbols inside a parameterized keyword (e.g.
+            # "freerunning {B}{B}") must keep their printed case.
+            orig_m = re.match(r'^\w+ spells you cast (?:have|gain) (.+)', line.strip(), re.IGNORECASE)
+            if orig_m:
+                grant_text = re.sub(r'\s+as you cast (?:them|it)$', '', orig_m.group(1).rstrip('.'), flags=re.IGNORECASE)
             grants = self._parse_keyword_grants(grant_text)
             return [
                 "  STATIC {",
