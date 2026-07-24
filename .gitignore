@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .venv/
+/project_to_use_for_cached_data/
+/scryfall_cache/
+/scryfall_corpus_full.json
