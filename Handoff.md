@@ -21,15 +21,15 @@ Earlier revisions of this document described a workflow of copying the spec and 
 
 ## Current state (verify with `python parser.py --all` — don't trust this number as-is)
 
-As of the last commit in this repo: **198 SPEC_GAP markers across 294 cards**, spec at **v0.54**.
+As of the last commit in this repo: **181 SPEC_GAP markers across 294 cards**, spec at **v0.55**.
 
-Gap breakdown by message type:
+Gap breakdown by message type (regenerate via the inline snippet below — don't trust this table verbatim either):
 
 | Type | Count |
 |---|---|
-| `effect not matched` | 79 |
-| `static pattern unmatched` | 53 |
-| `event not matched` | 40 |
+| `effect not matched` | ~74 |
+| `static pattern unmatched` | 36 |
+| `event not matched` | ~38 |
 | `orphan choice option` | 9 |
 | `create token pattern unmatched` | 6 |
 | `ETB replacement` | 4 |
@@ -42,7 +42,11 @@ Gap breakdown by message type:
 
 Plus 13 `UNKNOWN_KEYWORD` markers (mostly reminder-text-derived tokens on Psychic Paper, Slime Against Humanity, Urza's Avenger, and two parameterized keywords not yet in the store — `freerunning {cost}`, `offspring {cost}`).
 
-**2026-07-23 gap-filling session (237 → 198):** worked through generalizable patterns rather than single-card fixes — see `git log` for the full list (12 commits). Highlights: generalized "cast a `<color/type>` spell" and "Nth spell each turn" triggers; added the `ADD_MANA` effect-list form (Section 15.24); generalized mass `DESTROY`/`EXILE ALL`; added the "pay `{cost}`. If you do, effect" optional-cost idiom; generalized the `LOOK`/`REVEAL`-at-library pattern; added the new `REVEAL`/`LOOK` `COUNT: UNTIL { }` primitive (**v0.54**, user-approved) for "reveal until you find X"; fixed free-cast `ALT_COST` detection on spells; added `BECOME_MONARCH`, the no-monarch condition, and the Propaganda attack-tax pattern (an existing spec worked example that had never been wired up). **Several real correctness bugs were found and fixed along the way, not just gaps closed** — worth knowing about since they affected output that wasn't flagged as a gap:
+**2026-07-23 gap-filling session (237 → 181 across ~26 commits, spec v0.53 → v0.55):** worked through generalizable patterns rather than single-card fixes — see `git log` for the full list. First pass (237→198) generalized "cast a `<color/type>` spell" and "Nth spell each turn" triggers; added the `ADD_MANA` effect-list form (Section 15.24); generalized mass `DESTROY`/`EXILE ALL`; added the "pay `{cost}`. If you do, effect" optional-cost idiom; generalized the `LOOK`/`REVEAL`-at-library pattern; added `REVEAL`/`LOOK` `COUNT: UNTIL { }` (**v0.54**, user-approved) for "reveal until you find X"; fixed free-cast `ALT_COST` detection on spells; added `BECOME_MONARCH`, the no-monarch condition, and the Propaganda attack-tax pattern (an existing spec worked example that had never been wired up).
+
+Second pass (198→181) focused specifically on `static pattern unmatched` (53→36): continuous dynamic P/T grants (`GRANT` with a direct `COUNT(...)` delta — no `WHERE`/`$X` indirection needed per the v0.44 "delta slots accept scalar expressions" rule); additive `TYPES`/`SUBTYPES`/`COLOR` grants ("X in addition to their other types"/"is all colors"); a conditional self-grant using `STATIC`'s own `CONDITION` field with `SUM(<collection>.<property>)`; and **v0.55**, three more user-approved additions — `ENCHANTED_BY: <FILTER { }>` filter field, `*` operator widened to `COST`/`REDUCTION` contexts, and `ADD_COUNTER` added to the `COST` schema (mirroring `REMOVE_COUNTER`) — which together closed Eriette of the Charmed Apple, Mystic Remora's Cumulative upkeep, and Auntie Ool's Ward—Blight cost. Also implemented "Firebending N" as a pure composition (a real `TRIGGERED` ability despite `classify_line` bucketing the bare keyword line as `STATIC` — the emitted block doesn't have to match the classifier's bucket, callers just append whatever `match_static` returns) and the spec's own pre-existing "Aminatou pattern"/"Propaganda pattern"/`ALTER`-retarget worked examples, which had never actually been wired to a parser pattern despite being fully specified.
+
+**Several real correctness bugs were found and fixed along the way, not just gaps closed** — worth knowing about since they affected output that wasn't flagged as a gap:
 - `_bind_event_block` was corrupting unmatched-event gap messages by appending `AS $event` to them.
 - The "return target creature ... to hand" bounce pattern matched on prefix alone with no destination check, so a graveyard-reanimation clause ("return target creature card ... from your graveyard to the battlefield tapped") could silently mismatch as a bounce-to-hand.
 - The graveyard-reanimation `MOVE` pattern silently dropped "with power N or greater/less" and tapped-state qualifiers.
@@ -82,7 +86,7 @@ CDL output + SPEC_GAP markers for unhandled lines
 | `parser.py` | Main parser — tokenizer, classifier, all emitters |
 | `keyword_store.json` | Keyword definition store — patterns and CDL templates |
 | `ability_categories.md` | Rules-derived corpus defining each ability category |
-| `lang_spec_v0.50.md` | The spec — filename is stale (kept for continuity), content is current as of v0.54, see its own closing line |
+| `lang_spec_v0.50.md` | The spec — filename is stale (kept for continuity), content is current as of v0.55, see its own closing line |
 | `mtg_card.txt` | Raw 294-card corpus, plain-text block format |
 | `cards.json` | Same 294 cards, converted to the JSON list `parser.py` reads — regenerate via `convert_cards.py` if missing |
 | `convert_cards.py` | One-off `mtg_card.txt` → `cards.json` converter |
@@ -238,9 +242,9 @@ Most remaining gaps are in `match_effect`, shared across TRIGGERED, ACTIVATED, a
 | Auntie Ool, Cursewretch | "Ward—Blight 2" — unrecognized cost mechanic |
 | Cards with Saga | Chapter triggers work; Q6 (phased enabling) still open |
 
-## Spec structure overview (v0.54)
+## Spec structure overview (v0.55)
 
-Section 1: Syntax conventions · Section 2: Card structure (2.1 `COST_REDUCTION`, 2.2 `ALT_COST`, 2.3 `ADDL_COST`, 2.4 `KEYWORD` blocks, 2.5 `CONSTRUCTED_OVERRIDE`) · Section 3: Ability block types · Sections 4–7.6: ACTIVATED, TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY · Section 8: TARGET · Section 9: CHOOSE · Section 10: CHOICE · Section 11: Variable binding · Section 12: Collections · Section 13: Scalar functions + property accessors (13.1 power/toughness model) · Section 14: FILTER (14.1 now has an `AND {}` vs. `TYPE: [list]` worked example — read it before writing a new type-filter pattern) · Section 15: Effect vocabulary (... 15.18a `REVEAL`/`LOOK` — **`COUNT: UNTIL { FILTER { } AS $match? }` new in v0.54**, for "reveal from the top until you find X" ... 15.42 `DELAYED_TRIGGER`, 15.43 `ALTER`, 15.44 `TRIGGER_COUNT`) · Section 16: Conditional expressions (`CASE`) · Section 17: `REPLACE` · Section 18: `CANT` · Section 19: Temporal expressions · Sections 20–22: Player descriptors, Object descriptors, `MAY` · Section 23: Keywords · Section 24: Open questions · Section 25: Version history (now through v0.54) · Appendix A: Keyword & macro definitions · Appendix B: Common token definitions · Appendix C: Counter definitions · Appendix D: Engine-required property accessors.
+Section 1: Syntax conventions · Section 2: Card structure (2.1 `COST_REDUCTION`, 2.2 `ALT_COST`, 2.3 `ADDL_COST`, 2.4 `KEYWORD` blocks, 2.5 `CONSTRUCTED_OVERRIDE`) · Section 3: Ability block types · Sections 4–7.6: ACTIVATED (COST schema now has **`ADD_COUNTER?:` new in v0.55**, mirroring `REMOVE_COUNTER`), TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY · Section 8: TARGET · Section 9: CHOOSE · Section 10: CHOICE · Section 11: Variable binding · Section 12: Collections · Section 13: Scalar functions + property accessors (13.1 power/toughness model; `*` scaling operator **widened in v0.55** to `COST`/`REDUCTION` contexts, not just `COST_REDUCTION`/`ADD_MANA`) · Section 14: FILTER (14.1 now has an `AND {}` vs. `TYPE: [list]` worked example, and **`ENCHANTED_BY: <FILTER { }>` new in v0.55**) · Section 15: Effect vocabulary (... 15.18a `REVEAL`/`LOOK` — `COUNT: UNTIL { FILTER { } AS $match? }` (v0.54), for "reveal from the top until you find X" ... 15.42 `DELAYED_TRIGGER`, 15.43 `ALTER`, 15.44 `TRIGGER_COUNT`) · Section 16: Conditional expressions (`CASE`) · Section 17: `REPLACE` · Section 18: `CANT` · Section 19: Temporal expressions · Sections 20–22: Player descriptors, Object descriptors, `MAY` · Section 23: Keywords · Section 24: Open questions · Section 25: Version history (now through v0.55) · Appendix A: Keyword & macro definitions · Appendix B: Common token definitions · Appendix C: Counter definitions · Appendix D: Engine-required property accessors.
 
 ## On the "cards already encoded" list from prior handoffs
 
