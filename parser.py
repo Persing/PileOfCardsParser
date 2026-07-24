@@ -2384,6 +2384,23 @@ class PatternMatcher:
                 result.append("CANT_REGENERATE { $target DURATION: END_OF_TURN }")
             result.append(
                 f"DESTROY {{\n  TARGET {{\n    TARGET_CLASSES: [PERMANENT]\n    FILTER {{ {filter_str} }}\n  }} AS $target\n}}")
+            # "That player may search their library for a land card with a
+            # basic land type, put it onto the battlefield, then shuffle."
+            # (Boseiju's Channel ability) — was silently dropped entirely
+            # (no gap marker); this regex only ever matched the DESTROY
+            # clause and returned, ignoring anything after the period.
+            # "That player" = the destroyed permanent's controller.
+            if re.search(r"that player may search (?:their|his or her) library for a land card"
+                          r" with a basic land type, put it onto the battlefield, then shuffle", ll):
+                result += [
+                    "SEARCH {",
+                    "  PLAYER: $target.controller",
+                    "  ZONE: $target.controller.library",
+                    '  FILTER { AND { TYPE: "Basic" TYPE: "Land" } }',
+                    "  MAY: TRUE",
+                    "} AS $land",
+                    "MOVE { $land TO: BATTLEFIELD }",
+                ]
             return result
 
         # "Destroy all artifacts/enchantments/creatures[/permanents]
@@ -2865,8 +2882,16 @@ class PatternMatcher:
         if m:
             type_str = m.group(1).title()
             mv = _extract_mv_constraint(ll)
-            pw = re.search(r'with power (\d+) or (greater|less)', ll)
-            power = f"POWER: {'GTE' if pw.group(2) == 'greater' else 'LTE'} {pw.group(1)}" if pw else ""
+            # "power X or less" (Ruthless Technomancer) — X here isn't a
+            # {X} mana-cost variable, it's however many objects were paid
+            # via this same ability's "Sacrifice X <type>s" cost, which
+            # binds that collection as $sacrificed (see _parse_cost).
+            pw = re.search(r'with power (\d+|x) or (greater|less)', ll)
+            if pw:
+                amount = "COUNT($sacrificed)" if pw.group(1) == "x" else pw.group(1)
+                power = f"POWER: {'GTE' if pw.group(2) == 'greater' else 'LTE'} {amount}"
+            else:
+                power = ""
             filter_parts = " ".join(filter(None, [f'TYPE: "{type_str}"', mv, power]))
             ctrl_dest = "$target.owner.control" if "owner's control" in ll else "YOU.control"
             lines = [
@@ -4080,6 +4105,21 @@ def _parse_cost(cost_raw: str) -> list[str]:
             lines.append(f'MANA: "{part}"')
         elif re.match(r'^sacrifice this', part, re.IGNORECASE):
             lines.append("SACRIFICE: SELF")
+        elif re.match(r'^[Ss]acrifice X (\w+)', part):
+            # "Sacrifice X artifacts" (Ruthless Technomancer) — a variable
+            # count, not a literal number/word; the prior branch's count
+            # regex doesn't include "X" so this used to fall through to the
+            # bare-fallback branch below, which took the whole ".+" after
+            # "sacrifice " (no article to strip) as a literal type name —
+            # "X Artifacts" — instead of recognizing "X" as a variable.
+            # Bind the sacrificed collection as $sacrificed so the ability's
+            # own effect can reference COUNT($sacrificed) wherever its text
+            # says "X"; RANGE 1..ALL also captures "X can't be 0" directly,
+            # since the engine can't select zero objects for a minimum of 1.
+            m = re.match(r'^[Ss]acrifice X (\w+?)s?\b', part)
+            type_name = m.group(1).title()
+            lines.append(
+                f'SACRIFICE: CHOOSE {{ FROM: BATTLEFIELD COUNT: RANGE 1..ALL FILTER {{ TYPE: "{type_name}" CONTROLLER: YOU }} }} AS $sacrificed')
         elif re.match(r'^sacrifice (a|an|one|two|three|four|five|six|\d+) (\w+)', part, re.IGNORECASE):
             # "sacrifice a creature", "sacrifice two artifacts",
             # "sacrifice six creatures named X" ...
@@ -4329,7 +4369,14 @@ def _build_counter_filter(ll: str) -> str:
 
 def _build_destroy_filter(matched: str, ll: str) -> str:
     parts = []
-    if "artifact or creature" in ll:
+    if "artifact, enchantment, or nonbasic land" in ll:
+        # N-way compound with a per-member qualifier ("nonbasic") — a flat
+        # TYPE: [list] can't express the "Land but not Basic" branch, so use
+        # filter-level OR { } with a nested AND/NOT for that one member
+        # (Section 14.1's own @PROTECTION worked example precedents OR {}
+        # combining heterogeneous criteria this way).
+        parts.append('OR { TYPE: "Artifact" TYPE: "Enchantment" AND { TYPE: "Land" NOT { TYPE: "Basic" } } }')
+    elif "artifact or creature" in ll:
         parts.append('TYPE: ["Artifact", "Creature"]')
     elif "artifact or enchantment" in ll:
         parts.append('TYPE: ["Artifact", "Enchantment"]')
