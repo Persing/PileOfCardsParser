@@ -1102,6 +1102,76 @@ class PatternMatcher:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
 
+        # ── Continuous dynamic P/T (self, "for each other <Type> you control") ──
+        # "This creature gets +1/+0 for each other Rat you control." Delta
+        # slots accept scalar expressions directly (v0.44) — no WHERE/$X
+        # indirection needed for a plain +1-per-unit count. Only the +1-per-
+        # unit shape is handled: the spec's `*` scaling operator is valid
+        # for COST_REDUCTION/ADD_MANA only, not POWER/TOUGHNESS deltas, so a
+        # "+2 per unit" phrasing would need a different composition and is
+        # left to gap rather than guessed at.
+        m = re.match(r'^this creature gets \+([01])/\+([01]) for each other (\w+) you control\.?$', ll)
+        if m:
+            pw, tg, type_word = m.groups()
+            count_expr = f'COUNT(BATTLEFIELD FILTER {{ TYPE: "{type_word.title()}" CONTROLLER: YOU NOT {{ SELF }} }})'
+            parts = []
+            if pw == "1":
+                parts.append(f"POWER: +{count_expr}")
+            if tg == "1":
+                parts.append(f"TOUGHNESS: +{count_expr}")
+            if parts:
+                return [
+                    "  STATIC {",
+                    "    EFFECT: [",
+                    "      GRANT {",
+                    "        SELF",
+                    f"        {' '.join(parts)}",
+                    "      }",
+                    "    ]",
+                    "  }",
+                ]
+
+        # "Legendary creatures you control get +X/+X, where X is the number
+        # of legendary creatures you control." — mass, self-inclusive.
+        m = re.match(
+            r'^legendary creatures you control get \+x/\+x,? where x is '
+            r'the number of legendary creatures you control\.?$', ll)
+        if m:
+            count_expr = 'COUNT(BATTLEFIELD FILTER { AND { TYPE: "Legendary" TYPE: "Creature" } CONTROLLER: YOU })'
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                '        FILTER { AND { TYPE: "Legendary" TYPE: "Creature" } CONTROLLER: YOU SELECTION: ALL }',
+                f"        POWER: +{count_expr} TOUGHNESS: +{count_expr}",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        # "<Name> gets +X/+0, where X is the number of other creatures you
+        # control with base power N." — self, filtered count. Cards
+        # self-reference by short name ("Zinnia" not "Zinnia, Valley's Voice").
+        short_name = card_name.split(",", 1)[0].strip() if "," in card_name else card_name
+        m = re.match(
+            r'(?:' + re.escape(card_name) + '|' + re.escape(short_name) + ')'
+            r" gets \+x/\+0,? where x is the number of other creatures "
+            r'you control with base power (\d+)\.?$', ll)
+        if m:
+            pw = m.group(1)
+            count_expr = (f'COUNT(BATTLEFIELD FILTER {{ TYPE: "Creature" CONTROLLER: YOU '
+                          f'NOT {{ SELF }} base_power: {pw} }})')
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                "        SELF",
+                f"        POWER: +{count_expr}",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
         # "If [a creature attacking/dying] causes a triggered ability of
         # <subject> to trigger, that ability triggers an additional time"
         m = re.match(
