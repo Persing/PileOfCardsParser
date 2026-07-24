@@ -21,15 +21,15 @@ Earlier revisions of this document described a workflow of copying the spec and 
 
 ## Current state (verify with `python parser.py --all` — don't trust this number as-is)
 
-As of the last commit in this repo: **151 SPEC_GAP markers across 294 cards**, spec at **v0.57**.
+As of the last commit in this repo: **143 SPEC_GAP markers across 294 cards**, spec at **v0.58**.
 
-Gap breakdown by message type (regenerate via the inline snippet below — don't trust this table verbatim either):
+Gap breakdown by message type (regenerate via the inline snippet below — don't trust this table verbatim either; stale after the fifth-pass fixes below):
 
 | Type | Count |
 |---|---|
-| `effect not matched` | 66 |
-| `event not matched` | 34 |
-| `static pattern unmatched` | 24 |
+| `effect not matched` | ~62 |
+| `event not matched` | ~33 |
+| `static pattern unmatched` | ~20 |
 | `orphan choice option` | 9 |
 | `create token pattern unmatched` | 6 |
 | `ETB replacement` | 4 |
@@ -41,7 +41,24 @@ Gap breakdown by message type (regenerate via the inline snippet below — don't
 | `token ability not matched` | 1 |
 | `zone-entry replacement` | 1 |
 
-Plus 5 `UNKNOWN_KEYWORD` markers — down from 14 at the start of this session (see the fourth pass below). Remaining: Psychic Paper (4 fragments — a genuinely mixed keyword+static sentence, not really "a keyword," known hard case) and Yuriko's `Commander ninjutsu {cost}` (explicitly left as a gap — no plain "Ninjutsu" keyword exists yet to specialize from; would mean inventing the whole special-action mechanic from scratch).
+Plus 5 `UNKNOWN_KEYWORD` markers — unchanged this pass. Remaining: Psychic Paper (4 fragments — a genuinely mixed keyword+static sentence, not really "a keyword," known hard case) and Yuriko's `Commander ninjutsu {cost}` (explicitly left as a gap — no plain "Ninjutsu" keyword exists yet to specialize from; would mean inventing the whole special-action mechanic from scratch).
+
+**Fifth pass (151→143, "highest leverage" gap-closing + known-bug cleanup, same 2026-07-24 session as the fourth pass):** rather than working the gap list top-to-bottom, first identified which fixes would close the *most fully-translated cards* for the least/safest effort — specifically, cards with exactly one remaining gap (72 of the 108 gapped cards had just one), where a single root-cause fix fully completes the card. Found 5 such root causes closing 8 cards:
+
+- `_match_search`'s dispatch regex used `[\w\s]+?` which silently rejects any comma, so Farseek's "Plains, Island, Swamp, or Mountain" never reached `_match_search` despite that exact branch already existing there. One-character-class fix.
+- The spec's own Section 15.34a `PLAY` worked example ("exile top card, until end of your next turn you may play it" via `EXILE` + `GRANT { PLAY { } }` + `DURATION`) had never been wired to a parser pattern — pure composition, no spec change. Closes Jeska's Will and Stella Lee.
+- Generalized the ETB event matcher to "one or more `<Type>` you control enter" (mirroring the existing attack-trigger generalization from an earlier pass), special-casing "tokens" to `CATEGORY: TOKEN`. Closes Marneus Calgar.
+- **v0.58** (user-approved, proposed with concrete card examples before touching the spec): `WHEN_TAPPED { FILTER { } }` event (Section 5) — a permanent becomes tapped regardless of cause. Closes Kilo, Apogee Mind and Magda, Brazen Outlaw.
+- **v0.58**: `REDUCTION` field added to activation-cost-bearing parameterized keyword macros (Section 23) — e.g. `@EQUIP("{4}" REDUCTION: <expr>) AS $equipped` — because the existing `_splice_activation_reduction` helper only finds a plain `ACTIVATED { COST { } }` block, and Disguise/Equip render as `KEYWORD` macro lines instead, so it always bailed for these two cards. Added a parallel `_splice_keyword_reduction` helper plus two new STATIC-branch patterns (graveyard-count reduction; monarch-conditional reduction via `CASE`). Also documented `@DISGUISE`, previously builtin-only. Closes Fugitive Codebreaker and Crown of Gondor.
+
+Then cleaned up known bugs — the three flagged as background tasks at the end of the fourth pass, plus one found in passing this pass, none of which carried a `SPEC_GAP` marker (found by reading rendered output against oracle text, not by the gap count):
+
+- Magda, Brazen Outlaw's third ability ("artifact or Dragon card... put that card onto the battlefield") — `_match_search`'s filter chain matched bare "artifact" before any "artifact or `<Type>`" compound branch existed (only the hardcoded "artifact or enchantment" pair was handled), silently dropping "or Dragon"; and the destination check only recognized "put it/them onto the battlefield", not "put **that card** onto the battlefield", so it silently defaulted to `YOU.hand`. Both fixed.
+- Four `match_effect` sites referenced a bare `$target` (`DRAW`, `DISCARD`, `ADD_COUNTER` ×2 via `_infer_counter_subject`) with no `TARGET { }` block declaring it anywhere in the ability's output — an undeclared variable reference with zero gap marker. Fixed all four (Cerebral Vortex, Merciless Javelineer, Cinderhaze Wretch, The Wise Mothman). While in there, also recovered two entirely-dropped trailing clauses that the same unanchored regexes were silently discarding: Cerebral Vortex's "then `<this>` deals damage to that player equal to the number of cards they've drawn this turn" (uses the existing `$player.cards_drawn_this_turn` accessor), and Merciless Javelineer's "That creature can't block this turn" (`CANT { $target EFFECTS: [BLOCK] }`).
+- Boseiju's `DESTROY` filter for "artifact, enchantment, or nonbasic land" collapsed to just `TYPE: "Artifact"` (flagged in the fourth pass) — fixed via filter-level `OR { }` with a nested `AND`/`NOT` for the "Land but not Basic" member, precedented by Section 14.1's `@PROTECTION` worked example. While fixing it, also found the *entire second sentence* of the same ability ("That player may search their library for a land card with a basic land type...") was silently dropped with no gap marker — the DESTROY regex matched only the first clause and returned. Added the `SEARCH`/`MOVE` composition, scoped to `$target.controller` (mirrors the spec's own Path to Exile opponent-search worked example).
+- Ruthless Technomancer's "Sacrifice X artifacts" cost (flagged in the fourth pass) — `_parse_cost`'s sacrifice-count regex only recognized literal number words/digits, so "X" fell through to a fallback that took the whole remaining text as a literal type name (`"X Artifacts"`). Added a dedicated branch recognizing literal "X", binding the sacrificed collection as `$sacrificed` (`COUNT: RANGE 1..ALL` doubles as "X can't be 0"). Also widened the graveyard-reanimation effect's power-constraint regex to accept "with power X or less" → `POWER: LTE COUNT($sacrificed)`, which had previously been silently omitted entirely.
+
+Every fix in this pass was verified via the standard regression workflow: full gap-list diff before/after (strict subset for the gap-closing fixes; byte-identical for the bug fixes, since those were wrong-output bugs rather than gaps) and a clean per-card `try/except` sweep. Six commits, no destructive changes.
 
 **2026-07-23 gap-filling session (237 → 167 across ~35 commits, spec v0.53 → v0.55):** worked through generalizable patterns rather than single-card fixes — see `git log` for the full list. First pass (237→198) generalized "cast a `<color/type>` spell" and "Nth spell each turn" triggers; added the `ADD_MANA` effect-list form (Section 15.24); generalized mass `DESTROY`/`EXILE ALL`; added the "pay `{cost}`. If you do, effect" optional-cost idiom; generalized the `LOOK`/`REVEAL`-at-library pattern; added `REVEAL`/`LOOK` `COUNT: UNTIL { }` (**v0.54**, user-approved) for "reveal until you find X"; fixed free-cast `ALT_COST` detection on spells; added `BECOME_MONARCH`, the no-monarch condition, and the Propaganda attack-tax pattern (an existing spec worked example that had never been wired up).
 
@@ -84,15 +101,9 @@ Given how many of these were "a correctly-specified thing silently misrouted or 
 
 A follow-up task was flagged (not yet done): several other bare `$target` references in `match_effect` (e.g. "target player draws N cards", "target opponent gains life") have no `TARGET {}` block declaring them anywhere in their ability's output — same class of bug as the ones above, found but out of scope for this session. Confirmed affected: Cerebral Vortex, Merciless Javelineer, Cinderhaze Wretch, The Wise Mothman.
 
-### Outstanding background tasks (spawned this session, not yet actioned)
+### Outstanding background tasks
 
-Three issues were found and flagged via spawn_task rather than fixed inline, each self-contained enough for a fresh session to pick up directly:
-
-1. **Bare `$target` with no `TARGET {}` declaration** — see directly above. Affects Cerebral Vortex, Merciless Javelineer, Cinderhaze Wretch, The Wise Mothman.
-2. **Boseiju's `DESTROY` target drops 2 of 3 compound types** — "artifact, enchantment, or nonbasic land an opponent controls" silently collapses to `FILTER { TYPE: "Artifact" CONTROLLER: OPPONENT }`. The DESTROY-target regex/`_build_destroy_filter` only handle a single type word or a documented 2-way compound, not an N-way "X, Y, or Z" list with a per-member qualifier ("nonbasic"). Pre-existing, surfaced while building the activation-cost-reduction splice for Boseiju's Channel ability.
-3. **"Sacrifice X artifacts" cost mis-parsed as a literal type name** — Ruthless Technomancer's second ability ("{2}{B}, Sacrifice X artifacts: ...") emits `SACRIFICE: CHOOSE { ... FILTER { TYPE: "X Artifacts" ... } }`, treating "X Artifacts" as a nonexistent permanent type instead of "sacrifice a variable count X of artifacts." `_parse_cost`'s sacrifice-count regex only recognizes literal number words/digits, not "X" as a variable. Pre-existing, surfaced while fixing the "sacrifice X. If you do, effect" idiom on a different ability of the same card.
-
-If starting a fresh session and these chips are still showing/pending, either pick one directly or ask the user which to prioritize — no need to re-discover them from scratch.
+**All three resolved in the fifth pass** (see above) — bare `$target` declarations, Boseiju's compound `DESTROY` filter, and Ruthless Technomancer's "Sacrifice X" cost are fixed and committed. None currently outstanding.
 
 `--bootstrap` (LLM-assisted keyword expansion) is still non-functional — `bootstrap_keyword()`'s HTTP request never sets `x-api-key`/`anthropic-version` headers and nothing reads an API key from the environment. Every call fails and is silently swallowed by a broad `except`. Fix it or add missing keywords to `keyword_store.json` by hand (that's what happened for `Riot`/`Flanking` this session).
 
@@ -124,7 +135,7 @@ CDL output + SPEC_GAP markers for unhandled lines
 | `parser.py` | Main parser — tokenizer, classifier, all emitters |
 | `keyword_store.json` | Keyword definition store — patterns and CDL templates |
 | `ability_categories.md` | Rules-derived corpus defining each ability category |
-| `lang_spec_v0.50.md` | The spec — filename is stale (kept for continuity), content is current as of v0.57, see its own closing line |
+| `lang_spec_v0.50.md` | The spec — filename is stale (kept for continuity), content is current as of v0.58, see its own closing line |
 | `mtg_card.txt` | Raw 294-card corpus, plain-text block format |
 | `cards.json` | Same 294 cards, converted to the JSON list `parser.py` reads — regenerate via `convert_cards.py` if missing |
 | `convert_cards.py` | One-off `mtg_card.txt` → `cards.json` converter |
@@ -282,11 +293,11 @@ Most remaining gaps are in `match_effect`, shared across TRIGGERED, ACTIVATED, a
 | Auntie Ool, Cursewretch | "Ward—Blight 2" — unrecognized cost mechanic |
 | Cards with Saga | Chapter triggers work; Q6 (phased enabling) still open |
 
-## Spec structure overview (v0.57)
+## Spec structure overview (v0.58)
 
-Section 1: Syntax conventions · Section 2: Card structure (2.1 `COST_REDUCTION`, 2.2 `ALT_COST`, 2.3 `ADDL_COST`, 2.4 `KEYWORD` blocks, 2.5 `CONSTRUCTED_OVERRIDE`) · Section 3: Ability block types · Sections 4–7.6: ACTIVATED (COST schema has `ADD_COUNTER?:` (v0.55), mirroring `REMOVE_COUNTER`), TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY · Section 8: TARGET · Section 9: CHOOSE · Section 10: CHOICE · Section 11: Variable binding · Section 12: Collections · Section 13: Scalar functions + property accessors (13.1 power/toughness model; `*` scaling operator widened to `COST`/`REDUCTION` contexts (v0.55); `.zone` accessor (v0.56)) · Section 14: FILTER (14.1 has an `AND {}` vs. `TYPE: [list]` worked example; `ENCHANTED_BY: <FILTER { }>` (v0.55); `COMBAT:`/`SOURCE: <FILTER { }>` (v0.57)) · Section 15: Effect vocabulary (... 15.18a `REVEAL`/`LOOK` — `COUNT: UNTIL { FILTER { } AS $match? }` (v0.54), for "reveal from the top until you find X" ... 15.30a `SACRIFICE` (effect form) · 15.30b `ATTACH` · 15.35a `GOAD` (v0.56) ... 15.42 `DELAYED_TRIGGER`, 15.43 `ALTER`, 15.44 `TRIGGER_COUNT`) · Section 16: Conditional expressions (`CASE`; `OR()`/`AND()` boolean combinators (v0.56)) · Section 17: `REPLACE` · Section 18: `CANT` · Section 19: Temporal expressions · Sections 20–22: Player descriptors, Object descriptors, `MAY` · Section 23: Keywords · Section 24: Open questions · Section 25: Version history (now through v0.57) · Appendix A: Keyword & macro definitions (now includes `@FREERUNNING`, `@BANDING`) · Appendix B: Common token definitions · Appendix C: Counter definitions · Appendix D: Engine-required property accessors (now includes `$player.damage_dealt_this_turn`).
+Section 1: Syntax conventions · Section 2: Card structure (2.1 `COST_REDUCTION`, 2.2 `ALT_COST`, 2.3 `ADDL_COST`, 2.4 `KEYWORD` blocks, 2.5 `CONSTRUCTED_OVERRIDE`) · Section 3: Ability block types · Sections 4–7.6: ACTIVATED (COST schema has `ADD_COUNTER?:` (v0.55), mirroring `REMOVE_COUNTER`), TRIGGERED, STATIC, SPELL, MANA_ABILITY, LOYALTY · Section 8: TARGET · Section 9: CHOOSE · Section 10: CHOICE · Section 11: Variable binding · Section 12: Collections · Section 13: Scalar functions + property accessors (13.1 power/toughness model; `*` scaling operator widened to `COST`/`REDUCTION` contexts (v0.55); `.zone` accessor (v0.56)) · Section 14: FILTER (14.1 has an `AND {}` vs. `TYPE: [list]` worked example; `ENCHANTED_BY: <FILTER { }>` (v0.55); `COMBAT:`/`SOURCE: <FILTER { }>` (v0.57)) · Section 15: Effect vocabulary (... 15.18a `REVEAL`/`LOOK` — `COUNT: UNTIL { FILTER { } AS $match? }` (v0.54), for "reveal from the top until you find X" ... 15.30a `SACRIFICE` (effect form) · 15.30b `ATTACH` · 15.34a `PLAY` (finally wired to a parser pattern in the fifth pass — impulse draw) · 15.35a `GOAD` (v0.56) ... 15.42 `DELAYED_TRIGGER`, 15.43 `ALTER`, 15.44 `TRIGGER_COUNT`) · Section 16: Conditional expressions (`CASE`; `OR()`/`AND()` boolean combinators (v0.56)) · Section 17: `REPLACE` · Section 18: `CANT` · Section 19: Temporal expressions · Sections 20–22: Player descriptors, Object descriptors, `MAY` · Section 23: Keywords (parameterized activation-cost macros — `@EQUIP`, `@DISGUISE`, `@CYCLING` variants, etc. — accept an optional `REDUCTION` field (v0.58); `@DISGUISE` documented, previously builtin-only) · Section 24: Open questions · Section 25: Version history (now through v0.58) · Appendix A: Keyword & macro definitions (now includes `@FREERUNNING`, `@BANDING`) · Appendix B: Common token definitions · Appendix C: Counter definitions · Appendix D: Engine-required property accessors (now includes `$player.damage_dealt_this_turn`).
 
-New event since v0.56: `WHEN_SACRIFICE { FILTER { } }` (Section 5) — distinct from `WHEN_DIES`.
+New events since v0.56: `WHEN_SACRIFICE { FILTER { } }` (Section 5) — distinct from `WHEN_DIES`; `WHEN_TAPPED { FILTER { } }` (Section 5, v0.58) — a permanent becomes tapped regardless of cause.
 
 ## On the "cards already encoded" list from prior handoffs
 
