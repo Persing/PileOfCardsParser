@@ -1122,6 +1122,39 @@ class PatternMatcher:
         ll = line.lower().strip()
         card_name = card.get("name", "").lower()
 
+        # "Threshold — As long as there are N or more cards in your
+        # graveyard, this creature gets +X/+X, is <color>, and has
+        # "<activated ability>"." (Possessed Aven) — conditional self-grant
+        # via STATIC's own CONDITION, reusing match_activated to build the
+        # granted ability (GRANT bodies may contain whole ACTIVATED/
+        # TRIGGERED/STATIC blocks per Section 15.26).
+        m = re.match(
+            r'^threshold\s*[—-]+\s*as long as there are? (\w+) or more cards in your graveyard,\s*'
+            r'this creature gets ([+\-]\d+)/([+\-]\d+), is (\w+), and has "(.+)"\.?$', ll)
+        if m:
+            n_word, pw, tg, color_word, ability_text = m.groups()
+            n = _word_to_num(n_word)
+            color = _color_word_to_symbol(color_word)
+            orig_m = re.search(r'has "(.+)"', line, re.IGNORECASE)
+            granted = self.match_activated(orig_m.group(1) if orig_m else ability_text, card)
+            # Re-indent match_activated's output (already "  ACTIVATED {"-
+            # prefixed) one level deeper to nest inside GRANT.
+            granted_indented = ["  " + gl for gl in granted]
+            return [
+                "  STATIC {",
+                f"    CONDITION: COUNT(YOU.graveyard) GTE {n}",
+                "    EFFECT: [",
+                "      GRANT {",
+                "        SELF",
+                f"        POWER: {pw}",
+                f"        TOUGHNESS: {tg}",
+                f"        COLOR: {color}",
+            ] + granted_indented + [
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
         # "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to
         # cast. This effect reduces only the amount of colored mana you
         # pay." (Morophon) — $chosen_type from the ETB CHOOSE above. The
@@ -2135,7 +2168,8 @@ class PatternMatcher:
 
         # ── DESTROY ───────────────────────────────────────────────────────
         m = re.match(
-            r"^destroy target ((?:nonland |noncreature |artifact or )?(?:permanent|creature|artifact|enchantment|planeswalker))",
+            r"^destroy target ((?:nonland |noncreature |artifact or |"
+            r"white |blue |black |red |green )?(?:permanent|creature|artifact|enchantment|planeswalker))",
             ll)
         if m:
             filter_str = _build_destroy_filter(m.group(0), ll)
@@ -3856,6 +3890,9 @@ def _build_destroy_filter(matched: str, ll: str) -> str:
         parts.append('TYPE: "Enchantment"')
     else:
         parts.append("CATEGORY: PERMANENT")
+    cm = re.search(r'\btarget (white|blue|black|red|green) (?:creature|permanent|artifact|enchantment|planeswalker)\b', ll)
+    if cm:
+        parts.append(f"COLOR: {_color_word_to_symbol(cm.group(1))}")
     if "opponent controls" in ll or "an opponent" in ll:
         parts.append("CONTROLLER: OPPONENT")
     return " ".join(parts)
