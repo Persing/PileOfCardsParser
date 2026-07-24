@@ -4977,6 +4977,17 @@ def _word_to_num(word: str) -> int:
         return 1
 
 
+def _affinity_cost_reduction_filter(descriptor: str) -> str:
+    """'artifacts' -> TYPE: "Artifact" CONTROLLER: YOU; 'snow lands' ->
+    AND { TYPE: "Snow" TYPE: "Land" } CONTROLLER: YOU. Rule 702.41's object
+    descriptor is always plural and always implicitly "you control" (the
+    reminder text omits "you control" but the rule requires it)."""
+    words = [_singularize(w).title() for w in descriptor.strip().rstrip('.').split()]
+    type_clause = (f'TYPE: "{words[0]}"' if len(words) == 1
+                   else "AND { " + " ".join(f'TYPE: "{w}"' for w in words) + " }")
+    return f'{type_clause} CONTROLLER: YOU'
+
+
 _PROTECTION_COLORS = {"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"}
 
 
@@ -5188,6 +5199,8 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
     enters_tapped = False
     cost_reductions = []
     constructed_overrides = []
+    affinity_filter = None
+    affinity_line = None
 
     for line in lines:
         ll = line.lower()
@@ -5216,6 +5229,20 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
         # 2.5, but there's no worked example or documented "minimum deck
         # size" constant/accessor for the CONDITION expression itself —
         # left as an honest gap rather than guessing at that syntax.
+        # "Affinity for X" (rule 702.41) always means exactly "this spell
+        # costs {1} less to cast for each X you control" — a concrete,
+        # always-identical reduction, unlike a pure evasion-style keyword
+        # tag (Fear, Shadow, ...) with no computable effect of its own.
+        # Handled at header level like the other cost-affecting keyword
+        # lines above, and excluded from normal ability-line rendering
+        # below so it isn't also emitted as a separate bare keyword line.
+        am = re.match(r'^affinity for (.+)$', ll.rstrip('.'))
+        if am:
+            affinity_filter = _affinity_cost_reduction_filter(am.group(1))
+            affinity_line = line
+
+    if affinity_line:
+        lines = [l for l in lines if l != affinity_line]
 
     # ── 4. Inject header-level fields ─────────────────────────────────────
     if enters_tapped:
@@ -5225,6 +5252,8 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
     if cost_reductions:
         # Use COUNT-scaled if "for each" pattern
         header.append(f'  COST_REDUCTION: "{cost_reductions[0]}" * COUNT(BATTLEFIELD FILTER {{ TYPE: "Creature" }})')
+    if affinity_filter:
+        header.append(f'  COST_REDUCTION: "{{1}}" * COUNT(BATTLEFIELD FILTER {{ {affinity_filter} }})')
     for ac in alt_costs:
         alt_block = _build_alt_cost(ac, card)
         header += alt_block
