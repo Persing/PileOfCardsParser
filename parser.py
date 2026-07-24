@@ -2228,10 +2228,24 @@ class PatternMatcher:
             n = _word_to_num(m.group(1)) if m.group(1) else 1
             return [f"DRAW {{ PLAYER: YOU COUNT: {n} }}"]
 
-        m = re.match(r'^target player draws? (\d+|a|two|three) cards?', ll)
+        # "Target player draws N cards[, then <this card> deals damage to
+        # that player equal to the number of cards they've drawn this
+        # turn]." (Cerebral Vortex) — the trailing damage clause used to be
+        # silently dropped since the regex wasn't anchored past "cards", and
+        # $target was referenced with no TARGET {} declaring it anywhere.
+        m = re.match(
+            r'^target player draws? (\d+|a|two|three) cards?'
+            r'(?:,\s*then .+? deals damage to that player equal to the number'
+            r"(?:'s worth)? of cards (?:they've|they have) drawn this turn)?\.?$", ll)
         if m:
             n = _word_to_num(m.group(1))
-            return [f"DRAW {{ PLAYER: $target COUNT: {n} }}"]
+            lines = [
+                "TARGET { TARGET_CLASSES: [PLAYER] } AS $target",
+                f"DRAW {{ PLAYER: $target COUNT: {n} }}",
+            ]
+            if "deals damage" in ll:
+                lines.append("DAMAGE { $target SOURCE: SELF AMOUNT: $target.cards_drawn_this_turn }")
+            return lines
 
         m = re.match(r'^(?:each|all) opponents? draws? (\d+|a|two|three) cards?', ll)
         if m:
@@ -2265,7 +2279,10 @@ class PatternMatcher:
         m = re.match(r'^target player discards? (?:a card|(\d+|two|three) cards?)', ll)
         if m:
             n = _word_to_num(m.group(1)) if m.group(1) else 1
-            return [f"DISCARD {{ PLAYER: $target COUNT: {n} }}"]
+            return [
+                "TARGET { TARGET_CLASSES: [PLAYER] } AS $target",
+                f"DISCARD {{ PLAYER: $target COUNT: {n} }}",
+            ]
 
         # ── ADD MANA (spell/side-effect form, Section 15.24) ──────────────
         # "Add {R} for each card in target opponent's hand" — variable count
@@ -2524,7 +2541,10 @@ class PatternMatcher:
         if m:
             counter = m.group(1)
             subj = _infer_counter_subject(ll)
-            results = [f'ADD_COUNTER {{ {subj} NAME: "{counter}" }}']
+            results = []
+            if subj == "$target":
+                results.append("TARGET { TARGET_CLASSES: [CREATURE] } AS $target")
+            results.append(f'ADD_COUNTER {{ {subj} NAME: "{counter}" }}')
             trailing = re.search(r'\.\s+those creatures gain (.+?) until (end of turn|your next turn)', ll)
             if trailing:
                 grant_text = trailing.group(1).strip()
@@ -2541,6 +2561,11 @@ class PatternMatcher:
                 if draw_m:
                     n = _word_to_num(draw_m.group(1)) if draw_m.group(1) else 1
                     results.append(f"DRAW {{ PLAYER: YOU COUNT: {n} }}")
+                # "That creature can't block this turn." (Merciless
+                # Javelineer) — another bare compound tail this pattern
+                # otherwise silently dropped.
+                elif subj == "$target" and re.search(r"\.\s*that creature can't block this turn", ll):
+                    results.append("CANT { $target EFFECTS: [BLOCK] DURATION: END_OF_TURN }")
             return results
 
         # "Put N +1/+1 counters on each [type] you control"
@@ -2571,7 +2596,11 @@ class PatternMatcher:
         if m:
             n, counter = m.group(1), m.group(2)
             subj = _infer_counter_subject(ll)
-            return [f'ADD_COUNTER {{ {subj} NAME: "{counter}" COUNT: {n} }}']
+            results = []
+            if subj == "$target":
+                results.append("TARGET { TARGET_CLASSES: [CREATURE] } AS $target")
+            results.append(f'ADD_COUNTER {{ {subj} NAME: "{counter}" COUNT: {n} }}')
+            return results
 
         # ── SEARCH ────────────────────────────────────────────────────────
         # Note: the descriptor capture allows commas so multi-type lists
@@ -3471,13 +3500,17 @@ class PatternMatcher:
             filter_parts = ['TYPE: ["Instant", "Sorcery"]']
         elif "artifact or enchantment" in ll:
             filter_parts = ['TYPE: ["Artifact", "Enchantment"]']
+        elif re.search(r'artifact or (\w+) card', ll):
+            other = re.search(r'artifact or (\w+) card', ll).group(1)
+            filter_parts = [f'TYPE: ["Artifact", "{other.title()}"]']
         elif "artifact" in ll:
             filter_parts = ['TYPE: "Artifact"']
         else:
             filter_parts = []
 
         # destination
-        if "put it onto the battlefield" in ll or "put them onto the battlefield" in ll:
+        if ("put it onto the battlefield" in ll or "put them onto the battlefield" in ll
+                or "put that card onto the battlefield" in ll):
             dest = "BATTLEFIELD"
             state = " STATE: TAPPED" if "tapped" in ll else ""
         elif "put that card into your hand" in ll or "into your hand" in ll:
