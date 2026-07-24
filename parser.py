@@ -784,6 +784,12 @@ class PatternMatcher:
 
     def match_activated(self, line: str, card: dict) -> list[str]:
         """Parse cost: effect pattern."""
+        # Strip a named-category prefix ("Channel —", "Chapter Master —",
+        # ...) — a flavor/category label, not part of the cost itself.
+        # Mirrors match_triggered's own prefix stripping; without it
+        # _parse_cost sees "Channel — {1}{G}" as a whole cost token and
+        # can't recognize it as a plain mana cost.
+        line = re.sub(r"^[A-Z][\w', ]*? [—-]\s*(?=\{|[Ss]acrifice\b|[Tt]ap\b|[Dd]iscard\b)", "", line)
         # Split on first colon that follows the cost
         cost_raw, _, effect_raw = line.partition(":")
         cost_raw = cost_raw.strip()
@@ -3801,6 +3807,42 @@ def _extract_may(text: str) -> tuple[bool, str]:
     return (False, text)
 
 
+def _splice_activation_reduction(ability_lines: list[str], reduction_expr: str) -> bool:
+    """Find the most recently emitted ACTIVATED block's own COST { } sub-
+    block in `ability_lines` and insert REDUCTION: <expr> before its
+    closing brace, mutating `ability_lines` in place. Returns False (no
+    mutation) if the trailing modifier sentence this came from has no
+    ACTIVATED block to attach to — e.g. the ability it modifies is a
+    KEYWORD-templated cost (Disguise, Equip) rather than a plain COST { }
+    block; callers should fall back to an honest gap in that case rather
+    than silently dropping the reduction."""
+    act_idx = None
+    for i in range(len(ability_lines) - 1, -1, -1):
+        if ability_lines[i].strip() == "ACTIVATED {":
+            act_idx = i
+            break
+    if act_idx is None:
+        return False
+    cost_idx = None
+    for i in range(act_idx + 1, len(ability_lines)):
+        stripped = ability_lines[i].strip()
+        if stripped == "COST {":
+            cost_idx = i
+            break
+        if stripped == "}":
+            break  # hit ACTIVATED's own close without finding a COST block
+    if cost_idx is None:
+        return False
+    local_depth = 1
+    for i in range(cost_idx + 1, len(ability_lines)):
+        local_depth += ability_lines[i].count("{") - ability_lines[i].count("}")
+        if local_depth == 0:
+            indent = ability_lines[i][:len(ability_lines[i]) - len(ability_lines[i].lstrip())]
+            ability_lines.insert(i, f"{indent}  REDUCTION: {reduction_expr}")
+            return True
+    return False
+
+
 def _inject_may_true(effect_lines: list[str]) -> list[str]:
     """
     Insert MAY: TRUE as a field inside the first effect block's braces
@@ -4237,6 +4279,21 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
 
             # ── Static ability ────────────────────────────────────────────
             elif atype == AbilityType.STATIC:
+                # "This ability costs {N} less to activate for each
+                # <Type> you control." — a trailing modifier sentence the
+                # tokenizer splits off from its own ACTIVATED ability line
+                # (e.g. Boseiju's Channel). Splice REDUCTION into that
+                # block's COST rather than emitting a separate STATIC.
+                rm = re.match(
+                    r"this (?:ability|cost) (?:costs?|is reduced by) (\{[^}]+\})"
+                    r" less(?: to activate)? for each (legendary )?(\w+) you control\.?$", ll)
+                if rm:
+                    cost, legendary, type_word = rm.groups()
+                    type_clause = (f'AND {{ TYPE: "Legendary" TYPE: "{type_word.title()}" }}'
+                                   if legendary else f'TYPE: "{type_word.title()}"')
+                    reduction = f'"{cost}" * COUNT(BATTLEFIELD FILTER {{ {type_clause} CONTROLLER: YOU }})'
+                    if _splice_activation_reduction(ability_lines, reduction):
+                        continue
                 ability_lines.append("")
                 ability_lines += matcher.match_static(line, card)
 
