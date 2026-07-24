@@ -2155,6 +2155,21 @@ class PatternMatcher:
                 "  }",
             ]
 
+        # "Prevent all damage that would be dealt to this creature."/etc. —
+        # a continuous prevention shield described as a lone STATIC line
+        # (rule 611/615), not inside a TRIGGERED/ACTIVATED/SPELL EFFECT
+        # list. Reuses the same _match_prevent logic match_effect uses,
+        # wrapped in STATIC { EFFECT: [ ] } to match the DAMAGE_UNPREVENTABLE
+        # precedent (Section 15.29).
+        if ll.startswith("prevent "):
+            prevented = self._match_prevent(line, card)
+            if prevented is not None:
+                return (
+                    ["  STATIC {", "    EFFECT: ["]
+                    + [f"      {p}" for p in prevented]
+                    + ["    ]", "  }"]
+                )
+
         return [f"  # SPEC_GAP: static pattern unmatched: {line}"]
 
     def _parse_keyword_grants(self, text: str) -> list[str]:
@@ -2397,6 +2412,16 @@ class PatternMatcher:
         # ── CHOICE ────────────────────────────────────────────────────────
         if re.match(r'^choose (one|two|one or more|one or both)', ll):
             return self._match_choice(text, card)
+
+        # ── PREVENT (Section 15.0) ──────────────────────────────────────────
+        # Fully specified since before this session but never wired to a
+        # single parser pattern (grep for "PREVENT" in this file found
+        # nothing before this fix) — 145 lines across the full Scryfall pool
+        # were falling into the generic "effect not matched" gap.
+        if ll.startswith("prevent "):
+            prevented = self._match_prevent(text, card)
+            if prevented is not None:
+                return prevented
 
         # "Draw a card if it was attacking. Otherwise, each opponent loses N
         # life." (Zurgo Stormrender) — checked before the generic DRAW
@@ -3779,6 +3804,120 @@ class PatternMatcher:
 
         # ── SURVIVE UNMATCHED ─────────────────────────────────────────────
         return [f"# SPEC_GAP: effect not matched: {text}"]
+
+    def _prevent_subject_filter(self, obj: str, card: dict) -> Optional[str]:
+        """A PREVENT TARGET/SOURCE value for a bare (non-"target X") subject
+        phrase. PREVENT's own field type (Section 15.0) is a single object
+        reference or player descriptor — it has no documented FILTER/
+        collection support (unlike DESTROY/EXILE/MOVE) — so collection
+        phrases ("creatures you control", "players") return None and the
+        caller gaps honestly rather than guess at unprecedented syntax."""
+        obj = obj.strip().lower()
+        if obj in ("this creature", "this permanent"):
+            return "SELF"
+        if obj == "enchanted creature":
+            subtypes = card.get("subtypes", "").lower()
+            return "$enchanted" if "aura" in subtypes else None
+        if obj == "you":
+            return "YOU"
+        return None
+
+    def _match_prevent(self, text: str, card: dict) -> Optional[list[str]]:
+        """'Prevent the next N/X damage...'/'Prevent all [combat] damage...'
+        -> PREVENT { } (Section 15.0). Returns None for unrecognized shapes
+        (multi-target division, "noncombat", collection subjects, compound
+        multi-sentence riders) so the caller falls back to an honest gap."""
+        ll = text.strip().rstrip('.')
+
+        # "Prevent the next N/X damage that would be dealt to <target> this
+        # turn." — a fresh targeting decision, so declare TARGET separately
+        # (PREVENT's own TARGET field is a reference, not a sub-block) and
+        # reference it, mirroring how other effects in this file bind then
+        # reuse $target (e.g. Cerebral Vortex's TARGET-then-DRAW-then-DAMAGE).
+        m = re.match(
+            r'^prevent the next (\d+|x) damage that would be dealt to (any target|target .+?)(?: this turn)?$',
+            ll, re.IGNORECASE)
+        if m:
+            amount, target_text = m.groups()
+            amount = amount.upper() if amount.lower() == 'x' else amount
+            tc = ("CREATURE, PLANESWALKER, PLAYER" if "any target" in target_text.lower()
+                  else _target_class_for(target_text.lower()))
+            return [
+                f"TARGET {{ TARGET_CLASSES: [{tc}] }} AS $prevent_target",
+                f"PREVENT {{ TARGET: $prevent_target AMOUNT: {amount} }}",
+            ]
+
+        # "Prevent all combat damage that would be dealt this turn." — the
+        # spec's own worked "Fog pattern" example, verbatim.
+        if re.match(r'^prevent all combat damage that would be dealt this turn$', ll, re.IGNORECASE):
+            return ["PREVENT { AMOUNT: ALL DURATION: END_OF_COMBAT }"]
+
+        # "Prevent all [combat] damage that would be dealt to and dealt by
+        # <subject>[ this turn]." — the oracle-text phrasing elides the
+        # repeated subject ("to [X] and dealt by X"), it never actually
+        # repeats the noun, so this is matched as its own literal-connector
+        # pattern rather than a backreference. Checked before the plainer
+        # "to <subject>" pattern below so it isn't shadowed. "combat"
+        # narrows via DURATION: END_OF_COMBAT (the shield expires before any
+        # later noncombat damage this turn, same trick as the bare Fog
+        # pattern above) — "noncombat" has no equivalent trick and is left
+        # unmatched.
+        m = re.match(
+            r'^prevent all (combat |noncombat )?damage that would be dealt to and dealt by '
+            r'(.+?)(?: this turn)?$',
+            ll, re.IGNORECASE)
+        if m:
+            combat_qual, obj = m.groups()
+            if combat_qual and combat_qual.strip() == "noncombat":
+                return None
+            subject = self._prevent_subject_filter(obj, card)
+            if subject is None:
+                return None
+            lines = ["PREVENT {", f"  TARGET: {subject}", f"  SOURCE: {subject}", "  AMOUNT: ALL"]
+            if combat_qual and combat_qual.strip() == "combat":
+                lines.append("  DURATION: END_OF_COMBAT")
+            lines.append("}")
+            return lines
+
+        # "Prevent all [combat] damage that would be dealt to <subject>[
+        # this turn]." — target only, no source restriction.
+        m = re.match(
+            r'^prevent all (combat |noncombat )?damage that would be dealt to '
+            r'(.+?)(?: this turn)?$',
+            ll, re.IGNORECASE)
+        if m:
+            combat_qual, obj = m.groups()
+            if combat_qual and combat_qual.strip() == "noncombat":
+                return None
+            subject = self._prevent_subject_filter(obj, card)
+            if subject is None:
+                return None
+            lines = ["PREVENT {", f"  TARGET: {subject}", "  AMOUNT: ALL"]
+            if combat_qual and combat_qual.strip() == "combat":
+                lines.append("  DURATION: END_OF_COMBAT")
+            lines.append("}")
+            return lines
+
+        # "Prevent all [combat] damage that would be dealt by <subject>[
+        # this turn]." — no target restriction, only a source restriction.
+        m = re.match(
+            r'^prevent all (combat |noncombat )?damage that would be dealt by '
+            r'(.+?)(?: this turn)?$',
+            ll, re.IGNORECASE)
+        if m:
+            combat_qual, obj = m.groups()
+            if combat_qual and combat_qual.strip() == "noncombat":
+                return None
+            subject = self._prevent_subject_filter(obj, card)
+            if subject is None:
+                return None
+            lines = ["PREVENT {", f"  SOURCE: {subject}", "  AMOUNT: ALL"]
+            if combat_qual and combat_qual.strip() == "combat":
+                lines.append("  DURATION: END_OF_COMBAT")
+            lines.append("}")
+            return lines
+
+        return None
 
     def _match_damage(self, text: str, card: dict) -> list[str]:
         ll = text.lower().strip()
