@@ -2213,14 +2213,6 @@ class PatternMatcher:
                 effect_lines.append(f"# CHOICE_OPTION: {line[1:].strip()}")
                 continue
 
-            # Overload keyword on spell
-            if ll.startswith('overload'):
-                continue  # handled as KEYWORD on card
-
-            # Flash back on spell
-            if ll.startswith('flashback') or ll.startswith('harmonize'):
-                continue  # handled as KEYWORD on card
-
             matched = self.match_effect(line, card)
             effect_lines += matched
 
@@ -5258,10 +5250,28 @@ def assemble_cdl(card: dict, keyword_store: KeywordStore) -> str:
 
     # ── 6. For spells: build SPELL block ──────────────────────────────────
     if is_spell:
-        spell_effects = matcher.match_spell_body(oracle, card)
+        # Keyword lines on a spell (Kicker, Overload, Flashback, Buyback,
+        # Madness, ...) render as their own ability line, same as
+        # @EQUIP/@DISGUISE already do for permanents. Previously these fell
+        # into match_spell_body's generic line loop: most produced a
+        # confusing "effect not matched" gap (Kicker), while three
+        # (Overload/Flashback/Harmonize) were silently skipped with no gap
+        # marker at all — the ability was dropped from the output entirely.
+        spell_kw_lines = [l for l in lines
+                           if _is_keyword_line(re.sub(r'\s*\([^)]+\)', '', l).strip().rstrip('.'))]
+        spell_body_lines = [l for l in lines if l not in spell_kw_lines]
+        for kw_line in spell_kw_lines:
+            ability_lines.append("")
+            ability_lines += matcher.match_keyword_line(kw_line)
+
+        spell_body_text = "\n".join(spell_body_lines)
+        spell_effects = matcher.match_spell_body(spell_body_text, card)
         if any("CHOICE_OPTION:" in e for e in spell_effects):
-            # Reconstruct as CHOICE block
-            ability_lines += _build_choice_block(oracle, card, matcher)
+            # Reconstruct as CHOICE block. Pass the same keyword-filtered
+            # text used above — _build_choice_block's own preamble scan
+            # would otherwise re-process an already-emitted keyword line
+            # (e.g. "Kicker {2}{U}{U}") as a bogus second effect.
+            ability_lines += _build_choice_block(spell_body_text, card, matcher)
         else:
             ability_lines.append("")
             ability_lines.append("  SPELL {")

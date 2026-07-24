@@ -229,7 +229,7 @@
   },
   "Kicker": {
     "form": "parameterized",
-    "pattern": "^[Kk]icker (\\{[^}]+\\})$",
+    "pattern": "^[Kk]icker (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
     "cdl_template": "@KICKER(\"{cost}\")",
     "source": "builtin",
     "reviewed": true
