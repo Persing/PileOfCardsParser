@@ -852,6 +852,11 @@ class PatternMatcher:
         else:
             may, actual_effect = _extract_may(actual_effect)
             effect_lines = self.match_effect(actual_effect, card)
+            # "defending player" resolves to $event.defending (WHEN_ATTACKS
+            # exposes it) — bind the event only when actually referenced, to
+            # avoid adding a no-op "AS $event" to every other TRIGGERED block.
+            if "defending player" in actual_effect.lower():
+                event_block = _bind_event_block(event_block, "$event")
 
         result = ["  TRIGGERED {"]
         result += [f"    {e}" for e in event_block]
@@ -2176,6 +2181,48 @@ class PatternMatcher:
                 amount = "{ [" + ", ".join(f'"{s}"' for s in syms) + "] }"
             return [f"ADD_MANA {{ PLAYER: YOU AMOUNT: {amount} }}"]
 
+        # ── "half ... rounded down" (Lord Xander pattern, Section 15.30a) ──
+        m = re.match(r"^target opponent discards? half the cards in their hand,? rounded down$", ll)
+        if m:
+            return [
+                "TARGET { TARGET_CLASSES: [PLAYER] FILTER { OPPONENT } } AS $target",
+                "DISCARD { PLAYER: $target COUNT: FLOOR(COUNT($target.hand) / 2) }",
+            ]
+        m = re.match(r"^defending player mills half (?:their|its) library,? rounded down$", ll)
+        if m:
+            return ["MILL { PLAYER: $event.defending COUNT: FLOOR(COUNT($event.defending.library) / 2) }"]
+        m = re.match(
+            r"^target opponent sacrifices half the nonland permanents they control of their choice,? rounded down$", ll)
+        if m:
+            return [
+                "TARGET { TARGET_CLASSES: [PLAYER] FILTER { OPPONENT } } AS $target",
+                "SACRIFICE {",
+                "  PLAYER: $target",
+                "  FILTER {",
+                "    CATEGORY: NONLAND",
+                "    CONTROLLER: $target",
+                "    SELECTION: FLOOR(COUNT(BATTLEFIELD FILTER { CATEGORY: NONLAND CONTROLLER: $target }) / 2)",
+                "  }",
+                "}",
+            ]
+
+        # ── SACRIFICE (effect form, Section 15.30a) ────────────────────────
+        # Bare "sacrifice it"/"sacrifice self" and "sacrifice a/another
+        # <type>[ you control]" — SACRIFICE as an effect primitive (distinct
+        # from the ADDL_COST/cost-block form) had zero coverage in this
+        # matcher before now, despite being a very common idiom.
+        if ll in ("sacrifice it", "sacrifice this creature", "sacrifice self"):
+            return ["SACRIFICE { SELF }"]
+        m = re.match(r'^sacrifice (another|a|an) (\w+)(?: you control)?$', ll)
+        if m:
+            article, type_word = m.groups()
+            excl = " EXCEPT: SELF" if article == "another" else ""
+            if type_word == "permanent":
+                type_filter = "CONTROLLER: YOU"
+            else:
+                type_filter = f'TYPE: "{type_word.title()}" CONTROLLER: YOU'
+            return [f"SACRIFICE {{ FILTER {{ {type_filter} SELECTION: 1 }}{excl} }}"]
+
         # ── COUNTER ───────────────────────────────────────────────────────
         if re.match(r'^counter target (?:noncreature )?(?:spell|instant|sorcery|enchantment|artifact)', ll):
             filter_clause = _build_counter_filter(ll)
@@ -2463,6 +2510,23 @@ class PatternMatcher:
             count_filter = _per_clause_to_filter(count_clause)
             return [
                 f"GRANT {{ FILTER {{ TYPE: \"Creature\" CONTROLLER: YOU SELECTION: ALL }} POWER: +$X TOUGHNESS: +$X DURATION: END_OF_TURN WHERE: $X EQ {count_filter} }}"]
+
+        # ── Player-level counters (ADD_COUNTER applies to a player too) ────
+        m = re.match(r'^you get an? (\w+) counter$', ll)
+        if m:
+            return [f'ADD_COUNTER {{ YOU NAME: "{m.group(1)}" COUNT: 1 }}']
+        m = re.match(r'^each player gets an? (\w+) counter$', ll)
+        if m:
+            return [f'ADD_COUNTER {{ FILTER {{ TARGET_CLASSES: [PLAYER] SELECTION: ALL }} NAME: "{m.group(1)}" COUNT: 1 }}']
+
+        # ── ATTACH (Section 15.30b) ─────────────────────────────────────────
+        # "attach up to one target Equipment you control to it"
+        m = re.match(r'^attach up to one target equipment you control to (it|self)$', ll)
+        if m:
+            return [
+                "TARGET { TARGET_CLASSES: [PERMANENT] FILTER { TYPE: \"Equipment\" CONTROLLER: YOU } SELECTION: RANGE 0..1 } AS $target",
+                "ATTACH { $target TO: SELF }",
+            ]
 
         # Named subject pump: "Put three +1/+1 counters on [Cardname]. It gains trample until end of turn."
         m = re.match(r'^put (\w+) (\+1/\+1) counters on (?:' + re.escape(card_name) + r'|this creature)', ll)
