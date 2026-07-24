@@ -2941,6 +2941,17 @@ Keywords fall into three forms:
 @HORSEMANSHIP
 @BANDING
 @UNBLOCKABLE     # expands to CANT { SELF EFFECTS: [BLOCK] }
+@FEAR
+@INTIMIDATE
+@SHADOW
+@WITHER
+@PERSIST
+@UNDYING
+@INFECT
+@DELVE
+@SWAMPWALK
+@MOUNTAINWALK
+@PLAINSWALK
 ```
 
 **Parameterized:**
@@ -2981,6 +2992,12 @@ Keywords fall into three forms:
 @FLASHBACK("<mana expression>")
 @MIRACLE("<mana expression>")
 @ECHO("<mana expression>")
+@EVOKE("<mana expression>")
+@MADNESS("<mana expression>")
+@BLOODTHIRST(<N>)
+@SUSPEND(<N>, "<mana expression>")
+# Exile with N time counters instead of casting normally; remove a counter
+# each upkeep; when the last is removed, cast it without paying its mana cost
 @OFFERING("<subtype>")
 @READ_AHEAD
 @SURVEIL(<N>)
@@ -3231,6 +3248,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.63       |Batch of missing keyword macros added (Appendix A), all declarative tags with no new primitives: `@FEAR`/`@INTIMIDATE`/`@SHADOW`/`@WITHER`/`@PERSIST`/`@UNDYING`/`@INFECT`/`@DELVE`/`@SWAMPWALK`/`@MOUNTAINWALK`/`@PLAINSWALK` (simple, mirroring `@ISLANDWALK`/`@FORESTWALK`'s existing convention); `@ECHO`/`@EVOKE`/`@MADNESS` (mana-cost parameterized, mirroring `@DISGUISE`); `@BLOODTHIRST(<N>)` (mirroring `@TOXIC`/`@BUSHIDO`); `@SUSPEND(<N>, "<mana>")` (two-parameter, new `{cost2}` capture-group usage in `KeywordStore._render`, no template mechanism change needed). Also widened `Cycling`/`Equip` keyword_store patterns to accept multi-symbol mana costs (same fix as v0.62's Kicker). Found via full-Scryfall-pool analysis: these were the next-largest `UNKNOWN_KEYWORD` clusters after Enchant/Protection/Morph/Kicker|
 |v0.62       |`@MORPH("<mana>")` and `@MEGAMORPH("<mana>")` added (Appendix A) — same activation-cost-macro shape as `@DISGUISE` (cast face down for `{3}` as a 2/2, turn face up for this cost; Megamorph additionally puts a +1/+1 counter on it when turned up), not a new primitive; found via full-Scryfall-pool analysis as the single largest `UNKNOWN_KEYWORD` cluster (141 cards) after `Enchant` and `Protection` were fixed — keyword_store.json simply had no entry for either keyword|
 |v0.61       |`MAX_HAND_SIZE { PLAYER: <player descriptor> VALUE: N \| NONE }` added (Section 15.10a) — sets a player's maximum hand size, no prior primitive existed for this genuinely common template ("you have no maximum hand size," Reliquary Tower idiom); `@AMASS(<N>, "<subtype>")` added (Appendix A.2) — deliberately built from *existing* primitives only (`CASE`/`CREATE_TOKEN`/`ADD_COUNTER`/`CHOOSE`, rule 701.42), not a new core primitive, per explicit user pushback against adding one when composition already covers it; encoded: Thought Vessel, Sauron the Dark Lord|
 |v0.60       |`COPY_SPELL` — added a bare-subject form (`COPY_SPELL { $event ... }`) alongside the existing `TARGET { }` form, mirroring `MOVE`/`DESTROY`/`EXILE`'s established mutually-exclusive convention — closes "whenever you cast a spell, copy *that* spell" (no new targeting occurs, unlike "copy target spell"); also corrected a spec/parser mismatch — the field was documented as `NEW_TARGETS?: <BOOLEAN>` but the parser has shipped `RETARGET: OPTIONAL` since before this session (e.g. Stella Lee's activated ability) — spec renamed to match already-encoded output rather than the reverse; encoded: Fire Lord Azula, Ulalek Fused Atrocity|
@@ -3300,4 +3318,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.62. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.63. All prior versions are superseded.*

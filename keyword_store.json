@@ -180,7 +180,7 @@
   },
   "Equip": {
     "form": "parameterized",
-    "pattern": "^[Ee]quip (\\{[^}]+\\})$",
+    "pattern": "^[Ee]quip (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
     "cdl_template": "@EQUIP(\"{cost}\") AS $equipped",
     "source": "builtin",
     "reviewed": true
@@ -201,7 +201,7 @@
   },
   "Cycling": {
     "form": "parameterized",
-    "pattern": "^[Cc]ycling (\\{[^}]+\\})$",
+    "pattern": "^[Cc]ycling (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
     "cdl_template": "@CYCLING(\"{cost}\")",
     "source": "builtin",
     "reviewed": true
@@ -308,6 +308,118 @@
     "form": "parameterized",
     "pattern": "^[Mm]egamorph (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
     "cdl_template": "@MEGAMORPH(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Fear": {
+    "form": "simple",
+    "pattern": "^[Ff]ear$",
+    "cdl_template": "@FEAR",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Infect": {
+    "form": "simple",
+    "pattern": "^[Ii]nfect$",
+    "cdl_template": "@INFECT",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Shadow": {
+    "form": "simple",
+    "pattern": "^[Ss]hadow$",
+    "cdl_template": "@SHADOW",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Wither": {
+    "form": "simple",
+    "pattern": "^[Ww]ither$",
+    "cdl_template": "@WITHER",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Persist": {
+    "form": "simple",
+    "pattern": "^[Pp]ersist$",
+    "cdl_template": "@PERSIST",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Undying": {
+    "form": "simple",
+    "pattern": "^[Uu]ndying$",
+    "cdl_template": "@UNDYING",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Delve": {
+    "form": "simple",
+    "pattern": "^[Dd]elve$",
+    "cdl_template": "@DELVE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Intimidate": {
+    "form": "simple",
+    "pattern": "^[Ii]ntimidate$",
+    "cdl_template": "@INTIMIDATE",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Swampwalk": {
+    "form": "simple",
+    "pattern": "^[Ss]wampwalk$",
+    "cdl_template": "@SWAMPWALK",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Mountainwalk": {
+    "form": "simple",
+    "pattern": "^[Mm]ountainwalk$",
+    "cdl_template": "@MOUNTAINWALK",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Plainswalk": {
+    "form": "simple",
+    "pattern": "^[Pp]lainswalk$",
+    "cdl_template": "@PLAINSWALK",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Echo": {
+    "form": "parameterized",
+    "pattern": "^[Ee]cho (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@ECHO(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Evoke": {
+    "form": "parameterized",
+    "pattern": "^[Ee]voke (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@EVOKE(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Bloodthirst": {
+    "form": "parameterized",
+    "pattern": "^[Bb]loodthirst (\\d+|X)$",
+    "cdl_template": "@BLOODTHIRST({n})",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Madness": {
+    "form": "parameterized",
+    "pattern": "^[Mm]adness (\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@MADNESS(\"{cost}\")",
+    "source": "builtin",
+    "reviewed": true
+  },
+  "Suspend": {
+    "form": "complex",
+    "pattern": "^[Ss]uspend (\\d+)[—-]+(\\{[^}]+(?:\\}\\{[^}]+)*\\})$",
+    "cdl_template": "@SUSPEND({n}, \"{cost2}\")",
     "source": "builtin",
     "reviewed": true
   },
