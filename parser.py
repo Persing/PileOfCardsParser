@@ -1119,6 +1119,18 @@ class PatternMatcher:
         # ── Dies events ────────────────────────────────────────────────────
         if re.match(r'when(?:ever)? (?:this creature|' + name_pattern + r') dies', ll):
             return ["WHEN_DIES { FILTER { SELF } }"]
+        # "When enchanted/equipped creature dies" (Demonic Vigor, Squee's
+        # Embrace) — a triggered ability printed on the Aura/Equipment
+        # itself, referencing the object it's attached to rather than
+        # itself; $enchanted/$equipped is already bound card-wide via the
+        # header's @ENCHANT/@EQUIP(...) AS $<n>. Exact match, not a prefix
+        # check — "dies" can carry a trailing qualifier ("...dies this
+        # turn", conditional clauses) that would otherwise be silently
+        # dropped rather than gapped.
+        if re.match(r"^when(?:ever)? enchanted creature dies$", ll):
+            return ["WHEN_DIES { FILTER { $enchanted } }"]
+        if re.match(r"^when(?:ever)? equipped creature dies$", ll):
+            return ["WHEN_DIES { FILTER { $equipped } }"]
         m = re.match(r'when(?:ever)? (?:a|an|another) (\w+) (?:you control )?dies', ll)
         if m:
             type_word = m.group(1).title()
@@ -1158,6 +1170,16 @@ class PatternMatcher:
         # plural verb form ("Raph & Mikey attack") even for a single card.
         if re.match(r'when(?:ever)? (?:this (?:creature|vehicle)|' + name_pattern + r') attacks?', ll):
             return ["WHEN_ATTACKS { FILTER { SELF } }"]
+        # "Whenever equipped/enchanted creature attacks" (Atomic
+        # Microsizer, Fractal Harness) — same self-vs-attached-object
+        # distinction as the dies events above. Exact match, not a prefix
+        # check — Seraphic Greatsword's "...attacks the player with the
+        # most life or tied for most life" showed a startswith check
+        # silently drops a real targeting qualifier instead of gapping it.
+        if re.match(r"^when(?:ever)? equipped creature attacks?$", ll):
+            return ["WHEN_ATTACKS { FILTER { $equipped } }"]
+        if re.match(r"^when(?:ever)? enchanted creature attacks?$", ll):
+            return ["WHEN_ATTACKS { FILTER { $enchanted } }"]
         if re.match(r'when(?:ever)? (?:a |another )?creature you control attacks', ll):
             excl = " EXCEPT: SELF" if "another" in ll else ""
             return [f'WHEN_ATTACKS {{ FILTER {{ TYPE: "Creature" CONTROLLER: YOU{excl} }} }}']
