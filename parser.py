@@ -2297,14 +2297,37 @@ class PatternMatcher:
             result += ["      }", "    ]", "  }"]
             return result
 
-        # has [keywords and/or abilities]
+        # has [keywords and/or abilities][ as long as/if you control a/an
+        # <Type>] — the condition scopes the whole STATIC ability (CONDITION
+        # field, Section 15.25), not the GRANT itself. Only the single-type
+        # "you control a/an <Type>" shape is handled; color-OR ("a black or
+        # green permanent") and other compound conditions ("no other
+        # creatures", "this creature is enchanted") fall through to an
+        # honest gap rather than guess at unprecedented CONDITION syntax.
         m = re.match(r'^(?:equipped|enchanted) creature has (.+)', ll)
         if m:
             grants_text = m.group(1)
+            condition = None
+            cond_m = re.search(r'\s+(?:as long as|if) you control an? (\w+)$', grants_text)
+            if cond_m:
+                remainder = grants_text[:cond_m.start()]
+                # Only treat this as a single CONDITION over the whole grant
+                # when there's exactly one condition clause in the sentence
+                # — a per-item conditional list ("lifelink if you control a
+                # cleric, deathtouch if you control a rogue, ...") would
+                # otherwise get one item's condition silently applied to
+                # every other item too. Caught by testing against Multiclass
+                # Baldric, which has exactly this shape.
+                if not re.search(r'\bif\b|\bas long as\b', remainder):
+                    type_word = _singularize(cond_m.group(1)).title()
+                    condition = f'COUNT(BATTLEFIELD FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }}) GTE 1'
+                    grants_text = remainder
             grants = self._parse_keyword_grants(grants_text)
             for g in grants:
                 result.append(f"        {g}")
             result += ["      }", "    ]", "  }"]
+            if condition:
+                result.insert(1, f"    CONDITION: {condition}")
             return result
 
         # fallback
@@ -4504,7 +4527,37 @@ class PatternMatcher:
                     else:
                         token_lines.append(f"  # SPEC_GAP: token ability not matched: {inner}")
                 else:
-                    grants = self._parse_keyword_grants(abilities)
+                    ab = abilities.strip().rstrip('.')
+                    # Trailing token NAME clause: "with flying named
+                    # Butterfly" — the token's flavor name (CREATE_TOKEN's
+                    # own documented NAME field), not part of its ability
+                    # list. Previously swallowed whole into the keyword
+                    # capture, producing "flying named butterfly" as one
+                    # bogus UNKNOWN_KEYWORD fragment.
+                    name_m = re.search(r'\s+named (\w+)$', ab, re.IGNORECASE)
+                    token_name = None
+                    if name_m:
+                        token_name = name_m.group(1).title()
+                        ab = ab[:name_m.start()]
+                    # Trailing entry-state clause: "with flying that's
+                    # tapped and attacking that player" / "...that's
+                    # attacking" / "...that's blocking that creature" —
+                    # describes how the token enters the battlefield, same
+                    # STATE field the prefix "tapped and attacking" form
+                    # above already uses, not part of the ability list.
+                    state_m = re.search(
+                        r"\s+that'?s? (tapped and attacking|tapped|attacking|blocking)"
+                        r"(?: (?:that |the )?(?:player|creature))?$",
+                        ab, re.IGNORECASE)
+                    trailing_state = None
+                    if state_m:
+                        trailing_state = state_m.group(1).upper().replace(' AND ', '_AND_')
+                        ab = ab[:state_m.start()]
+                    if trailing_state and not state:
+                        token_lines.append(f"  STATE: {trailing_state}")
+                    if token_name:
+                        token_lines.append(f'  NAME: "{token_name}"')
+                    grants = self._parse_keyword_grants(ab) if ab.strip() else []
                     for g in grants:
                         token_lines.append(f"  {g}")
             token_lines.append("} AS $token" if post_lines else "}")
