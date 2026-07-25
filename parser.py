@@ -2028,6 +2028,39 @@ class PatternMatcher:
                 "  }",
             ]
 
+        # "You may cast/play this card from <zone>." — a bare alternate-
+        # casting permission. CAST/PLAY (Section 15.34/15.34a) already
+        # document a general-purpose FROM field for exactly this ("cast a
+        # spell selected from a zone"), so this composes GRANT + CAST/PLAY
+        # rather than introducing anything new. Zone-parameterized so
+        # exile and the command zone are covered by the same pattern as
+        # graveyard, not just graveyard specifically. Note: this differs
+        # from the KEYWORD("Flashback")/KEYWORD("Harmonize") macro
+        # definitions elsewhere in the spec, which use a dedicated
+        # ALT_CAST { CAST_FROM: ... } block — that construct is documented
+        # only inside named KEYWORD(...) macro bodies (Section 2.4), not as
+        # a standalone card ability, so it wasn't reused here; flagged for
+        # review rather than guessed at blind. Condition-gated ("...as long
+        # as you control a Zombie") and extra-cost ("...by discarding a
+        # card...") variants aren't attempted — no clear documented way to
+        # attach either to this composition without guessing.
+        zone_m = re.match(r'^you may (cast|play) this card from (your graveyard|exile|the command zone)\.?$', ll)
+        if zone_m:
+            verb, zone_text = zone_m.groups()
+            zone = {"your graveyard": "YOU.graveyard", "exile": "YOU.exile",
+                     "the command zone": "COMMAND_ZONE"}[zone_text]
+            action = "CAST" if verb == "cast" else "PLAY"
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      GRANT {",
+                "        SELF",
+                f"        {action} {{ SELF FROM: {zone} }}",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
         # "You may play lands from your graveyard"
         if "may play lands from your graveyard" in ll:
             return [
