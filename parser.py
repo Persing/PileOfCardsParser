@@ -1047,6 +1047,39 @@ class PatternMatcher:
         self_type_words = ("creature|permanent|artifact|enchantment|equipment|aura|land|"
                             "vehicle|spacecraft|class|case")
 
+        # ── Compound "X or Y" trigger (Section 5, v0.68's EVENTS: [...]) ────
+        # "Whenever this creature enters or attacks, ..." is one ability
+        # firing off either of two event types with the same EFFECT, not
+        # two abilities that happen to share text. The right-hand clause
+        # typically elides the repeated subject ("enters or attacks" =
+        # "enters or [this creature] attacks") — reconstruct it, then
+        # recurse each half through the normal per-event matching below.
+        # Declines (falls through to the single-clause path, and
+        # ultimately an honest whole-sentence gap) unless BOTH halves
+        # resolve to a real event and the right-hand side doesn't name a
+        # different subject of its own ("...or the creature it haunts
+        # dies" — Haunt's cross-reference, a different composition
+        # entirely, not attempted).
+        or_m = re.match(
+            r'^(when(?:ever)?)\s+((?:this (?:' + self_type_words + r')|' + name_pattern + r'))\s+'
+            r'(.+?)\s+or\s+(.+)$', ll)
+        if or_m:
+            lead_word, subject, verb1, tail = or_m.groups()
+            tail_has_own_subject = re.match(
+                r'^(?:this |a |an |another |the |' + name_pattern + r')\b', tail)
+            if not tail_has_own_subject:
+                clause1 = f"{lead_word} {subject} {verb1}"
+                clause2 = f"{lead_word} {subject} {tail}"
+                event1 = self._build_event_block(clause1, card)
+                event2 = self._build_event_block(clause2, card)
+                if (not any('# SPEC_GAP' in l for l in event1)
+                        and not any('# SPEC_GAP' in l for l in event2)):
+                    # Flatten rather than nest if either half is itself a
+                    # three-way "X or Y or Z" compound.
+                    sub1 = event1[1:-1] if event1[0].strip() == "EVENTS: [" else event1
+                    sub2 = event2[1:-1] if event2[0].strip() == "EVENTS: [" else event2
+                    return ["EVENTS: ["] + [f"  {l}" for l in sub1] + [f"  {l}" for l in sub2] + ["]"]
+
         # ── Phase/step events ──────────────────────────────────────────────
         if re.match(r'at the beginning of your upkeep', ll):
             return ["WHEN_UPKEEP_BEGIN { FILTER { YOU } }"]
@@ -1064,8 +1097,16 @@ class PatternMatcher:
             return ["WHEN_COMBAT_BEGIN { FILTER { YOU } }"]
 
         # ── ETB events ─────────────────────────────────────────────────────
+        # Anchored to end-of-clause, not just the "enters" prefix — an
+        # unanchored match here silently truncated any qualified/compound
+        # trigger ("enters and isn't blocked", "enters from your
+        # graveyard", "enters or dies") to a bare ETB, discarding the
+        # qualifier with no gap marker at all. Found via a 319-card audit
+        # across ETB/DIES/ATTACKS: compound "X or Y" triggers are handled
+        # above (EVENTS, v0.68); anything else with a real qualifier now
+        # correctly falls through to an honest gap instead.
         if re.match(r'when(?:ever)? (?:this (?:' + self_type_words + r')|' +
-                    name_pattern + r') enters', ll):
+                    name_pattern + r') enters\.?$', ll):
             return ["@WHEN_ETB { FILTER { SELF } }"]
 
         # ETB with a power filter — "a creature you control with power N or greater enters"
@@ -1117,7 +1158,9 @@ class PatternMatcher:
             return [f'WHEN_ETB {{ FILTER {{ {type_clause} CONTROLLER: YOU }} }}']
 
         # ── Dies events ────────────────────────────────────────────────────
-        if re.match(r'when(?:ever)? (?:this creature|' + name_pattern + r') dies', ll):
+        # Anchored — see the ETB events comment above for why (same
+        # silent-truncation risk: "dies during combat", "dies or...").
+        if re.match(r'when(?:ever)? (?:this creature|' + name_pattern + r') dies\.?$', ll):
             return ["WHEN_DIES { FILTER { SELF } }"]
         # "When enchanted/equipped creature dies" (Demonic Vigor, Squee's
         # Embrace) — a triggered ability printed on the Aura/Equipment
@@ -1140,9 +1183,10 @@ class PatternMatcher:
 
         # ── Leaves-battlefield events ───────────────────────────────────────
         # Distinct from WHEN_DIES — any zone change off the battlefield
-        # (bounce, exile, sacrifice, death), not just death.
+        # (bounce, exile, sacrifice, death), not just death. Anchored —
+        # see the ETB events comment above for why.
         if re.match(r'when(?:ever)? (?:this (?:' + self_type_words + r')|' +
-                    name_pattern + r') leaves the battlefield', ll):
+                    name_pattern + r') leaves the battlefield\.?$', ll):
             return ["WHEN_LEAVES_BATTLEFIELD { FILTER { SELF } } AS $event"]
         m = re.match(r'when(?:ever)? (?:a|an|another) (\w+)(?: (token))? (?:you control )?leaves the battlefield', ll)
         if m:
@@ -1168,7 +1212,10 @@ class PatternMatcher:
         # ── Attack events ──────────────────────────────────────────────────
         # "attacks?" — compound/partner names ("Raph & Mikey") take the
         # plural verb form ("Raph & Mikey attack") even for a single card.
-        if re.match(r'when(?:ever)? (?:this (?:creature|vehicle)|' + name_pattern + r') attacks?', ll):
+        # Anchored — see the ETB events comment above for why (same
+        # silent-truncation risk: "attacks and isn't blocked", "attacks
+        # the player with the most life", "attacks while saddled", ...).
+        if re.match(r'when(?:ever)? (?:this (?:creature|vehicle)|' + name_pattern + r') attacks?\.?$', ll):
             return ["WHEN_ATTACKS { FILTER { SELF } }"]
         # "Whenever equipped/enchanted creature attacks" (Atomic
         # Microsizer, Fractal Harness) — same self-vs-attached-object
@@ -1206,6 +1253,16 @@ class PatternMatcher:
         if m:
             type_word = _singularize(m.group(1)).title()
             return [f'WHEN_ATTACKS {{ FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }} }}']
+
+        # ── Block events ───────────────────────────────────────────────────
+        # WHEN_BLOCKS itself has been documented since before this session
+        # (Section 5) but never had a self-reference branch wired at all —
+        # same "documented, never wired" gap as several keywords fixed
+        # earlier this session, just for an event instead of a keyword.
+        # Anchored from the start, unlike its older siblings above — no
+        # legacy unanchored version of this branch ever shipped.
+        if re.match(r'when(?:ever)? (?:this creature|' + name_pattern + r') blocks?\.?$', ll):
+            return ["WHEN_BLOCKS { FILTER { SELF } }"]
 
         # ── Cast events ────────────────────────────────────────────────────
         # Plain "Whenever you cast a spell" (Ms. Bumbleflower) — no color,
@@ -5701,7 +5758,15 @@ def _bind_event_block(event_block: list[str], var_name: str) -> list[str]:
     effect lines can reference the bound event (e.g. $event.source.controller).
     No-op if the block is already bound to that name, or if the "event block"
     is actually an unmatched-event gap marker (nothing to bind to — appending
-    would corrupt the gap message)."""
+    would corrupt the gap message). An EVENTS: [...] compound block (v0.68)
+    binds each sub-event individually — $event must resolve correctly
+    regardless of which one actually fired, not just the last."""
+    if event_block and event_block[0].strip() == "EVENTS: [":
+        bound = [event_block[0]]
+        for line in event_block[1:-1]:
+            bound.append(line if line.rstrip().endswith(f"AS {var_name}") else f"{line} AS {var_name}")
+        bound.append(event_block[-1])
+        return bound
     last = event_block[-1]
     if "# SPEC_GAP:" in last:
         return event_block
