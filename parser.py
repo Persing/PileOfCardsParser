@@ -1845,7 +1845,17 @@ class PatternMatcher:
             excl = " EXCEPT: SELF" if qualifier and "other" in qualifier else ""
             filter_line = f'        FILTER {{ TYPE: "{type_name}" CONTROLLER: YOU SELECTION: ALL{excl} }}'
             pump_m = re.match(r'^([+\-]\d+)/([+\-]\d+)$', grant_text)
-            if pump_m:
+            # "get +N/+N and have/has/gain <keyword-list>" (Feline Sovereign,
+            # Devil Dinosaur) — previously fed whole into
+            # _parse_keyword_grants, which has no notion of a P/T pump and
+            # produced "+1/+1" and "have <keyword>" (has-prefix intact)
+            # garbage fragments instead of composing both fields.
+            compound_m = re.match(r'^([+\-]\d+)/([+\-]\d+) and (?:have|has|gain) (.+)$', grant_text)
+            if compound_m:
+                pw, tg, kw_text = compound_m.groups()
+                body = [f"        POWER: {pw}", f"        TOUGHNESS: {tg}"]
+                body += [f"        {g}" for g in self._parse_keyword_grants(kw_text)]
+            elif pump_m:
                 body = [f"        POWER: {pump_m.group(1)}", f"        TOUGHNESS: {pump_m.group(2)}"]
             else:
                 body = [f"        {g}" for g in self._parse_keyword_grants(grant_text)]
@@ -2210,11 +2220,21 @@ class PatternMatcher:
 
     def _parse_keyword_grants(self, text: str) -> list[str]:
         """Convert 'haste and lifelink' or 'flying' into @KEYWORD lines."""
+        stripped = text.strip()
+        # A fully quoted clause is a granted ability description (a whole
+        # TRIGGERED/STATIC sub-ability granted as text, e.g. Crystalline
+        # Nautilus's "has \"When this creature becomes the target ...,
+        # sacrifice it.\""), not a keyword list — splitting it on internal
+        # commas/"and" would shatter one honest gap into several bogus
+        # UNKNOWN_KEYWORD fragments. Same guard already used for
+        # CREATE_TOKEN's quoted ability capture.
+        if re.match(r'^".+"$', stripped):
+            return [f"# UNKNOWN_KEYWORD: {stripped}"]
         # Split on "and" and "," — _fold_protection_parts re-merges a
         # compound "protection from X, from Y, and from Z" back together
         # (see match_keyword_line for the same fold, applied to static
         # keyword lines rather than dynamically granted ones).
-        raw_parts = re.split(r',\s*|\s+and\s+', text.strip().rstrip('.'))
+        raw_parts = re.split(r',\s*|\s+and\s+', stripped.rstrip('.'))
         result = []
         for part in _fold_protection_parts(raw_parts):
             if not part:
@@ -2320,6 +2340,20 @@ class PatternMatcher:
             rider = re.search(r'for each (.+)', ll)
             if rider:
                 result.append(f"        # PER: {rider.group(1)}")
+            else:
+                # "and has <keyword-list>" — this regex isn't end-anchored,
+                # so without this check it silently matched on the P/T
+                # prefix alone and dropped the trailing grant entirely, no
+                # gap marker at all (Runechanter's Pike-shape cards with the
+                # reverse order, "has X and gets Y", are handled by the
+                # "has (.+)" branch below instead).
+                tail = ll[m.end():].strip()
+                and_has_m = re.match(r'^and has (.+)$', tail)
+                if and_has_m:
+                    for g in self._parse_keyword_grants(and_has_m.group(1)):
+                        result.append(f"        {g}")
+                elif tail:
+                    result.append(f"        # SPEC_GAP: equipped grant trailing clause: {tail}")
             result += ["      }", "    ]", "  }"]
             return result
 
@@ -2333,6 +2367,36 @@ class PatternMatcher:
         m = re.match(r'^(?:equipped|enchanted) creature has (.+)', ll)
         if m:
             grants_text = m.group(1)
+            # "<keyword-list> and gets ±N/±N[, where X is <count clause>]" —
+            # the reverse order of the "gets...and has" branch above
+            # (Runechanter's Pike). Strip the pump tail off before feeding
+            # the remainder to _parse_keyword_grants, which otherwise had no
+            # way to recognize "gets +x/+0" or "where x is ..." as anything
+            # but a (bogus) keyword and produced garbage UNKNOWN_KEYWORD
+            # fragments for both.
+            pump_lines = []
+            pump_m = re.search(
+                r'\s+and gets ([+\-]\d+|[+\-]x)/([+\-]\d+|[+\-]x)(?:,?\s+where x is (?:the number of )?(.+))?$',
+                grants_text)
+            if pump_m:
+                pw, tg, count_clause = pump_m.groups()
+                grants_text = grants_text[:pump_m.start()]
+                if count_clause is None:
+                    pump_lines = [f"        POWER: {pw.upper()}", f"        TOUGHNESS: {tg.upper()}"]
+                elif ' and ' in count_clause or ' or ' in count_clause:
+                    # A compound zone+type clause ("instant and sorcery cards
+                    # in your graveyard") — _per_clause_to_filter can't
+                    # express a zone AND a type filter together and would
+                    # silently drop one of them, so gap this honestly rather
+                    # than emit a count expression that's quietly wrong.
+                    pump_lines = [f"        # SPEC_GAP: dynamic pump count: {count_clause}"]
+                else:
+                    count_filter = _per_clause_to_filter(count_clause)
+                    pw_line = f"+{count_filter}" if pw.lower() == '+x' else (
+                        f"-{count_filter}" if pw.lower() == '-x' else pw.upper())
+                    tg_line = f"+{count_filter}" if tg.lower() == '+x' else (
+                        f"-{count_filter}" if tg.lower() == '-x' else tg.upper())
+                    pump_lines = [f"        POWER: {pw_line}", f"        TOUGHNESS: {tg_line}"]
             condition = None
             cond_m = re.search(r'\s+(?:as long as|if) you control an? (\w+)$', grants_text)
             if cond_m:
@@ -2348,6 +2412,7 @@ class PatternMatcher:
                     type_word = _singularize(cond_m.group(1)).title()
                     condition = f'COUNT(BATTLEFIELD FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }}) GTE 1'
                     grants_text = remainder
+            result += pump_lines
             grants = self._parse_keyword_grants(grants_text)
             for g in grants:
                 result.append(f"        {g}")

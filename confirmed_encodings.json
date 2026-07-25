@@ -87,8 +87,8 @@
       "subtypes": "[Aura]",
       "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has trample.\nWhen a creature with mana value 6 or greater enters, you may return this card from your graveyard to the battlefield attached to that creature."
     },
-    "output": "CARD {\n  NAME: \"Dragon Fangs\"\n  MANA_COST: \"{1}{G}\"\n  TYPES: [\"Enchantment\"]\n  SUBTYPES: [\"Aura\"]\n\n  @ENCHANT(FILTER { TYPE: \"Creature\" }) AS $enchanted\n\n  STATIC {\n    EFFECT: [\n      GRANT { $enchanted\n        POWER: +1\n        TOUGHNESS: +1\n      }\n    ]\n  }\n\n  TRIGGERED {\n    # SPEC_GAP: event not matched: When a creature with mana value 6 or greater enters\n    EFFECT: [\n      MOVE {\n        SELF\n        ZONE: YOU.graveyard\n        TO: BATTLEFIELD\n        MAY: TRUE\n      }\n      ATTACH { SELF TO: $event }\n    ]\n  }\n}\n",
-    "note": "Self-graveyard-return + ATTACH { SELF TO: $event }"
+    "output": "CARD {\n  NAME: \"Dragon Fangs\"\n  MANA_COST: \"{1}{G}\"\n  TYPES: [\"Enchantment\"]\n  SUBTYPES: [\"Aura\"]\n\n  @ENCHANT(FILTER { TYPE: \"Creature\" }) AS $enchanted\n\n  STATIC {\n    EFFECT: [\n      GRANT { $enchanted\n        POWER: +1\n        TOUGHNESS: +1\n        @TRAMPLE\n      }\n    ]\n  }\n\n  TRIGGERED {\n    # SPEC_GAP: event not matched: When a creature with mana value 6 or greater enters\n    EFFECT: [\n      MOVE {\n        SELF\n        ZONE: YOU.graveyard\n        TO: BATTLEFIELD\n        MAY: TRUE\n      }\n      ATTACH { SELF TO: $event }\n    ]\n  }\n}\n",
+    "note": "Self-graveyard-return + ATTACH { SELF TO: $event }; re-confirmed after fixing the equipped-grant compound gets+has silent-drop bug (trample was being dropped entirely, no gap marker)"
   },
   {
     "card": {
