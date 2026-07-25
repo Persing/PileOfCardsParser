@@ -2413,6 +2413,95 @@ class PatternMatcher:
             break
         return text, extra, sibling
 
+    def _parse_equipped_condition(self, clause: str, binding: str) -> Optional[str]:
+        """
+        "as long as <clause>" for an equipped/enchanted grant's own WHEN/
+        CONDITION, self-referential (about the equipped/enchanted object
+        itself) or opponent-count-based. Reuses existing vocabulary only —
+        the `.attacking` boolean accessor (Appendix D), and the `IN`
+        membership operator against a `FILTER`-scoped collection (Section
+        16) to ask "is this object white/a Zombie/etc." without needing a
+        dedicated `.color`/`.subtypes` property accessor that doesn't
+        exist. Returns None for anything else, so the caller can decline
+        the whole composition rather than guess.
+        """
+        clause = clause.strip()
+        if clause in ("it's attacking", "its attacking"):
+            return f"{binding}.attacking"
+        m = re.match(r"^it'?s (white|blue|black|red|green|colorless)$", clause)
+        if m:
+            return f'{binding} IN BATTLEFIELD FILTER {{ COLOR: {_color_word_to_symbol(m.group(1))} }}'
+        m = re.match(r"^it'?s an? ([\w\s]+)$", clause)
+        if m:
+            type_word = _singularize(m.group(1)).title()
+            return f'{binding} IN BATTLEFIELD FILTER {{ TYPE: "{type_word}" }}'
+        m = re.match(r"^an opponent controls an? (white|blue|black|red|green|colorless) permanent$", clause)
+        if m:
+            sym = _color_word_to_symbol(m.group(1))
+            return f'COUNT(BATTLEFIELD FILTER {{ COLOR: {sym} CONTROLLER: OPPONENT }}) GTE 1'
+        return None
+
+    def _parse_equipped_otherwise(self, clause: str, binding: str) -> Optional[list]:
+        """The "otherwise, <clause>" branch of a conditional equipped/enchanted
+        pump — either a fallback pump or a simple attack/block restriction.
+        Returns None (decline) for anything else."""
+        clause = clause.strip()
+        m = re.match(r'^gets? ([+\-]\d+)/([+\-]\d+)$', clause)
+        if m:
+            return [f"GRANT {{ {binding} POWER: {m.group(1)} TOUGHNESS: {m.group(2)} }}"]
+        if clause == "can't attack or block":
+            return [f"CANT {{ {binding} EFFECTS: [ATTACK] }}", f"CANT {{ {binding} EFFECTS: [BLOCK] }}"]
+        if clause == "can't attack":
+            return [f"CANT {{ {binding} EFFECTS: [ATTACK] }}"]
+        if clause == "can't block":
+            return [f"CANT {{ {binding} EFFECTS: [BLOCK] }}"]
+        return None
+
+    def _try_conditional_equipped_grant(self, ll: str, binding: str) -> Optional[list]:
+        """
+        "Equipped/Enchanted creature gets +A/+B as long as <condition>[.
+        Otherwise, it <otherwise>]." — composes a single-branch CONDITION
+        (no "otherwise") or a binary CASE (Section 16) when one is present.
+        Declines (returns None) unless BOTH the condition and any
+        "otherwise" clause are shapes _parse_equipped_condition/
+        _parse_equipped_otherwise recognize — a partial composition that
+        silently dropped the "otherwise" half would be worse than the
+        honest gap the caller falls back to.
+        """
+        m = re.match(
+            r"^(?:equipped|enchanted) creature gets ([+\-]\d+)/([+\-]\d+) as long as (.+?)"
+            r"(?:\.\s*otherwise,?\s*(?:it\s+)?(.+))?$", ll)
+        if not m:
+            return None
+        pw, tg, when_clause, otherwise_clause = m.groups()
+        condition = self._parse_equipped_condition(when_clause, binding)
+        if condition is None:
+            return None
+        then_line = f"GRANT {{ {binding} POWER: {pw} TOUGHNESS: {tg} }}"
+        if otherwise_clause:
+            else_lines = self._parse_equipped_otherwise(otherwise_clause, binding)
+            if else_lines is None:
+                return None
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      CASE {",
+                f"        WHEN: {condition}",
+                f"        THEN: [ {then_line} ]",
+                f"        ELSE: [ {' '.join(else_lines)} ]",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+        return [
+            "  STATIC {",
+            f"    CONDITION: {condition}",
+            "    EFFECT: [",
+            f"      {then_line}",
+            "    ]",
+            "  }",
+        ]
+
     def match_equipped_grant(self, line: str, card: dict) -> list[str]:
         """
         Handle static grants via $equipped or $enchanted binding.
@@ -2422,6 +2511,27 @@ class PatternMatcher:
         """
         ll = line.lower().strip().rstrip('.')
         binding = "$equipped" if ll.startswith("equipped") else "$enchanted"
+
+        # "can't be blocked by <color> creatures" — a bare top-level
+        # restriction line (the Scarab cycle's first ability), not a
+        # trailing clause on a pump/keyword grant.
+        m = re.match(r"^(?:equipped|enchanted) creature can't be blocked by (\w+) creatures$", ll)
+        if m:
+            sym = _color_word_to_symbol(m.group(1))
+            return [
+                "  STATIC {",
+                "    EFFECT: [",
+                "      CANT {",
+                f"        FILTER {{ COLOR: {sym} SELECTION: ALL }}",
+                f"        EFFECTS: [ BLOCK {{ {binding} }} ]",
+                "      }",
+                "    ]",
+                "  }",
+            ]
+
+        conditional = self._try_conditional_equipped_grant(ll, binding)
+        if conditional is not None:
+            return conditional
 
         result = [
             "  STATIC {",
