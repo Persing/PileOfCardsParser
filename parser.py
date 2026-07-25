@@ -2216,6 +2216,70 @@ class PatternMatcher:
                     + ["    ]", "  }"]
                 )
 
+        # ── Self-referential CANT/MUST/CASE ("This creature can't block.",
+        # "...attacks each combat if able.", "...gets +N/+N as long as X.")
+        # — the same shapes already composed for equipped/enchanted grants
+        # (Section 18/18b, 16), just SELF as the subject instead of
+        # $equipped/$enchanted, reusing the same helpers.
+        lls = ll.rstrip('.')
+
+        conditional = self._try_conditional_equipped_grant(lls, "SELF", prefix="this creature")
+        if conditional is not None:
+            return conditional
+
+        if lls == "this creature can't block":
+            return ["  STATIC {", "    EFFECT: [", "      CANT { SELF EFFECTS: [BLOCK] }", "    ]", "  }"]
+        if lls == "this creature can't attack":
+            return ["  STATIC {", "    EFFECT: [", "      CANT { SELF EFFECTS: [ATTACK] }", "    ]", "  }"]
+        if lls == "this creature can't be blocked":
+            return ["  STATIC {", "    EFFECT: [",
+                     "      CANT { ALL EFFECTS: [ BLOCK { SELF } ] }", "    ]", "  }"]
+        if lls == "this creature attacks each combat if able":
+            return ["  STATIC {", "    EFFECT: [", "      MUST { SELF EFFECTS: [ATTACK] }", "    ]", "  }"]
+        if lls == "this creature blocks each combat if able":
+            return ["  STATIC {", "    EFFECT: [", "      MUST { SELF EFFECTS: [BLOCK] }", "    ]", "  }"]
+
+        m = re.match(r"^this creature can't be blocked by creatures with (\w+)$", lls)
+        if m:
+            return [
+                "  STATIC {", "    EFFECT: [", "      CANT {",
+                f'        FILTER {{ HAS_KEYWORD: @{m.group(1).upper()} SELECTION: ALL }}',
+                "        EFFECTS: [ BLOCK { SELF } ]", "      }", "    ]", "  }",
+            ]
+        m = re.match(r"^this creature can't be blocked by creatures with power (\d+) or less$", lls)
+        if m:
+            return [
+                "  STATIC {", "    EFFECT: [", "      CANT {",
+                f'        FILTER {{ POWER: LTE {m.group(1)} SELECTION: ALL }}',
+                "        EFFECTS: [ BLOCK { SELF } ]", "      }", "    ]", "  }",
+            ]
+        # "can't be blocked except by <color> creatures" — restricted to a
+        # simple single-color exception; compound ("artifact creatures
+        # and/or white creatures") or count-based ("three or more
+        # creatures") exceptions are a different shape and still gap.
+        m = re.match(r"^this creature can't be blocked except by (white|blue|black|red|green|colorless) creatures$",
+                      lls)
+        if m:
+            sym = _color_word_to_symbol(m.group(1))
+            return [
+                "  STATIC {", "    EFFECT: [", "      CANT {",
+                f'        FILTER {{ NOT {{ COLOR: {sym} }} SELECTION: ALL }}',
+                "        EFFECTS: [ BLOCK { SELF } ]", "      }", "    ]", "  }",
+            ]
+        # "can block only creatures with <keyword>" — SELF is the one
+        # restricted; the inner BLOCK subject is who it's restricted
+        # against (creatures lacking the keyword), same inner-subject/
+        # FILTER convention as the "except by" case above, just with the
+        # outer/inner roles swapped.
+        m = re.match(r"^this creature can block only creatures with (\w+)$", lls)
+        if m:
+            return [
+                "  STATIC {", "    EFFECT: [", "      CANT {",
+                "        SELF",
+                f'        EFFECTS: [ BLOCK {{ FILTER {{ NOT {{ HAS_KEYWORD: @{m.group(1).upper()} }} SELECTION: ALL }} }} ]',
+                "      }", "    ]", "  }",
+            ]
+
         return [f"  # SPEC_GAP: static pattern unmatched: {line}"]
 
     def _parse_keyword_grants(self, text: str) -> list[str]:
@@ -2468,10 +2532,11 @@ class PatternMatcher:
 
     def _parse_equipped_condition(self, clause: str, binding: str) -> Optional[str]:
         """
-        "as long as <clause>" for an equipped/enchanted grant's own WHEN/
-        CONDITION, self-referential (about the equipped/enchanted object
-        itself) or opponent-count-based. Reuses existing vocabulary only —
-        the `.attacking` boolean accessor (Appendix D), and the `IN`
+        "as long as <clause>" for a conditional grant's own WHEN/CONDITION
+        — self-referential (about the granted-to/self object), about a
+        board-state count the controller or an opponent holds, or a
+        few other common single-clause shapes. Reuses existing vocabulary
+        only: the `.attacking` boolean accessor (Appendix D), and the `IN`
         membership operator against a `FILTER`-scoped collection (Section
         16) to ask "is this object white/a Zombie/etc." without needing a
         dedicated `.color`/`.subtypes` property accessor that doesn't
@@ -2488,10 +2553,50 @@ class PatternMatcher:
         if m:
             type_word = _singularize(m.group(1)).title()
             return f'{binding} IN BATTLEFIELD FILTER {{ TYPE: "{type_word}" }}'
-        m = re.match(r"^an opponent controls an? (white|blue|black|red|green|colorless) permanent$", clause)
+
+        def _type_or_color_filter(word: str, category: Optional[str]) -> Optional[str]:
+            # "a blue creature"/"a black permanent" (color word + a
+            # trailing category noun) needs both COLOR and TYPE; a bare
+            # type word ("a Swamp"/"an artifact") needs only TYPE. Any
+            # other word+category combination ("a legendary creature") is
+            # ambiguous with this simple a word-pair split — decline
+            # rather than guess which part is the real TYPE.
+            if word in ("white", "blue", "black", "red", "green", "colorless"):
+                color = f"COLOR: {_color_word_to_symbol(word)}"
+                if category in (None, "permanent"):
+                    return color
+                if category == "creature":
+                    return f'AND {{ {color} TYPE: "Creature" }}'
+                return None
+            if category is not None:
+                return None
+            return f'TYPE: "{_singularize(word).title()}"'
+
+        m = re.match(r"^an opponent controls an? (\w+)(?: (\w+))?$", clause)
+        if m:
+            word, category = m.groups()
+            filt = _type_or_color_filter(word, category)
+            if filt is not None:
+                return f'COUNT(BATTLEFIELD FILTER {{ {filt} CONTROLLER: OPPONENT }}) GTE 1'
+        # "you control a/an <Type/color>[ <category>]" — the dominant
+        # phrasing for this shape by far (Mire Kavu, Gearsmith Guardian,
+        # ...); mirrors the single-branch "as long as you control a/an
+        # <Type>" CONDITION already used elsewhere (match_equipped_grant's
+        # "has (.+)" branch).
+        m = re.match(r"^you control an? (\w+)(?: (\w+))?$", clause)
+        if m:
+            word, category = m.groups()
+            filt = _type_or_color_filter(word, category)
+            if filt is not None:
+                return f'COUNT(BATTLEFIELD FILTER {{ {filt} CONTROLLER: YOU }}) GTE 1'
+        # "you control another <color> creature" — excludes the object
+        # itself from the count, same EXCEPT: SELF convention used
+        # throughout for "other <Type>s you control" filters.
+        m = re.match(r"^you control another (\w+) creature$", clause)
         if m:
             sym = _color_word_to_symbol(m.group(1))
-            return f'COUNT(BATTLEFIELD FILTER {{ COLOR: {sym} CONTROLLER: OPPONENT }}) GTE 1'
+            return (f'COUNT(BATTLEFIELD FILTER {{ TYPE: "Creature" COLOR: {sym} '
+                    f'CONTROLLER: YOU EXCEPT: {binding} }}) GTE 1')
         return None
 
     def _parse_equipped_otherwise(self, clause: str, binding: str) -> Optional[list]:
@@ -2510,50 +2615,77 @@ class PatternMatcher:
             return [f"CANT {{ {binding} EFFECTS: [BLOCK] }}"]
         return None
 
-    def _try_conditional_equipped_grant(self, ll: str, binding: str) -> Optional[list]:
+    def _try_conditional_equipped_grant(self, ll: str, binding: str,
+                                         prefix: str = r"(?:equipped|enchanted) creature") -> Optional[list]:
         """
-        "Equipped/Enchanted creature gets +A/+B as long as <condition>[.
-        Otherwise, it <otherwise>]." — composes a single-branch CONDITION
-        (no "otherwise") or a binary CASE (Section 16) when one is present.
-        Declines (returns None) unless BOTH the condition and any
-        "otherwise" clause are shapes _parse_equipped_condition/
-        _parse_equipped_otherwise recognize — a partial composition that
-        silently dropped the "otherwise" half would be worse than the
-        honest gap the caller falls back to.
+        "<prefix> gets +A/+B as long as <condition>[. Otherwise, it
+        <otherwise>]." or "<prefix> has <keyword> as long as <condition>."
+        — composes a single-branch CONDITION (no "otherwise") or a binary
+        CASE (Section 16) when one is present. `prefix` lets the same
+        composition serve both equipped/enchanted grants ("Equipped
+        creature...") and self-referential static lines ("This
+        creature..."), which are otherwise identical shapes with a
+        different subject. Declines (returns None) unless every clause
+        involved is a shape _parse_equipped_condition/
+        _parse_equipped_otherwise/the keyword store recognizes — a partial
+        composition that silently dropped a clause would be worse than
+        the honest gap the caller falls back to.
         """
         m = re.match(
-            r"^(?:equipped|enchanted) creature gets ([+\-]\d+)/([+\-]\d+) as long as (.+?)"
+            rf"^{prefix} gets ([+\-]\d+)/([+\-]\d+) as long as (.+?)"
             r"(?:\.\s*otherwise,?\s*(?:it\s+)?(.+))?$", ll)
-        if not m:
-            return None
-        pw, tg, when_clause, otherwise_clause = m.groups()
-        condition = self._parse_equipped_condition(when_clause, binding)
-        if condition is None:
-            return None
-        then_line = f"GRANT {{ {binding} POWER: {pw} TOUGHNESS: {tg} }}"
-        if otherwise_clause:
-            else_lines = self._parse_equipped_otherwise(otherwise_clause, binding)
-            if else_lines is None:
+        if m:
+            pw, tg, when_clause, otherwise_clause = m.groups()
+            condition = self._parse_equipped_condition(when_clause, binding)
+            if condition is None:
                 return None
+            then_line = f"GRANT {{ {binding} POWER: {pw} TOUGHNESS: {tg} }}"
+            if otherwise_clause:
+                else_lines = self._parse_equipped_otherwise(otherwise_clause, binding)
+                if else_lines is None:
+                    return None
+                return [
+                    "  STATIC {",
+                    "    EFFECT: [",
+                    "      CASE {",
+                    f"        WHEN: {condition}",
+                    f"        THEN: [ {then_line} ]",
+                    f"        ELSE: [ {' '.join(else_lines)} ]",
+                    "      }",
+                    "    ]",
+                    "  }",
+                ]
             return [
                 "  STATIC {",
+                f"    CONDITION: {condition}",
                 "    EFFECT: [",
-                "      CASE {",
-                f"        WHEN: {condition}",
-                f"        THEN: [ {then_line} ]",
-                f"        ELSE: [ {' '.join(else_lines)} ]",
-                "      }",
+                f"      {then_line}",
                 "    ]",
                 "  }",
             ]
-        return [
-            "  STATIC {",
-            f"    CONDITION: {condition}",
-            "    EFFECT: [",
-            f"      {then_line}",
-            "    ]",
-            "  }",
-        ]
+
+        # "<prefix> has <keyword> as long as <condition>." — a conditional
+        # keyword grant rather than a pump (Wingrattle Scarecrow: "This
+        # creature has flying as long as you control a blue creature").
+        # No "otherwise" variant observed for this shape; not attempted.
+        m = re.match(rf"^{prefix} has (\w+) as long as (.+)$", ll)
+        if m:
+            kw_word, when_clause = m.groups()
+            condition = self._parse_equipped_condition(when_clause, binding)
+            if condition is None:
+                return None
+            kw_cdl = self.kw_store.match(kw_word)
+            if not kw_cdl:
+                return None
+            return [
+                "  STATIC {",
+                f"    CONDITION: {condition}",
+                "    EFFECT: [",
+                f"      GRANT {{ {binding} {kw_cdl} }}",
+                "    ]",
+                "  }",
+            ]
+        return None
 
     def match_equipped_grant(self, line: str, card: dict) -> list[str]:
         """

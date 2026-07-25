@@ -123,8 +123,8 @@
       "power": "2",
       "toughness": "2"
     },
-    "output": "CARD {\n  NAME: \"Fear of Infinity\"\n  MANA_COST: \"{1}{U}{B}\"\n  TYPES: [\"Enchantment\", \"Creature\"]\n  SUBTYPES: [\"Nightmare\"]\n  POWER: 2\n  TOUGHNESS: 2\n\n  @FLYING\n  @LIFELINK\n\n  # SPEC_GAP: static pattern unmatched: This creature can't block.\n\n  TRIGGERED {\n    # SPEC_GAP: event not matched: Whenever an enchantment you control enters and whenever you fully unlock a Room\n    EFFECT: [\n      MOVE {\n        SELF\n        ZONE: YOU.graveyard\n        TO: YOU.hand\n        MAY: TRUE\n      }\n    ]\n  }\n}\n",
-    "note": "Self-graveyard-return to hand, MAY:TRUE auto-injected"
+    "output": "CARD {\n  NAME: \"Fear of Infinity\"\n  MANA_COST: \"{1}{U}{B}\"\n  TYPES: [\"Enchantment\", \"Creature\"]\n  SUBTYPES: [\"Nightmare\"]\n  POWER: 2\n  TOUGHNESS: 2\n\n  @FLYING\n  @LIFELINK\n\n  STATIC {\n    EFFECT: [\n      CANT { SELF EFFECTS: [BLOCK] }\n    ]\n  }\n\n  TRIGGERED {\n    # SPEC_GAP: event not matched: Whenever an enchantment you control enters and whenever you fully unlock a Room\n    EFFECT: [\n      MOVE {\n        SELF\n        ZONE: YOU.graveyard\n        TO: YOU.hand\n        MAY: TRUE\n      }\n    ]\n  }\n}\n",
+    "note": "Self-referential CANT composition for 'This creature can't block.' -- re-confirmed after wiring the static-line CANT/MUST/CASE cluster"
   },
   {
     "card": {
