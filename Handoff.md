@@ -174,6 +174,11 @@ CDL output + SPEC_GAP markers for unhandled lines
 | `mtg_card.txt` | Raw 294-card corpus, plain-text block format |
 | `cards.json` | Same 294 cards, converted to the JSON list `parser.py` reads — regenerate via `convert_cards.py` if missing |
 | `convert_cards.py` | One-off `mtg_card.txt` → `cards.json` converter |
+| `scryfall_import.py` | Converts the cached Scryfall oracle-cards bulk file into `scryfall_corpus_full.json`, a measurement-only pool separate from the hand corpus |
+| `analyze_full_pool.py` | Runs the parser over `scryfall_corpus_full.json`, reports % clean and gap-cluster frequency across the full real card pool |
+| `confirmed_encodings.json` | Hand-verified `(card data, expected CDL output)` snapshots — see "Regression-checking a change" below |
+| `confirm_encoding.py` | Snapshots a card's current output into `confirmed_encodings.json` — only run on output you've actually verified |
+| `check_confirmed_encodings.py` | Re-renders every confirmed card and diffs against its snapshot — run before every commit alongside the gap-list diff |
 
 ### Running the parser
 
@@ -198,12 +203,15 @@ Always pass `encoding='utf-8'` explicitly on any file you open when writing thro
 
 ### Regression-checking a change
 
-There's no test suite. The established workflow this session:
+There's no test suite in the traditional sense, but there is now a real one for the specific thing a gap-count diff can't see. The established workflow:
 1. Save the current full gap list (see snippet above) to a scratch file before changing anything.
 2. Make the change.
 3. Regenerate the gap list, `diff` old vs. new. A good change is a **strict subset** (lines removed, nothing new added) unless you can explain every new line.
 4. Also run a full per-card `try/except` sweep before committing anything that touches shared regex/parsing helpers — a change to a shared helper (cost parsing, filter building) can crash on a card you didn't test individually. This bit us once this session (a `_parse_cost` regex anchored to end-of-string crashed on "Sacrifice six creatures **named Shadowborn Apostle**" — trailing text after the pattern you're targeting is common, don't assume your target card is the only shape).
-5. Commit only after both checks pass.
+5. **Run `python check_confirmed_encodings.py`.** A gap-list diff only proves the *set of unmatched lines* didn't grow — it says nothing about a line that keeps matching but starts rendering something different (and wrong). This is not hypothetical: a copy-paste typo this session (`_PROTECTION_COLORS`'s `"white": "U"` instead of `"W"`) produced zero new gaps and would have shipped silently broken if not caught by eye. `confirmed_encodings.json` holds hand-verified `(card data, expected CDL output)` pairs — self-contained, doesn't depend on `cards.json` or the gitignored Scryfall cache surviving — and the check re-renders every one and diffs byte-for-byte.
+   - Whenever you hand-verify a new card's output against its real oracle text (which you should already be doing before trusting a fix — see the full-pool spot-check habit throughout this session's history below), snapshot it: `python confirm_encoding.py "Card Name" --source cards.json|scryfall_corpus_full.json --note "what this verifies"`. Only ever confirm output you've actually read and checked — this file is what future sessions trust as ground truth, and an unverified entry defeats the point.
+   - A legitimate improvement will change a confirmed card's output on purpose (e.g. a gap closes). When that happens, re-run `confirm_encoding.py` on it to update the snapshot — don't just let the check fail silently or delete the entry.
+6. Commit only after all three checks pass.
 
 ## Gap markers
 
