@@ -3275,6 +3275,17 @@ class PatternMatcher:
                 f"DISCARD {{ PLAYER: $target COUNT: {n} }}",
             ]
 
+        # "That player discards a card." (Chilling Apparition, Cabal
+        # Slaver) — "that player" resolves to $event.recipient, the
+        # player affected by whatever triggered this ability (damage
+        # dealt, a permanent bounced to a player's hand, ...); already
+        # bound by match_triggered's $event heuristic whenever "that
+        # player" appears in the effect text.
+        m = re.match(r'^that player discards? (?:a card|(\d+|two|three) cards?)', ll)
+        if m:
+            n = _word_to_num(m.group(1)) if m.group(1) else 1
+            return [f"DISCARD {{ PLAYER: $event.recipient COUNT: {n} }}"]
+
         # ── ADD MANA (spell/side-effect form, Section 15.24) ──────────────
         # "Add {R} for each card in target opponent's hand" — variable count
         m = re.match(r"^add (\{[^}]+\}) for each card in target opponent'?s hand$", ll)
@@ -3583,6 +3594,42 @@ class PatternMatcher:
                 "}",
             ]
 
+        # "It deals damage equal to its power to <recipient>." — "it" =
+        # SELF (the creature/permanent this ability belongs to); the
+        # dynamic-amount-then-recipient word order ("damage equal to X
+        # to Y") doesn't fit the generic dispatch regex below, which only
+        # has one slot for either an amount before "damage" or a
+        # recipient right after — checked first as its own composition.
+        m = re.match(r'^it deals damage equal to its power to (any target|target .+)', ll)
+        if m:
+            target_text = m.group(1)
+            if target_text == "any target":
+                tc = "CREATURE, PLANESWALKER, PLAYER"
+            else:
+                tc = _target_class_for(target_text)
+            return [
+                "DAMAGE {",
+                f"  TARGET {{ TARGET_CLASSES: [{tc}] }} AS $dmg_target",
+                "  SOURCE: SELF",
+                "  AMOUNT: SELF.power",
+                "}",
+            ]
+
+        # "Target creature you control deals damage equal to its power to
+        # <recipient>." (Run Over, Vivien of the Arkbow) — same shape as
+        # above but the source is itself a chosen target, not SELF.
+        m = re.match(r"^target creature you control deals damage equal to its power to (.+)$", ll)
+        if m:
+            recipient = m.group(1).rstrip('.')
+            tc = _target_class_for(recipient)
+            ctrl = ' FILTER { CONTROLLER: OPPONENT }' if (
+                    "you don't control" in recipient or "opponent controls" in recipient) else ""
+            return [
+                "TARGET { TARGET_CLASSES: [CREATURE] FILTER { CONTROLLER: YOU } } AS $source",
+                f"TARGET {{ TARGET_CLASSES: [{tc}]{ctrl} }} AS $dmg_target",
+                "DAMAGE { $dmg_target SOURCE: $source AMOUNT: $source.power }",
+            ]
+
         m = re.match(
             r'^(?:[\w\s,-]+ )?deals? (?:(\d+|\$\w+|that much) )?damage (?:to|equal to) (?:any target|each creature|each opponent|each player|target|that permanent|that player|you|the number|' + re.escape(
                 card_name) + r')', ll)
@@ -3624,6 +3671,13 @@ class PatternMatcher:
                     results.append("CANT { $target EFFECTS: [BLOCK] DURATION: END_OF_TURN }")
             return results
 
+        # "Double the number of +1/+1 counters on it/this creature."
+        # (Primordial Hydra, Aragorn, Fractal Harness) — adding a count
+        # equal to the current count doubles the total; SELF.counters.*
+        # dot-notation access is already documented (Section 13).
+        if re.match(r'^double the number of \+1/\+1 counters on (?:it|this creature)$', ll):
+            return ['ADD_COUNTER { SELF NAME: "+1/+1" COUNT: SELF.counters."+1/+1" }']
+
         # "Put N +1/+1 counters on each [type] you control"
         m = re.match(r'^put (\w+) (\+1/\+1|-1/-1) counters on each (\w+) you control', ll)
         if m:
@@ -3648,9 +3702,16 @@ class PatternMatcher:
                 results += self._render_grant("SELF", grants, "END_OF_TURN")
             return results
 
-        m = re.match(r'^put (\d+) (\+1/\+1) counters on', ll)
+        # Word-form counts only ("two"/"three"/...) — NOT a bare \w+, which
+        # would also match "x" (Zaxara, Slime Against Humanity: "put X
+        # +1/+1 counters on it, where X is <formula>") and silently
+        # default to 1 via _word_to_num's unrecognized-word fallback,
+        # rendering a dynamic count as a wrong literal instead of gapping.
+        m = re.match(r'^put (\d+|one|two|three|four|five|six|seven|eight|nine|ten|a|an) '
+                     r'(\+1/\+1) counters on', ll)
         if m:
-            n, counter = m.group(1), m.group(2)
+            n_word, counter = m.groups()
+            n = n_word if n_word.isdigit() else _word_to_num(n_word)
             subj = _infer_counter_subject(ll)
             results = []
             if subj == "$target":
@@ -4538,7 +4599,12 @@ class PatternMatcher:
 
         # ── COMPOUND: EXILE + EFFECT ───────────────────────────────────────
         # "Exile target X from a graveyard. Each opponent loses N life."
-        if re.match(r'^exile target .+ from (?:a |your )?graveyard', ll):
+        # "Exile up to one target card from a graveyard" — an optional
+        # up-front count qualifier, same RANGE 0..N SELECTION convention
+        # already used for "attach up to one target Equipment...".
+        m = re.match(r'^exile (?:up to (\w+) )?target .+ from (?:a |your )?graveyard', ll)
+        if m:
+            up_to = m.group(1)
             sentences = [s.strip() for s in re.split(r'\.\s+', text.strip().rstrip('.')) if s.strip()]
             if len(sentences) > 1:
                 results = []
@@ -4555,12 +4621,13 @@ class PatternMatcher:
                 type_filter = 'TYPE: "Creature"'
             else:
                 type_filter = 'CATEGORY: CARD'
+            selection = f"\n    SELECTION: RANGE 0..{_word_to_num(up_to)}" if up_to else ""
             return [
                 "EXILE {",
                 "  TARGET {",
                 "    TARGET_CLASSES: [CARD]",
                 f"    ZONE: {zone}",
-                f"    FILTER {{ {type_filter} }}",
+                f"    FILTER {{ {type_filter} }}{selection}",
                 "  } AS $exiled",
                 "}",
             ]
