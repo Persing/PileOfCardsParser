@@ -1040,6 +1040,12 @@ class PatternMatcher:
             short_name = card_name.split()[0] if card_name.split() else card_name
         name_pattern = re.escape(card_name) if short_name == card_name else \
             f'(?:{re.escape(card_name)}|{re.escape(short_name)})'
+        # Self-reference by card type word ("When this Aura enters") is as
+        # common as self-reference by name — oracle text uses whichever
+        # type word matches the printed card. Shared by every "this
+        # <type>" event branch below so the word list stays in one place.
+        self_type_words = ("creature|permanent|artifact|enchantment|equipment|aura|land|"
+                            "vehicle|spacecraft|class|case")
 
         # ── Phase/step events ──────────────────────────────────────────────
         if re.match(r'at the beginning of your upkeep', ll):
@@ -1058,7 +1064,7 @@ class PatternMatcher:
             return ["WHEN_COMBAT_BEGIN { FILTER { YOU } }"]
 
         # ── ETB events ─────────────────────────────────────────────────────
-        if re.match(r'when(?:ever)? (?:this (?:creature|permanent|artifact|enchantment|equipment)|' +
+        if re.match(r'when(?:ever)? (?:this (?:' + self_type_words + r')|' +
                     name_pattern + r') enters', ll):
             return ["@WHEN_ETB { FILTER { SELF } }"]
 
@@ -1123,6 +1129,9 @@ class PatternMatcher:
         # ── Leaves-battlefield events ───────────────────────────────────────
         # Distinct from WHEN_DIES — any zone change off the battlefield
         # (bounce, exile, sacrifice, death), not just death.
+        if re.match(r'when(?:ever)? (?:this (?:' + self_type_words + r')|' +
+                    name_pattern + r') leaves the battlefield', ll):
+            return ["WHEN_LEAVES_BATTLEFIELD { FILTER { SELF } } AS $event"]
         m = re.match(r'when(?:ever)? (?:a|an|another) (\w+)(?: (token))? (?:you control )?leaves the battlefield', ll)
         if m:
             type_word, token_word = m.groups()
