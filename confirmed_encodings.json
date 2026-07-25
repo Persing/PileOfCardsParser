@@ -18,6 +18,45 @@
   },
   {
     "card": {
+      "name": "Artisan of Kozilek",
+      "cost": "{9}",
+      "types": "[Creature]",
+      "subtypes": "[Eldrazi]",
+      "oracle_text": "When you cast this spell, you may return target creature card from your graveyard to the battlefield.\nAnnihilator 2 (Whenever this creature attacks, defending player sacrifices two permanents of their choice.)",
+      "power": "10",
+      "toughness": "9"
+    },
+    "output": "CARD {\n  NAME: \"Artisan of Kozilek\"\n  MANA_COST: \"{9}\"\n  TYPES: [\"Creature\"]\n  SUBTYPES: [\"Eldrazi\"]\n  POWER: 10\n  TOUGHNESS: 9\n\n  TRIGGERED {\n    # SPEC_GAP: event not matched: When you cast this spell\n    EFFECT: [\n      MOVE {\n        TARGET {\n          TARGET_CLASSES: [CARD]\n          ZONE: ALL.graveyard\n          FILTER { TYPE: \"Creature\" }\n        } AS $target\n        TO: BATTLEFIELD\n        CONTROLLER: YOU\n        MAY: TRUE\n      }\n    ]\n  }\n\n  @ANNIHILATOR(2)\n}\n",
+    "note": "Annihilator numeric keyword"
+  },
+  {
+    "card": {
+      "name": "Breezekeeper",
+      "cost": "{3}{U}",
+      "types": "[Creature]",
+      "subtypes": "[Djinn]",
+      "oracle_text": "Flying\nPhasing (This phases in or out before you untap during each of your untap steps. While it's phased out, it's treated as though it doesn't exist.)",
+      "power": "4",
+      "toughness": "4"
+    },
+    "output": "CARD {\n  NAME: \"Breezekeeper\"\n  MANA_COST: \"{3}{U}\"\n  TYPES: [\"Creature\"]\n  SUBTYPES: [\"Djinn\"]\n  POWER: 4\n  TOUGHNESS: 4\n\n  @FLYING\n\n  @PHASING\n}\n",
+    "note": "Phasing keyword_store entry"
+  },
+  {
+    "card": {
+      "name": "Craw Giant",
+      "cost": "{3}{G}{G}{G}{G}",
+      "types": "[Creature]",
+      "subtypes": "[Giant]",
+      "oracle_text": "Trample\nRampage 2 (Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)",
+      "power": "6",
+      "toughness": "4"
+    },
+    "output": "CARD {\n  NAME: \"Craw Giant\"\n  MANA_COST: \"{3}{G}{G}{G}{G}\"\n  TYPES: [\"Creature\"]\n  SUBTYPES: [\"Giant\"]\n  POWER: 6\n  TOUGHNESS: 4\n\n  @TRAMPLE\n\n  @RAMPAGE(2)\n}\n",
+    "note": "Rampage numeric keyword"
+  },
+  {
+    "card": {
       "name": "Dawn Elemental",
       "cost": "{W}{W}{W}{W}",
       "types": "[Creature]",
@@ -348,6 +387,17 @@
     },
     "output": "CARD {\n  NAME: \"Sandskin\"\n  MANA_COST: \"{2}{W}\"\n  TYPES: [\"Enchantment\"]\n  SUBTYPES: [\"Aura\"]\n\n  @ENCHANT(FILTER { TYPE: \"Creature\" }) AS $enchanted\n\n  STATIC {\n    EFFECT: [\n      PREVENT {\n        TARGET: $enchanted\n        SOURCE: $enchanted\n        AMOUNT: ALL\n        DURATION: END_OF_COMBAT\n      }\n    ]\n  }\n}\n",
     "note": "PREVENT elided 'to and dealt by enchanted creature', combat DURATION"
+  },
+  {
+    "card": {
+      "name": "Seraphic Greatsword",
+      "cost": "{1}{W}",
+      "types": "[Artifact]",
+      "subtypes": "[Equipment]",
+      "oracle_text": "Equipped creature gets +2/+2.\nWhenever equipped creature attacks the player with the most life or tied for most life, create a 4/4 white Angel creature token with flying that's tapped and attacking that player.\nEquip {4}"
+    },
+    "output": "CARD {\n  NAME: \"Seraphic Greatsword\"\n  MANA_COST: \"{1}{W}\"\n  TYPES: [\"Artifact\"]\n  SUBTYPES: [\"Equipment\"]\n\n  STATIC {\n    EFFECT: [\n      GRANT { $equipped\n        POWER: +2\n        TOUGHNESS: +2\n      }\n    ]\n  }\n\n  TRIGGERED {\n    # SPEC_GAP: event not matched: Whenever equipped creature attacks the player with the most life or tied for most life\n    EFFECT: [\n      CREATE_TOKEN {\n        COLOR: W\n        TYPES: [\"Creature\"]\n        SUBTYPES: [\"Angel\"]\n        POWER: 4\n        TOUGHNESS: 4\n        STATE: TAPPED_AND_ATTACKING\n        @FLYING\n      }\n    ]\n  }\n\n  @EQUIP(\"{4}\") AS $equipped\n}\n",
+    "note": "Token-ability trailing entry-state clause (tapped and attacking) stripped into STATE field"
   },
   {
     "card": {
