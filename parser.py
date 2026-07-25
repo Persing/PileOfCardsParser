@@ -3792,7 +3792,8 @@ class PatternMatcher:
         # Handles fixed (+2/+2), variable (+X/-X), and "where X is N" forms
         m = re.match(
             r'^(this creature|it|target (?:creature|permanent)(?: you control| an? opponent controls)?|'
-            r'all (?:other )?creatures?(?:[^,]+)?|creatures you control|other creatures you control)\s+'
+            r'all (?:other )?creatures?(?:[^,]+)?|creatures you control|other creatures you control|'
+            r'creatures (?:your opponents|opponents) control)\s+'
             r'gets?\s+([+\-]\d+|[+\-]x)/([+\-]\d+|[+\-]x)',
             ll)
         if m:
@@ -3852,6 +3853,14 @@ class PatternMatcher:
         m = re.match(r'^each player gets an? (\w+) counter$', ll)
         if m:
             return [f'ADD_COUNTER {{ FILTER {{ TARGET_CLASSES: [PLAYER] SELECTION: ALL }} NAME: "{m.group(1)}" COUNT: 1 }}']
+
+        # "You get {E}{E} (two energy counters)." — the reminder-stripped
+        # count comes from counting {E} symbols directly rather than
+        # parsing the parenthetical number word.
+        m = re.match(r'^you get ((?:\{e\})+)', ll)
+        if m:
+            n = m.group(1).count("{e}")
+            return [f'ADD_COUNTER {{ YOU NAME: "energy" COUNT: {n} }}']
 
         # ── ATTACH (Section 15.30b) ─────────────────────────────────────────
         # "attach up to one target Equipment you control to it"
@@ -5965,6 +5974,8 @@ def _resolve_pump_subject(subj_text: str) -> str:
         return 'FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }'
     if "each creature you control" in sl:
         return 'FILTER { TYPE: "Creature" CONTROLLER: YOU SELECTION: ALL }'
+    if "creatures your opponents control" in sl or "creatures opponents control" in sl:
+        return 'FILTER { TYPE: "Creature" CONTROLLER: OPPONENT SELECTION: ALL }'
     if "permanents you control" in sl:
         return 'FILTER { CONTROLLER: YOU SELECTION: ALL }'
     return "SELF"
