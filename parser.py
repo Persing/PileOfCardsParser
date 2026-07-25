@@ -921,7 +921,8 @@ class PatternMatcher:
             # "AS $event" to every other TRIGGERED block.
             aef = actual_effect.lower()
             if ("defending player" in aef or "that many" in aef or "that player" in aef
-                    or "copy of it" in aef or "that permanent" in aef or "copy that spell" in aef):
+                    or "copy of it" in aef or "that permanent" in aef or "copy that spell" in aef
+                    or "return it to its owner's hand" in aef):
                 event_block = _bind_event_block(event_block, "$event")
 
         result = ["  TRIGGERED {"]
@@ -1171,6 +1172,16 @@ class PatternMatcher:
         # silent-truncation risk: "dies during combat", "dies or...").
         if re.match(r'when(?:ever)? (?:this creature|' + name_pattern + r') dies\.?$', ll):
             return ["WHEN_DIES { FILTER { SELF } }"]
+        # "When this artifact/Aura/... is put into a graveyard from the
+        # battlefield" (Spine of Ish Sah, Slow Motion) — WHEN_DIES's own
+        # documented definition is "permanent put into graveyard from
+        # battlefield" (Section 5), not creature-specific, so this is the
+        # same event under its full rules phrasing rather than the
+        # creature-only "dies" shorthand. AS $event so "return it to its
+        # owner's hand" can resolve "it" downstream.
+        if re.match(r'when(?:ever)? (?:this (?:' + self_type_words + r')|' + name_pattern +
+                    r') is put into a graveyard from the battlefield\.?$', ll):
+            return ["WHEN_DIES { FILTER { SELF } } AS $event"]
         # "When enchanted/equipped creature dies" (Demonic Vigor, Squee's
         # Embrace) — a triggered ability printed on the Aura/Equipment
         # itself, referencing the object it's attached to rather than
@@ -3351,7 +3362,7 @@ class PatternMatcher:
         # ── DESTROY ───────────────────────────────────────────────────────
         m = re.match(
             r"^destroy target ((?:nonland |noncreature |artifact or |"
-            r"white |blue |black |red |green )?(?:permanent|creature|artifact|enchantment|planeswalker))",
+            r"white |blue |black |red |green )?(?:permanent|creature|artifact|enchantment|planeswalker|land))",
             ll)
         if m:
             filter_str = _build_destroy_filter(m.group(0), ll)
@@ -3480,12 +3491,36 @@ class PatternMatcher:
                 "}",
             ]
 
+        # "Return this creature to its owner's hand." (Icebreaker Kraken) —
+        # a self-bounce, no TARGET needed.
+        if re.match(r'^return this (?:creature|permanent|artifact) to its owner\'?s hand$', ll):
+            return ["MOVE { SELF TO: SELF.owner.hand }"]
+
+        # "...return it to its owner's hand." (Spine of Ish Sah, Slow
+        # Motion) — "it" resolves to whatever object caused the trigger
+        # ($event, bound above whenever this phrase appears) — usually the
+        # card itself for a self-referential "is put into a graveyard from
+        # the battlefield"/dies trigger, but the same composition also
+        # covers a differently-filtered trigger subject ("a creature you
+        # control becomes blocked... return it") without needing a special
+        # case, since $event always refers to whatever the event was about.
+        if ll == "return it to its owner's hand":
+            return ["MOVE { $event TO: $event.owner.hand }"]
+
         # ── MONARCH ──────────────────────────────────────────────────────
         if ll == "you become the monarch":
             return ["BECOME_MONARCH { PLAYER: YOU }"]
 
         # ── GAIN/LOSE LIFE ────────────────────────────────────────────────
         m = re.match(r'^you gain (\d+|\$\w+) life', ll)
+        if m:
+            return [f"GAIN_LIFE {{ PLAYER: YOU AMOUNT: {m.group(1)} }}"]
+
+        # Bare "gain N life" — the subject is elided, not missing: this is
+        # always what's left after _extract_may strips a leading "you may "
+        # (Soul's Attendant: "you may gain 1 life" -> "gain 1 life"), which
+        # already implies YOU as the gaining player.
+        m = re.match(r'^gain (\d+|\$\w+) life$', ll)
         if m:
             return [f"GAIN_LIFE {{ PLAYER: YOU AMOUNT: {m.group(1)} }}"]
 
@@ -3503,6 +3538,30 @@ class PatternMatcher:
         m = re.match(r'^(?:each )?opponents? (?:lose|loses) (\d+) life', ll)
         if m:
             return [f"LOSE_LIFE {{ PLAYER: OPPONENTS AMOUNT: {m.group(1)} }}"]
+
+        # "Target opponent loses N life and you gain that much life" (the
+        # classic drain idiom — real oracle text is inconsistent between
+        # "that much life" and just repeating the literal number) — reuses
+        # the same literal N for both halves rather than a dynamic $event
+        # reference, since it's already known in this same sentence.
+        m = re.match(r'^target opponent loses (\d+) life and you gain (?:that much|\1) life', ll)
+        if m:
+            n = m.group(1)
+            return [
+                "TARGET { TARGET_CLASSES: [PLAYER] FILTER { OPPONENT } } AS $target",
+                f"LOSE_LIFE {{ PLAYER: $target AMOUNT: {n} }}",
+                f"GAIN_LIFE {{ PLAYER: YOU AMOUNT: {n} }}",
+            ]
+
+        # "Target player loses N life." — distinct from "target opponent"
+        # above (no controller restriction) and from bare "you"/"opponents"
+        # forms, needs its own TARGET declaration.
+        m = re.match(r'^target player loses (\d+) life', ll)
+        if m:
+            return [
+                "TARGET { TARGET_CLASSES: [PLAYER] } AS $target",
+                f"LOSE_LIFE {{ PLAYER: $target AMOUNT: {m.group(1)} }}",
+            ]
 
         m = re.match(r'^you lose life equal to', ll)
         if m:
@@ -3747,6 +3806,16 @@ class PatternMatcher:
         # references it.
         if ll in ("attach this equipment to it", "then attach this equipment to it"):
             return ["ATTACH { SELF TO: $token }"]
+        # "attach it to target creature you control" (Maul of the
+        # Skyclaves, Squire's Lightblade) — "it" = SELF, the Equipment
+        # attaching itself to a newly chosen target (contrast the "attach
+        # up to one target Equipment... to it" pattern above, where the
+        # target IS the Equipment and SELF is the destination).
+        if ll == "attach it to target creature you control":
+            return [
+                "TARGET { TARGET_CLASSES: [CREATURE] FILTER { CONTROLLER: YOU } } AS $target",
+                "ATTACH { SELF TO: $target }",
+            ]
 
         # Named subject pump: "Put three +1/+1 counters on [Cardname]. It gains trample until end of turn."
         m = re.match(r'^put (\w+) (\+1/\+1) counters on (?:' + re.escape(card_name) + r'|this creature)', ll)
@@ -3858,6 +3927,15 @@ class PatternMatcher:
             ctrl = " CONTROLLER: OPPONENT" if "opponent controls" in ll else ""
             return [
                 f'TAP {{ TARGET {{ TARGET_CLASSES: [PERMANENT] FILTER {{ TYPE: "{type_str}"{ctrl} }} }} AS $tapped }}']
+
+        # ── TAP ENCHANTED/EQUIPPED ────────────────────────────────────────
+        # "Tap enchanted/equipped creature." (Waterknot, Freed from the
+        # Real) — no TARGET declaration needed, $enchanted/$equipped is
+        # already bound card-wide via the header's @ENCHANT/@EQUIP(...).
+        if ll == "tap enchanted creature":
+            return ["TAP { $enchanted }"]
+        if ll == "tap equipped creature":
+            return ["TAP { $equipped }"]
 
         # ── SCRY ──────────────────────────────────────────────────────────
         m = re.match(r'^scry (\d+|x)', ll)
@@ -5891,9 +5969,11 @@ def _build_destroy_filter(matched: str, ll: str) -> str:
         parts.append('TYPE: "Artifact"')
     elif "enchantment" in ll:
         parts.append('TYPE: "Enchantment"')
+    elif "land" in ll:
+        parts.append('TYPE: "Land"')
     else:
         parts.append("CATEGORY: PERMANENT")
-    cm = re.search(r'\btarget (white|blue|black|red|green) (?:creature|permanent|artifact|enchantment|planeswalker)\b', ll)
+    cm = re.search(r'\btarget (white|blue|black|red|green) (?:creature|permanent|artifact|enchantment|planeswalker|land)\b', ll)
     if cm:
         parts.append(f"COLOR: {_color_word_to_symbol(cm.group(1))}")
     if "opponent controls" in ll or "an opponent" in ll:

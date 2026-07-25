@@ -199,8 +199,8 @@
       "power": "8",
       "toughness": "8"
     },
-    "output": "CARD {\n  NAME: \"Icebreaker Kraken\"\n  MANA_COST: \"{10}{U}{U}\"\n  SUPERTYPES: [\"Snow\"]\n  TYPES: [\"Creature\"]\n  SUBTYPES: [\"Kraken\"]\n  POWER: 8\n  TOUGHNESS: 8\n  COST_REDUCTION: \"{1}\" * COUNT(BATTLEFIELD FILTER { AND { TYPE: \"Snow\" TYPE: \"Land\" } CONTROLLER: YOU })\n\n  TRIGGERED {\n    @WHEN_ETB { FILTER { SELF } } AS $event\n    EFFECT: [\n      # SPEC_GAP: effect not matched: artifacts and creatures target opponent controls don't untap during that player's next untap step.\n    ]\n  }\n\n  ACTIVATED {\n    COST {\n      # COST_UNKNOWN: Return three snow lands you control to their owner's hand\n    }\n    EFFECT: [\n      # SPEC_GAP: effect not matched: Return this creature to its owner's hand.\n    ]\n  }\n}\n",
-    "note": "Affinity compound descriptor (snow lands)"
+    "output": "CARD {\n  NAME: \"Icebreaker Kraken\"\n  MANA_COST: \"{10}{U}{U}\"\n  SUPERTYPES: [\"Snow\"]\n  TYPES: [\"Creature\"]\n  SUBTYPES: [\"Kraken\"]\n  POWER: 8\n  TOUGHNESS: 8\n  COST_REDUCTION: \"{1}\" * COUNT(BATTLEFIELD FILTER { AND { TYPE: \"Snow\" TYPE: \"Land\" } CONTROLLER: YOU })\n\n  TRIGGERED {\n    @WHEN_ETB { FILTER { SELF } } AS $event\n    EFFECT: [\n      # SPEC_GAP: effect not matched: artifacts and creatures target opponent controls don't untap during that player's next untap step.\n    ]\n  }\n\n  ACTIVATED {\n    COST {\n      # COST_UNKNOWN: Return three snow lands you control to their owner's hand\n    }\n    EFFECT: [\n      MOVE { SELF TO: SELF.owner.hand }\n    ]\n  }\n}\n",
+    "note": "Self-bounce activated ability now composes via MOVE { SELF TO: SELF.owner.hand } -- re-confirmed after adding the pattern"
   },
   {
     "card": {
