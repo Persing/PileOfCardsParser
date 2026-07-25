@@ -5359,6 +5359,15 @@ def _fold_protection_parts(raw_parts: list[str]) -> list[str]:
         p = p.strip()
         if not p:
             continue
+        # A leading "and " survives on the last item of an Oxford-comma list
+        # ("daunt, deathtouch, and poisonous 2") because the comma-or-"and"
+        # split above matches the comma before it gets a chance to match
+        # " and " — the comma (plus trailing space) consumes the delimiter,
+        # leaving no leading whitespace for "\s+and\s+" to match against.
+        # Stripping it here (shared by every caller of this helper) doesn't
+        # disturb the "and from <source>" protection-continuation check
+        # below, which only cares whether the *rest* starts with "from ".
+        p = re.sub(r'^and\s+', '', p, flags=re.IGNORECASE)
         if parts and re.match(r'^(and\s+)?from\s+', p, re.IGNORECASE) and \
                 re.match(r'^protection from ', parts[-1], re.IGNORECASE):
             parts[-1] = f"{parts[-1]}, {p}"
