@@ -3898,6 +3898,20 @@ class PatternMatcher:
                 "}",
             ]
 
+        # ── CANT ATTACK/BLOCK (target) ──────────────────────────────────────
+        # "Target creature can't block/attack this turn" — the restriction
+        # is on the target itself (contrast CANT BE BLOCKED above, which
+        # restricts everyone else from blocking it). $target is bound as
+        # its own TARGET {} declaration line, then referenced directly as
+        # CANT's own subject, matching how the pump/keyword-grant patterns
+        # above already bind and reference $target.
+        m = re.match(r"^target creature can't (attack|block) this turn", ll)
+        if m:
+            return [
+                "TARGET { TARGET_CLASSES: [CREATURE] } AS $target",
+                f"CANT {{ $target EFFECTS: [{m.group(1).upper()}] DURATION: END_OF_TURN }}",
+            ]
+
         # ── DISTRIBUTE COUNTERS ───────────────────────────────────────────
         # "Distribute N +1/+1 counters among one or two target creatures you control"
         m = re.match(r'^distribute (\w+) (\+1/\+1|-1/-1|\w+) counters? among (one or two|one or more|up to \w+|target)',
