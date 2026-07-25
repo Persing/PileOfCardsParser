@@ -2314,22 +2314,23 @@ class PatternMatcher:
 
     # ── Equipped/enchanted creature grants ───────────────────────────────────
 
-    def _extract_equipped_grant_extras(self, grants_text: str) -> tuple:
+    def _extract_equipped_grant_extras(self, grants_text: str, binding: str = "$equipped") -> tuple:
         """
         Strip trailing clauses from an equipped/enchanted "has <X>" grant
         list that _parse_keyword_grants has no notion of — a type/color
         addition, the changeling "is every creature type" idiom, a combat
-        damage assignment swap, or a simple attack/block/untap restriction.
-        Every field used here already exists in the spec (GRANT's additive
-        TYPES/SUBTYPES/COLOR and DAMAGE_ASSIGNMENT, Section 15.26; CANT,
-        Section 18) — this is pure composition, not a new primitive. Loops
-        so a sentence with more than one such trailing clause (a keyword
-        list plus a type-add, say) gets both, one strip per iteration.
-        Only the common single-clause shapes are recognized; anything else
-        (compound "by more than one creature"/"except by"/"unless..."
-        block-restriction filters, "can't attack alone", multi-restriction
-        chains) is left in the remainder for an honest gap rather than
-        guessed at.
+        damage assignment swap, a keyword-loss, a forced-attack/-block
+        requirement, or a simple attack/block/untap restriction. Every
+        field used here already exists in the spec (GRANT's additive
+        TYPES/SUBTYPES/COLOR/DAMAGE_ASSIGNMENT and inverse LOSE, Section
+        15.26; CANT/MUST, Section 18/18b) — this is pure composition, not
+        a new primitive. Loops so a sentence with more than one such
+        trailing clause (a keyword list plus a type-add, say) gets both,
+        one strip per iteration. Only the common single-clause shapes are
+        recognized; anything else (compound "by more than one creature"/
+        "except by"/"unless..." block-restriction filters, "can't attack
+        alone", multi-restriction chains) is left in the remainder for an
+        honest gap rather than guessed at.
 
         Returns (remaining_text, extra_grant_lines, sibling_effect_lines).
         """
@@ -2337,9 +2338,20 @@ class PatternMatcher:
         sibling: list[str] = []
         text = grants_text
         for _ in range(4):
+            m = re.search(r'(?:^|,)\s*(?:and\s+)?is goaded$', text)
+            if m:
+                # GOAD's own default DURATION is "until your next turn"
+                # (Section 15.35a) — an explicit DURATION: PERMANENT
+                # override is needed for the continuous while-equipped
+                # reading these cards need (Section 19.1 documents
+                # PERMANENT as a valid explicit value on any effect block).
+                sibling += [f"GOAD {{ {binding} DURATION: PERMANENT }}"]
+                text = text[:m.start()]
+                continue
+
             m = re.search(r'(?:^|,)\s*(?:and\s+)?is (.+?)'
                            r'(?:\s+in addition to its other (?:colors and )?(?:creature )?types)?$', text)
-            if m and m.group(1) not in ("goaded",):
+            if m:
                 phrase = m.group(1).strip()
                 if phrase in ("every creature type", "all creature types"):
                     extra.append("@CHANGELING")
@@ -2364,27 +2376,68 @@ class PatternMatcher:
                 text = text[:m.start()]
                 continue
 
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?loses all abilities$", text)
+            if m:
+                extra.append("LOSE: ALL_ABILITIES")
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?loses (\w+)$", text)
+            if m:
+                extra.append(f"LOSE: [@{m.group(1).upper()}]")
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?attacks each combat if able$", text)
+            if m:
+                sibling += [f"MUST {{ {binding} EFFECTS: [ATTACK] }}"]
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?blocks each combat if able$", text)
+            if m:
+                sibling += [f"MUST {{ {binding} EFFECTS: [BLOCK] }}"]
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?must be blocked if able$", text)
+            if m:
+                sibling += [f"MUST {{ ALL EFFECTS: [ BLOCK {{ {binding} }} ] }}"]
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?must be blocked by an? (\w+) if able$", text)
+            if m:
+                sibling += [
+                    "MUST {",
+                    f'  FILTER {{ TYPE: "{m.group(1).title()}" SELECTION: ALL }}',
+                    f"  EFFECTS: [ BLOCK {{ {binding} }} ]",
+                    "}",
+                ]
+                text = text[:m.start()]
+                continue
+
             m = re.search(r"(?:^|,)\s*(?:and\s+)?doesn't untap during its controller's untap step$", text)
             if m:
-                sibling += ["CANT { $equipped EFFECTS: [UNTAP] }"]
+                sibling += [f"CANT {{ {binding} EFFECTS: [UNTAP] }}"]
                 text = text[:m.start()]
                 continue
 
             m = re.search(r"(?:^|,)\s*(?:and\s+)?can't attack$", text)
             if m:
-                sibling += ["CANT { $equipped EFFECTS: [ATTACK] }"]
+                sibling += [f"CANT {{ {binding} EFFECTS: [ATTACK] }}"]
                 text = text[:m.start()]
                 continue
 
             m = re.search(r"(?:^|,)\s*(?:and\s+)?can't block$", text)
             if m:
-                sibling += ["CANT { $equipped EFFECTS: [BLOCK] }"]
+                sibling += [f"CANT {{ {binding} EFFECTS: [BLOCK] }}"]
                 text = text[:m.start()]
                 continue
 
             m = re.search(r"(?:^|,)\s*(?:and\s+)?can't be blocked$", text)
             if m:
-                sibling += ["CANT { ALL EFFECTS: [ BLOCK { $equipped } ] }"]
+                sibling += [f"CANT {{ ALL EFFECTS: [ BLOCK {{ {binding} }} ] }}"]
                 text = text[:m.start()]
                 continue
 
@@ -2393,7 +2446,7 @@ class PatternMatcher:
                 sibling += [
                     "CANT {",
                     f'  FILTER {{ HAS_KEYWORD: @{m.group(1).upper()} SELECTION: ALL }}',
-                    "  EFFECTS: [ BLOCK { $equipped } ]",
+                    f"  EFFECTS: [ BLOCK {{ {binding} }} ]",
                     "}",
                 ]
                 text = text[:m.start()]
@@ -2404,7 +2457,7 @@ class PatternMatcher:
                 sibling += [
                     "CANT {",
                     f'  FILTER {{ POWER: LTE {m.group(1)} SELECTION: ALL }}',
-                    "  EFFECTS: [ BLOCK { $equipped } ]",
+                    f"  EFFECTS: [ BLOCK {{ {binding} }} ]",
                     "}",
                 ]
                 text = text[:m.start()]
@@ -2562,7 +2615,7 @@ class PatternMatcher:
                 # once ("has intimidate, and is a black Zombie").
                 tail = ll[m.end():].strip()
                 if tail:
-                    remaining, extra, sibling = self._extract_equipped_grant_extras(tail)
+                    remaining, extra, sibling = self._extract_equipped_grant_extras(tail, binding)
                     result += [f"        {e}" for e in extra]
                     # Strip a leading ", "/"and " left over from whatever
                     # _extract_equipped_grant_extras stripped off the far
@@ -2638,7 +2691,7 @@ class PatternMatcher:
                     type_word = _singularize(cond_m.group(1)).title()
                     condition = f'COUNT(BATTLEFIELD FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }}) GTE 1'
                     grants_text = remainder
-            grants_text, extra, sibling = self._extract_equipped_grant_extras(grants_text)
+            grants_text, extra, sibling = self._extract_equipped_grant_extras(grants_text, binding)
             result += pump_lines
             result += [f"        {e}" for e in extra]
             grants = self._parse_keyword_grants(grants_text)

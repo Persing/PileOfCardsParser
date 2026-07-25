@@ -1885,6 +1885,7 @@ GRANT {
   ZONE?: <zone>                           # zone where grant applies; default: BATTLEFIELD
   EXCEPT?: <object reference>             # exclude a specific object from the matched set
   <any card-level property or keyword>    # e.g. @FLYING, COST_REDUCTION: "{1}", POWER: +1
+  LOSE?: [<keyword>, ...] | ALL_ABILITIES # structural inverse of the bare-keyword additive grant
   DURATION?: <duration expression>        # omit for permanent/continuous grants
 }
 ```
@@ -1892,6 +1893,16 @@ GRANT {
 When `ZONE` is specified, the grant is a continuous static effect over objects in that zone. The engine tracks entry and exit — the grant applies while the object is in the zone and expires when it leaves. `ZONE: YOU.hand` is the canonical form for granting properties to cards in hand.
 
 Stat fields use signed delta syntax — `POWER: +1` grants a continuous +1 power bonus. These stack with other continuous effects per the engine’s layer system. `COST_REDUCTION` granted inside a `STATIC` block with a scoping `FILTER` applies only to spells matching that filter. `TYPES`, `SUBTYPES`, and `SUPERTYPES` inside `GRANT` are **additive** — they append to the existing type line for the duration and expire cleanly. For substitutive characteristic changes use `STATS` (Section 15.41).
+
+`LOSE` removes keywords rather than granting them — the structural inverse of the bare-keyword form directly inside `GRANT` (same block, opposite polarity, distinguished by field name rather than a separate primitive). `LOSE: [@FLYING]` strips a specific keyword; `LOSE: ALL_ABILITIES` strips every keyword and ability the object currently has (the "loses all abilities" vanilla-izing idiom). Unlike `NULLIFY` (Section 18a), which leaves a restriction's source keyword intact for anything checking `HAS_KEYWORD`, `LOSE` actually removes the keyword — `HAS_KEYWORD` checks against the object stop seeing it for as long as the grant applies.
+
+```
+# Equipped creature loses flying
+GRANT { $equipped LOSE: [@FLYING] }
+
+# Equipped creature loses all abilities
+GRANT { $equipped LOSE: ALL_ABILITIES }
+```
 
 `DAMAGE_ASSIGNMENT: POWER | TOUGHNESS` — changes which characteristic the recipient uses to assign combat damage (default `POWER`). `TOUGHNESS` is the "assigns combat damage equal to its toughness rather than its power" idiom (Assault Formation, Arcades the Strategist, Felothar the Steadfast):
 
@@ -2777,6 +2788,41 @@ NULLIFY {
 }
 ```
 
+### 18b. MUST — Action Requirements
+
+```
+MUST {
+  SELF | $<variable> | ALL                                    # single subject, or ALL for any object
+  | FILTER { <filter criteria> SELECTION: <N | ALL> }             # mass requirement
+  EFFECTS: [ <Section 15 primitive> ... ]                     # same vocabulary as CANT.EFFECTS
+  DURATION?: <duration expression>
+}
+```
+
+The structural inverse of `CANT` (same schema shape, opposite polarity — a requirement rather than a restriction): expresses that its subject *must* perform the listed effects whenever able. Rule 508.1d ("attacking is mandatory") and rule 509.1c-style "must block if able" wording govern how this interacts with other requirements and restrictions — not re-derived in CDL. Uses the same inner-subject convention as `CANT`: the outer subject is what's required to perform the effect; an inner subject on the effect itself specifies who/what it's required against.
+
+```
+# This creature attacks each combat if able
+MUST { SELF EFFECTS: [ATTACK] }
+
+# This creature blocks each combat if able
+MUST { SELF EFFECTS: [BLOCK] }
+
+# All creatures able to block the equipped creature do so (Lure idiom,
+# "<subject> must be blocked if able" — every creature that can legally
+# block it is required to)
+MUST {
+  ALL
+  EFFECTS: [ BLOCK { $equipped } ]
+}
+
+# Must be blocked by an Eldrazi if able
+MUST {
+  FILTER { TYPE: "Eldrazi" SELECTION: ALL }
+  EFFECTS: [ BLOCK { SELF } ]
+}
+```
+
 ## 19. Temporal Expressions
 
 ### 19.1 DURATION — Effect Expiry
@@ -3278,6 +3324,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.67       |`MUST` primitive added (Section 18b) — structural inverse of `CANT` (same schema, `EFFECTS` vocabulary, and inner-subject convention), same "structural inverse" precedent as `NULLIFY` (v0.59): expresses a subject is required to perform the listed effects whenever able (rule 508.1d "attacking is mandatory"-style requirements) rather than restricted from them. `LOSE?: [<keyword>, ...] \| ALL_ABILITIES` field added to `GRANT` (Section 15.26) — the structural inverse of the bare-keyword additive grant, distinguished by field name in the same block rather than a separate primitive; removes keywords rather than granting them (unlike `NULLIFY`, which leaves the source keyword intact for `HAS_KEYWORD` checks, `LOSE` actually strips it). Both closed via composing the equipped/enchanted-grant trailing-clause cluster's Tier 3 (forced-attack/-block, "loses `<keyword>`"/"loses all abilities"); `GOAD` embedded in a continuous `STATIC` grant uses an explicit `DURATION: PERMANENT` override of its own "until your next turn" default — already-valid syntax (Section 19.1), no primitive change, just the first continuous-goad composition in the codebase|
 |v0.66       |Third keyword batch, found via a second full-Scryfall-pool pass after the round-2 keywords closed: `@PHASING`/`@SKULK`/`@MELEE`/`@TRAINING`/`@MYRIAD`/`@IMPROVISE`/`@DETHRONE`/`@EVOLVE`/`@DEMONSTRATE`/`@EXTORT`/`@DECAYED`/`@UNLEASH` (simple); `@ANNIHILATOR`/`@DREDGE`/`@GRAFT`/`@AMPLIFY`/`@RAMPAGE`/`@AFFLICT`/`@DEVOUR`/`@AFTERLIFE` (numeric); `@EMERGE`/`@TRANSMUTE`/`@PROWL` (mana-cost); the four typed-cycling variants (`@PLAINSCYCLING`/`@MOUNTAINCYCLING`/`@FORESTCYCLING`/`@ISLANDCYCLING`) had been documented since before v0.62 but had no keyword_store entry at all — same "documented, never wired" gap as Overload/Flashback/Miracle before them. `Swampcycling`'s existing entry had the same single-mana-symbol regex bug Kicker/Cycling/Equip had (fixed in v0.63/prior) — widened to match. All mirror already-established conventions, no new primitives. Also fixed two real bugs found while investigating, not just added keywords: token-creation "with `<abilities>`" text was swallowing trailing entry-state clauses ("that's tapped and attacking `<ref>`") and token NAME clauses ("named Butterfly") whole into the keyword capture — now stripped into CREATE_TOKEN's existing STATE and NAME fields; `match_equipped_grant`'s new CONDITION support for "has `<keyword>` as long as/if you control a `<Type>`" is deliberately guarded against per-item conditional lists ("lifelink if cleric, deathtouch if rogue, ...") after Multiclass Baldric showed a naive strip would silently apply only the last item's condition to the whole grant|
 |v0.64       |`Affinity for <X>` (rule 702.41) wired directly to the already-documented `COST_REDUCTION` COUNT-scaled form (Section 2.1) instead of a symbolic keyword tag — always `"{1}" * COUNT(BATTLEFIELD FILTER { TYPE: "<singularized X>" CONTROLLER: YOU })`, computed at header level (like `ENTERS_TAPPED`/literal "this spell costs X less") and excluded from normal ability-line rendering so it isn't also emitted as a bare `@AFFINITY` line. Not a new primitive — `COST_REDUCTION`'s COUNT-scaled form already existed, just never driven by anything other than the one hardcoded (and incorrectly `TYPE: "Creature"`-only) literal-sentence case|
 |v0.63       |Batch of missing keyword macros added (Appendix A), all declarative tags with no new primitives: `@FEAR`/`@INTIMIDATE`/`@SHADOW`/`@WITHER`/`@PERSIST`/`@UNDYING`/`@INFECT`/`@DELVE`/`@SWAMPWALK`/`@MOUNTAINWALK`/`@PLAINSWALK` (simple, mirroring `@ISLANDWALK`/`@FORESTWALK`'s existing convention); `@ECHO`/`@EVOKE`/`@MADNESS` (mana-cost parameterized, mirroring `@DISGUISE`); `@BLOODTHIRST(<N>)` (mirroring `@TOXIC`/`@BUSHIDO`); `@SUSPEND(<N>, "<mana>")` (two-parameter, new `{cost2}` capture-group usage in `KeywordStore._render`, no template mechanism change needed). Also widened `Cycling`/`Equip` keyword_store patterns to accept multi-symbol mana costs (same fix as v0.62's Kicker). Found via full-Scryfall-pool analysis: these were the next-largest `UNKNOWN_KEYWORD` clusters after Enchant/Protection/Morph/Kicker|
@@ -3350,4 +3397,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.66. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.67. All prior versions are superseded.*
