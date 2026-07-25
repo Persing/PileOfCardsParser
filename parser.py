@@ -893,6 +893,15 @@ class PatternMatcher:
             trigger_cond = "SELF.attacking"
             trigger_text = trigger_text[:am.start()].strip()
 
+        # "...attacks and isn't blocked" — same idea, using the
+        # $obj.blocked_by collection accessor (Appendix D.2, v0.69):
+        # empty means unblocked, per the same collection-truthiness
+        # convention already established for counter presence.
+        bm = re.search(r"\s+and isn'?t blocked$", trigger_text, re.IGNORECASE)
+        if bm:
+            trigger_cond = "COUNT(SELF.blocked_by) EQ 0"
+            trigger_text = trigger_text[:bm.start()].strip()
+
         event_block = self._build_event_block(trigger_text, card)
         condition = _extract_condition(effect_text, card_name)
         actual_effect = _strip_condition(effect_text) if condition else effect_text
