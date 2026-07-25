@@ -3671,7 +3671,9 @@ class PatternMatcher:
         # ── PUMP — gets +N/+N [and gains X] until end of turn ───────────────
         # Handles fixed (+2/+2), variable (+X/-X), and "where X is N" forms
         m = re.match(
-            r'^(this creature|it|target (?:creature|permanent)|all (?:other )?creatures?(?:[^,]+)?|creatures you control|other creatures you control)\s+gets?\s+([+\-]\d+|[+\-]x)/([+\-]\d+|[+\-]x)',
+            r'^(this creature|it|target (?:creature|permanent)(?: you control| an? opponent controls)?|'
+            r'all (?:other )?creatures?(?:[^,]+)?|creatures you control|other creatures you control)\s+'
+            r'gets?\s+([+\-]\d+|[+\-]x)/([+\-]\d+|[+\-]x)',
             ll)
         if m:
             subj_text = m.group(1).strip()
@@ -3681,7 +3683,7 @@ class PatternMatcher:
             results = []
             if subj == "$target":
                 tc = "PERMANENT" if "permanent" in subj_text else "CREATURE"
-                results.append(f"TARGET {{ TARGET_CLASSES: [{tc}] }} AS $target")
+                results.append(_target_declaration(subj_text, tc))
             results.append(f"GRANT {{ {subj} POWER: {pw.upper()} TOUGHNESS: {tg.upper()} DURATION: {duration} }}")
             gain_m = re.search(r'and (?:gains?|has) (.+?) until end of turn', ll)
             if gain_m:
@@ -3763,11 +3765,15 @@ class PatternMatcher:
         # "Target creature gains flying until end of turn"
         # "Until end of turn, target creature gains trample and..."
         m = re.match(
-            r'^(?:until end of turn, )?(?:(creatures you control|permanents you control|target (?:creature|permanent)|all creatures|each creature you control|that creature|it))\s+(?:gains?|have)\s+(.+?)\s+until end of turn',
+            r'^(?:until end of turn, )?(?:(this creature|creatures you control|permanents you control|'
+            r'target (?:creature|permanent)(?: you control| an? opponent controls)?|'
+            r'all creatures|each creature you control|that creature|it))\s+(?:gains?|have)\s+(.+?)\s+until end of turn',
             ll)
         if not m:
             m = re.match(
-                r'^until end of turn,?\s+(?:(target (?:creature|permanent)|creatures you control|that creature))\s+(?:gains?|have)\s+(.+)',
+                r'^until end of turn,?\s+(?:(this creature|'
+                r'target (?:creature|permanent)(?: you control| an? opponent controls)?|'
+                r'creatures you control|that creature))\s+(?:gains?|have)\s+(.+)',
                 ll)
         if m:
             subj_text = m.group(1).strip()
@@ -3777,7 +3783,7 @@ class PatternMatcher:
             results = []
             if subj == "$target":
                 tc = "PERMANENT" if "permanent" in subj_text else "CREATURE"
-                results.append(f"TARGET {{ TARGET_CLASSES: [{tc}] }} AS $target")
+                results.append(_target_declaration(subj_text, tc))
             results += self._render_grant(subj, grants, "END_OF_TURN")
             return results
 
@@ -5803,6 +5809,26 @@ def _resolve_pump_subject(subj_text: str) -> str:
     if "permanents you control" in sl:
         return 'FILTER { CONTROLLER: YOU SELECTION: ALL }'
     return "SELF"
+
+
+def _target_declaration(subj_text: str, tc: str = "CREATURE") -> str:
+    """
+    Build a TARGET {} AS $target declaration line for a "target
+    creature/permanent[ you control| an opponent controls]" subject —
+    shared by every match_effect pattern that resolves to $target via
+    _resolve_pump_subject, so the controller qualifier only needs
+    handling once. Without this, "target creature you control gets
+    +1/+1" and "target creature an opponent controls gets -1/-1" failed
+    to match their own pattern's subject alternation at all (it only
+    recognized bare "target creature/permanent", nothing in between it
+    and the verb) and fell through to an honest but avoidable gap.
+    """
+    filt = ""
+    if "you control" in subj_text:
+        filt = ' FILTER { CONTROLLER: YOU }'
+    elif "opponent controls" in subj_text:
+        filt = ' FILTER { CONTROLLER: OPPONENT }'
+    return f"TARGET {{ TARGET_CLASSES: [{tc}]{filt} }} AS $target"
 
 
 def _extract_mv_constraint(ll: str) -> str:
