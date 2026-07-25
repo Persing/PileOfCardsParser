@@ -1586,7 +1586,7 @@ class PatternMatcher:
                 "  STATIC {",
                 f"    CONDITION: {count_expr} GTE {n}",
                 "    EFFECT: [",
-                f"      GRANT {{ SELF {' '.join(grants)} }}",
+            ] + self._render_grant("SELF", grants, indent="      ") + [
                 "    ]",
                 "  }",
             ]
@@ -2229,6 +2229,29 @@ class PatternMatcher:
             else:
                 result.append(f"# UNKNOWN_KEYWORD: {part}")
         return result
+
+    def _render_grant(self, subj: str, grants: list[str], duration: Optional[str] = None,
+                       indent: str = "") -> list[str]:
+        """
+        Render a GRANT block for one or more keyword grants (from
+        _parse_keyword_grants). When every grant resolved to real CDL, keep
+        the compact one-line form callers used to build by hand. When any
+        grant is an `# UNKNOWN_KEYWORD: ...` placeholder, its `#` would
+        otherwise open a comment mid-line and swallow everything after it —
+        DURATION and the closing brace included — producing unterminated
+        CDL. Placeholders get their own multi-line block instead, one grant
+        per line, mirroring the block form already used by callers that
+        build a GRANT with a FILTER subject.
+        """
+        duration_part = f" DURATION: {duration}" if duration else ""
+        if not any(g.lstrip().startswith('#') for g in grants):
+            return [f"{indent}GRANT {{ {subj} {' '.join(grants)}{duration_part} }}"]
+        lines = [f"{indent}GRANT {{", f"{indent}  {subj}"]
+        lines += [f"{indent}  {g}" for g in grants]
+        if duration:
+            lines.append(f"{indent}  DURATION: {duration}")
+        lines.append(f"{indent}}}")
+        return lines
 
     # ── Spell effects ─────────────────────────────────────────────────────────
 
@@ -2949,7 +2972,7 @@ class PatternMatcher:
                 grant_text = trailing.group(1).strip()
                 duration = "END_OF_TURN" if "end of turn" in trailing.group(2) else "YOUR_NEXT_TURN"
                 grants = self._parse_keyword_grants(grant_text)
-                results.append(f"GRANT {{ {subj} {' '.join(grants)} DURATION: {duration} }}")
+                results += self._render_grant(subj, grants, duration)
             else:
                 # "... and draw a card" — a bare compound tail this pattern
                 # otherwise silently dropped (only "those creatures gain X"
@@ -2988,7 +3011,7 @@ class PatternMatcher:
             gain_m = re.search(r'\.\s+it gains (.+?) until end of turn', ll)
             if gain_m:
                 grants = self._parse_keyword_grants(gain_m.group(1))
-                results.append(f"GRANT {{ SELF {' '.join(grants)} DURATION: END_OF_TURN }}")
+                results += self._render_grant("SELF", grants, "END_OF_TURN")
             return results
 
         m = re.match(r'^put (\d+) (\+1/\+1) counters on', ll)
@@ -3032,7 +3055,7 @@ class PatternMatcher:
                     r'then you may return a land card from your graveyard to the battlefield( tapped)?\.?$', tail)
                 if gain_m:
                     grants = self._parse_keyword_grants(gain_m.group(1))
-                    lines.append(f"GRANT {{ SELF {' '.join(grants)} DURATION: END_OF_TURN }}")
+                    lines += self._render_grant("SELF", grants, "END_OF_TURN")
                 elif return_m:
                     state = " STATE: TAPPED" if return_m.group(1) else ""
                     lines += [
@@ -3101,11 +3124,18 @@ class PatternMatcher:
                     results.append("  COUNT: 1")
                     for opt in raw_opts:
                         kw = self._parse_keyword_grants(opt)
-                        results.append(f"  OPTION {{ EFFECT: [ GRANT {{ {subj} {' '.join(kw)} DURATION: {duration} }} ] }}")
+                        if any(g.lstrip().startswith('#') for g in kw):
+                            results.append("  OPTION {")
+                            results.append("    EFFECT: [")
+                            results += self._render_grant(subj, kw, duration, indent="      ")
+                            results.append("    ]")
+                            results.append("  }")
+                        else:
+                            results.append(f"  OPTION {{ EFFECT: [ GRANT {{ {subj} {' '.join(kw)} DURATION: {duration} }} ] }}")
                     results.append("}")
                 else:
                     grants = self._parse_keyword_grants(grant_clause)
-                    results.append(f"GRANT {{ {subj} {' '.join(grants)} DURATION: {duration} }}")
+                    results += self._render_grant(subj, grants, duration)
             return results
 
         # "+X/+X where X is the number of Y" — variable pump
@@ -3150,7 +3180,7 @@ class PatternMatcher:
             gain_m = re.search(r'\.\s+it gains (.+?) until end of turn', ll)
             if gain_m:
                 grants = self._parse_keyword_grants(gain_m.group(1))
-                results.append(f"GRANT {{ SELF {' '.join(grants)} DURATION: END_OF_TURN }}")
+                results += self._render_grant("SELF", grants, "END_OF_TURN")
             return results
 
         # ── GRANT KEYWORDS UNTIL EOT ──────────────────────────────────────
@@ -3169,7 +3199,12 @@ class PatternMatcher:
             grant_text = m.group(2).strip().rstrip('.')
             subj = _resolve_pump_subject(subj_text)
             grants = self._parse_keyword_grants(grant_text)
-            return [f"GRANT {{ {subj} {' '.join(grants)} DURATION: END_OF_TURN }}"]
+            results = []
+            if subj == "$target":
+                tc = "PERMANENT" if "permanent" in subj_text else "CREATURE"
+                results.append(f"TARGET {{ TARGET_CLASSES: [{tc}] }} AS $target")
+            results += self._render_grant(subj, grants, "END_OF_TURN")
+            return results
 
         # "Gain control of target creature ... until end of turn"
         # ── CHANGE_CONTROL ────────────────────────────────────────────────
@@ -5832,7 +5867,7 @@ def _build_saga_chapter(line: str, card: dict, matcher: 'PatternMatcher') -> lis
         for part in kw_parts:
             cdl = ks.match(part)
             grants.append(cdl if cdl else f"# UNKNOWN_KEYWORD: {part}")
-        effect_lines = [f"GRANT {{ SELF {' '.join(grants)} }}"]
+        effect_lines = matcher._render_grant("SELF", grants)
     else:
         effect_lines = matcher.match_effect(chapter_text, card)
 
