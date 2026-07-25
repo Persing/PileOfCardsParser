@@ -2314,6 +2314,105 @@ class PatternMatcher:
 
     # ── Equipped/enchanted creature grants ───────────────────────────────────
 
+    def _extract_equipped_grant_extras(self, grants_text: str) -> tuple:
+        """
+        Strip trailing clauses from an equipped/enchanted "has <X>" grant
+        list that _parse_keyword_grants has no notion of — a type/color
+        addition, the changeling "is every creature type" idiom, a combat
+        damage assignment swap, or a simple attack/block/untap restriction.
+        Every field used here already exists in the spec (GRANT's additive
+        TYPES/SUBTYPES/COLOR and DAMAGE_ASSIGNMENT, Section 15.26; CANT,
+        Section 18) — this is pure composition, not a new primitive. Loops
+        so a sentence with more than one such trailing clause (a keyword
+        list plus a type-add, say) gets both, one strip per iteration.
+        Only the common single-clause shapes are recognized; anything else
+        (compound "by more than one creature"/"except by"/"unless..."
+        block-restriction filters, "can't attack alone", multi-restriction
+        chains) is left in the remainder for an honest gap rather than
+        guessed at.
+
+        Returns (remaining_text, extra_grant_lines, sibling_effect_lines).
+        """
+        extra: list[str] = []
+        sibling: list[str] = []
+        text = grants_text
+        for _ in range(4):
+            m = re.search(r'(?:^|,)\s*(?:and\s+)?is (.+?)'
+                           r'(?:\s+in addition to its other (?:colors and )?(?:creature )?types)?$', text)
+            if m and m.group(1) not in ("goaded",):
+                phrase = m.group(1).strip()
+                if phrase in ("every creature type", "all creature types"):
+                    extra.append("@CHANGELING")
+                    text = text[:m.start()]
+                    continue
+                words = re.sub(r'^an?\s+', '', phrase).split()
+                if words and words[0] in ("white", "blue", "black", "red", "green", "colorless"):
+                    extra.append(f'COLOR: ["{_color_word_to_symbol(words[0])}"]')
+                    words = words[1:]
+                if len(words) == 1 and words[0] in ("artifact", "enchantment", "land", "planeswalker"):
+                    extra.append(f'TYPES: ["{words[0].title()}"]')
+                    words = []
+                elif words:
+                    extra.append(f'SUBTYPES: ["{" ".join(w.title() for w in words)}"]')
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r'(?:^|,)\s*(?:and\s+)?assigns combat damage equal to its toughness '
+                           r'rather than its power$', text)
+            if m:
+                extra.append("DAMAGE_ASSIGNMENT: TOUGHNESS")
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?doesn't untap during its controller's untap step$", text)
+            if m:
+                sibling += ["CANT { $equipped EFFECTS: [UNTAP] }"]
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?can't attack$", text)
+            if m:
+                sibling += ["CANT { $equipped EFFECTS: [ATTACK] }"]
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?can't block$", text)
+            if m:
+                sibling += ["CANT { $equipped EFFECTS: [BLOCK] }"]
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?can't be blocked$", text)
+            if m:
+                sibling += ["CANT { ALL EFFECTS: [ BLOCK { $equipped } ] }"]
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?can't be blocked by creatures with (\w+)$", text)
+            if m:
+                sibling += [
+                    "CANT {",
+                    f'  FILTER {{ HAS_KEYWORD: @{m.group(1).upper()} SELECTION: ALL }}',
+                    "  EFFECTS: [ BLOCK { $equipped } ]",
+                    "}",
+                ]
+                text = text[:m.start()]
+                continue
+
+            m = re.search(r"(?:^|,)\s*(?:and\s+)?can't be blocked by creatures with power (\d+) or less$", text)
+            if m:
+                sibling += [
+                    "CANT {",
+                    f'  FILTER {{ POWER: LTE {m.group(1)} SELECTION: ALL }}',
+                    "  EFFECTS: [ BLOCK { $equipped } ]",
+                    "}",
+                ]
+                text = text[:m.start()]
+                continue
+
+            break
+        return text, extra, sibling
+
     def match_equipped_grant(self, line: str, card: dict) -> list[str]:
         """
         Handle static grants via $equipped or $enchanted binding.
@@ -2338,23 +2437,40 @@ class PatternMatcher:
             result.append(f"        TOUGHNESS: {tg}")
             # Check for "for each X you control" rider
             rider = re.search(r'for each (.+)', ll)
+            sibling = []
             if rider:
                 result.append(f"        # PER: {rider.group(1)}")
             else:
-                # "and has <keyword-list>" — this regex isn't end-anchored,
-                # so without this check it silently matched on the P/T
-                # prefix alone and dropped the trailing grant entirely, no
-                # gap marker at all (Runechanter's Pike-shape cards with the
-                # reverse order, "has X and gets Y", are handled by the
-                # "has (.+)" branch below instead).
+                # This regex isn't end-anchored, so without checking the
+                # tail it silently matched on the P/T prefix alone and
+                # dropped any trailing grant entirely, no gap marker at all
+                # (Runechanter's Pike-shape cards with the reverse order,
+                # "has X and gets Y", are handled by the "has (.+)" branch
+                # below instead). The tail may be a plain "and has
+                # <keyword-list>", a type/CANT/damage-assignment clause
+                # _extract_equipped_grant_extras recognizes, or both at
+                # once ("has intimidate, and is a black Zombie").
                 tail = ll[m.end():].strip()
-                and_has_m = re.match(r'^and has (.+)$', tail)
-                if and_has_m:
-                    for g in self._parse_keyword_grants(and_has_m.group(1)):
-                        result.append(f"        {g}")
-                elif tail:
-                    result.append(f"        # SPEC_GAP: equipped grant trailing clause: {tail}")
-            result += ["      }", "    ]", "  }"]
+                if tail:
+                    remaining, extra, sibling = self._extract_equipped_grant_extras(tail)
+                    result += [f"        {e}" for e in extra]
+                    # Strip a leading ", "/"and " left over from whatever
+                    # _extract_equipped_grant_extras stripped off the far
+                    # end (its match starts at the delimiter, not past it —
+                    # e.g. ", has intimidate, and is a black Zombie" leaves
+                    # ", has intimidate" behind, comma and all).
+                    cleaned = re.sub(r'^[,\s]*(?:and\s+)?', '', remaining)
+                    has_m = re.match(r'^has\s+(.+)$', cleaned)
+                    if has_m:
+                        for g in self._parse_keyword_grants(has_m.group(1)):
+                            result.append(f"        {g}")
+                    elif cleaned:
+                        # No "has" verb introducing it and nothing else
+                        # recognized it — an unhandled shape, not a keyword
+                        # list; gap it honestly rather than risk
+                        # _parse_keyword_grants shattering it.
+                        result.append(f"        # SPEC_GAP: equipped grant trailing clause: {cleaned}")
+            result += ["      }"] + [f"      {s}" for s in sibling] + ["    ]", "  }"]
             return result
 
         # has [keywords and/or abilities][ as long as/if you control a/an
@@ -2412,11 +2528,13 @@ class PatternMatcher:
                     type_word = _singularize(cond_m.group(1)).title()
                     condition = f'COUNT(BATTLEFIELD FILTER {{ TYPE: "{type_word}" CONTROLLER: YOU }}) GTE 1'
                     grants_text = remainder
+            grants_text, extra, sibling = self._extract_equipped_grant_extras(grants_text)
             result += pump_lines
+            result += [f"        {e}" for e in extra]
             grants = self._parse_keyword_grants(grants_text)
             for g in grants:
                 result.append(f"        {g}")
-            result += ["      }", "    ]", "  }"]
+            result += ["      }"] + [f"      {s}" for s in sibling] + ["    ]", "  }"]
             if condition:
                 result.insert(1, f"    CONDITION: {condition}")
             return result
