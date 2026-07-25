@@ -2954,6 +2954,18 @@ Keywords fall into three forms:
 @SWAMPWALK
 @MOUNTAINWALK
 @PLAINSWALK
+@PHASING
+@SKULK
+@MELEE
+@TRAINING
+@MYRIAD
+@IMPROVISE
+@DETHRONE
+@EVOLVE
+@DEMONSTRATE
+@EXTORT
+@DECAYED
+@UNLEASH
 ```
 
 **Parameterized:**
@@ -3005,6 +3017,17 @@ Keywords fall into three forms:
 @MODULAR(<N>)
 @REPLICATE("<mana expression>")
 @BLITZ("<mana expression>")
+@ANNIHILATOR(<N>)
+@DREDGE(<N>)
+@GRAFT(<N>)
+@AMPLIFY(<N>)
+@RAMPAGE(<N>)
+@AFFLICT(<N>)
+@DEVOUR(<N>)
+@AFTERLIFE(<N>)
+@EMERGE("<mana expression>")
+@TRANSMUTE("<mana expression>")
+@PROWL("<mana expression>")
 @OFFERING("<subtype>")
 @READ_AHEAD
 @SURVEIL(<N>)
@@ -3255,7 +3278,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-|v0.65       |Second small batch of missing keyword macros: `@DASH`/`@BUYBACK`/`@REPLICATE`/`@BLITZ` (mana-cost parameterized) and `@MODULAR(<N>)` (numeric); `@MIRACLE` had been documented since before v0.62 but had no keyword_store entry (same "documented, never wired" gap as v0.62's Overload/Flashback/Harmonize) — entry added, no doc change needed. All mirror already-established conventions, no new primitives|
+|v0.66       |Third keyword batch, found via a second full-Scryfall-pool pass after the round-2 keywords closed: `@PHASING`/`@SKULK`/`@MELEE`/`@TRAINING`/`@MYRIAD`/`@IMPROVISE`/`@DETHRONE`/`@EVOLVE`/`@DEMONSTRATE`/`@EXTORT`/`@DECAYED`/`@UNLEASH` (simple); `@ANNIHILATOR`/`@DREDGE`/`@GRAFT`/`@AMPLIFY`/`@RAMPAGE`/`@AFFLICT`/`@DEVOUR`/`@AFTERLIFE` (numeric); `@EMERGE`/`@TRANSMUTE`/`@PROWL` (mana-cost); the four typed-cycling variants (`@PLAINSCYCLING`/`@MOUNTAINCYCLING`/`@FORESTCYCLING`/`@ISLANDCYCLING`) had been documented since before v0.62 but had no keyword_store entry at all — same "documented, never wired" gap as Overload/Flashback/Miracle before them. `Swampcycling`'s existing entry had the same single-mana-symbol regex bug Kicker/Cycling/Equip had (fixed in v0.63/prior) — widened to match. All mirror already-established conventions, no new primitives. Also fixed two real bugs found while investigating, not just added keywords: token-creation "with `<abilities>`" text was swallowing trailing entry-state clauses ("that's tapped and attacking `<ref>`") and token NAME clauses ("named Butterfly") whole into the keyword capture — now stripped into CREATE_TOKEN's existing STATE and NAME fields; `match_equipped_grant`'s new CONDITION support for "has `<keyword>` as long as/if you control a `<Type>`" is deliberately guarded against per-item conditional lists ("lifelink if cleric, deathtouch if rogue, ...") after Multiclass Baldric showed a naive strip would silently apply only the last item's condition to the whole grant|
 |v0.64       |`Affinity for <X>` (rule 702.41) wired directly to the already-documented `COST_REDUCTION` COUNT-scaled form (Section 2.1) instead of a symbolic keyword tag — always `"{1}" * COUNT(BATTLEFIELD FILTER { TYPE: "<singularized X>" CONTROLLER: YOU })`, computed at header level (like `ENTERS_TAPPED`/literal "this spell costs X less") and excluded from normal ability-line rendering so it isn't also emitted as a bare `@AFFINITY` line. Not a new primitive — `COST_REDUCTION`'s COUNT-scaled form already existed, just never driven by anything other than the one hardcoded (and incorrectly `TYPE: "Creature"`-only) literal-sentence case|
 |v0.63       |Batch of missing keyword macros added (Appendix A), all declarative tags with no new primitives: `@FEAR`/`@INTIMIDATE`/`@SHADOW`/`@WITHER`/`@PERSIST`/`@UNDYING`/`@INFECT`/`@DELVE`/`@SWAMPWALK`/`@MOUNTAINWALK`/`@PLAINSWALK` (simple, mirroring `@ISLANDWALK`/`@FORESTWALK`'s existing convention); `@ECHO`/`@EVOKE`/`@MADNESS` (mana-cost parameterized, mirroring `@DISGUISE`); `@BLOODTHIRST(<N>)` (mirroring `@TOXIC`/`@BUSHIDO`); `@SUSPEND(<N>, "<mana>")` (two-parameter, new `{cost2}` capture-group usage in `KeywordStore._render`, no template mechanism change needed). Also widened `Cycling`/`Equip` keyword_store patterns to accept multi-symbol mana costs (same fix as v0.62's Kicker). Found via full-Scryfall-pool analysis: these were the next-largest `UNKNOWN_KEYWORD` clusters after Enchant/Protection/Morph/Kicker|
 |v0.62       |`@MORPH("<mana>")` and `@MEGAMORPH("<mana>")` added (Appendix A) — same activation-cost-macro shape as `@DISGUISE` (cast face down for `{3}` as a 2/2, turn face up for this cost; Megamorph additionally puts a +1/+1 counter on it when turned up), not a new primitive; found via full-Scryfall-pool analysis as the single largest `UNKNOWN_KEYWORD` cluster (141 cards) after `Enchant` and `Protection` were fixed — keyword_store.json simply had no entry for either keyword|
@@ -3327,4 +3350,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.65. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.66. All prior versions are superseded.*

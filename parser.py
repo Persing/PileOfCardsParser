@@ -274,6 +274,8 @@ _SIMPLE_KEYWORDS = {
     "forestwalk", "mountainwalk", "plainswalk", "changeling", "devoid",
     "proliferate", "riot", "first strike", "double strike", "partner",
     "companion",  # companion has a condition but the word alone on a line is a keyword
+    "skulk", "melee", "training", "myriad", "improvise", "dethrone",
+    "evolve", "demonstrate", "extort", "decayed", "unleash",
 }
 
 _PARAMETERIZED_KEYWORD_STARTS = {
@@ -287,6 +289,7 @@ _PARAMETERIZED_KEYWORD_STARTS = {
     "megamorph", "disguise", "dash", "buyback", "madness", "miracle", "suspend",
     "replicate", "transmute", "dredge", "graft", "modular", "amplify",
     "bloodthirst", "provoke", "rampage", "landwalk",
+    "afflict", "devour", "afterlife", "prowl",
     # Station is a keyword that expands to an activated ability
     "station",
     # Eminence appears before "—" like a named trigger but it IS the keyword name
