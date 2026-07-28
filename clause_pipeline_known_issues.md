@@ -1405,6 +1405,128 @@ every sampled instance checked by hand was a genuine improvement, not a
 side-effect regression). UNCLASSIFIED dropped 1.6%->1.5% (1,689->1,493
 clauses). Snapshot regenerated and re-verified clean.
 
+### Third batch (records 150-209), Phase 5 hand-grading -- several new confirmed patterns
+
+**Running total: 210/400 graded, 155/210 correct (73.8%, 95% CI
+[67.5%, 79.3%]) -- consistent with the first-50 (78.0%) and first-150
+(73.3%) reads, not swinging.** Ten new failures, several root-caused
+against actual source, not just inferred from behavior.
+
+**#28 CONFIRMED -- zone regex fails on plural zone nouns.**
+`_ZONE_MAP`'s patterns (`\bgraveyard\b`, `\blibrary\b`, `\bhand\b`) require
+a word boundary immediately after the singular noun -- "graveyards"
+(Crook of Condemnation's `'Exile all graveyards'`) fails to match at all,
+since `s` is a word character and blocks the boundary. Verified `\blibrary\b`
+doesn't match "libraries" and `\bhand\b` doesn't match "hands" either, so
+this isn't graveyard-specific. Distinct from #21 (the "library and/or
+graveyard" single-value bug) -- this is a total match failure on plurals,
+not a first-match-wins ordering issue.
+
+**#29 CONFIRMED, and RECURRING (4 instances) -- the "this X" SELF check
+fires on incidental mentions, not just the clause's real subject.**
+`_target_scope`'s bare `\bthis ([a-z]+)\b` match doesn't verify the
+matched phrase is actually describing the clause's primary object, only
+that it appears somewhere in the text. Four distinct sub-shapes hit
+this, all through different mechanisms:
+  - Eternal Scourge: `'... becomes the target of a spell ... an opponent
+    controls'` -- the word "target" already inside the BECOMES_TARGET
+    idiom fires a fresh (wrong) TARGET/PLAYER read on top of the correct
+    `event: BECOMES_TARGET`.
+  - Caretaker's Talent: `'This ability triggers only once each turn'` --
+    "this ability" isn't a game object at all, but still matches the
+    generic `this X` shape and returns SELF. (Also ties to the existing
+    documented repeat-limit-restriction vocabulary gap -- the schema may
+    have no correct tag at all here, same as a plain "Draw a card".)
+  - Sphinx's Insight: `'If you cast this spell during your main phase,
+    you gain 2 life'` -- "this spell" is inside the CONDITION clause,
+    not the effect clause ("you gain 2 life", which per established
+    precedent -- Black Market Connections' "You lose 2 life" -- should
+    carry no target_scope at all).
+  - Ethereal Forager: `'return an instant or sorcery card exiled with
+    this creature to its owner's hand'` -- "this creature" is a
+    LOCATIONAL modifier ("exiled with X"), not the object being
+    returned. Worse here: the false SELF match also SUPPRESSES
+    `target_type` extraction entirely (target_type is deliberately never
+    computed when scope==SELF), so the correct `target_type: CARD` is
+    lost as a side effect, not just a wrong scope value.
+  All four share one fix shape: the "this X" check needs to confirm the
+  matched phrase is the clause's actual grammatical subject/object, not
+  merely present somewhere in the text.
+
+**#30 CONFIRMED, and RECURRING (2 instances) -- VALUE-computation tail
+phrases leak into restriction/target_scope the same way "where X is" was
+already special-cased to NOT leak.** `_restriction`'s "your" possessive
+fallback and `_target_scope`'s "creatures/permanents you control" -> ALL
+rule are both already excluded from "where X is..." tails (built earlier
+this session for a different case), but not from other value-expression
+shapes:
+  - Evangel of Heliod: `'equal to your devotion to white'` --
+    `restriction: YOU` fires on the VALUE-tail's own possessive, not a
+    restriction on the actual created tokens' controller. Harmless here
+    (the tokens ARE under your control anyway) but the tag's stated
+    reason is wrong, and won't always be harmless.
+  - Robobrain War Mind: `'equal to the number of artifact creatures you
+    control'` -- same VALUE-tail leak, this time into BOTH
+    `target_scope: ALL` and `restriction: YOU` simultaneously (the
+    latter happens to be the right answer here too, for the wrong
+    reason).
+  Same fix shape as the existing "where X is" exclusion, generalized to
+  "equal to"/"number of" value-expression tails.
+
+**Three separate `numeral_extractor` gaps, each narrow and specific:**
+  - **"that many &lt;noun&gt;" only handles the "+1/+1 counters" idiom.**
+    Rapacious One's `'create that many 0/1 Eldrazi Spawn tokens'` gets no
+    count value at all -- the anaphoric-quantity regex was never
+    generalized past counters to plain token counts.
+  - **Leading "at least N" isn't recognized, only trailing "N or more."**
+    Locthwain Paladin's `'at least three black mana'` gets
+    `bound: EXACT` instead of `AT_LEAST` -- `_local_bound` checks a
+    trailing window ("or more"/"or greater") but has no matching check
+    for the equivalent leading phrase, an asymmetric gap for a common
+    Adamant/Ferocious/threshold idiom.
+  - **"a number of X counters equal to Y" loses the count.** Reverent
+    Hunter's `'put a number of +1/+1 counters on it equal to your
+    devotion to green'` gets `power_delta`/`toughness_delta` (the shape
+    of exactly one counter) but no `counter_count` VAR value -- the
+    quantifier-adjacency regex requires "a|an|X|that many|NUM" to sit
+    immediately before "+1/+1 counters"; the extra words ("a NUMBER OF")
+    break that adjacency and the whole quantity is silently dropped.
+    Contrast with Locthwain Paladin's plain `'a +1/+1 counter'`, which
+    correctly gets `counter_count: 1`.
+
+**#31 CONFIRMED -- zone extraction can pick the semantically WRONG zone,
+not just miss a second one.** Zero Point Ballad: `'return a creature
+card put into a graveyard this way to the battlefield under your
+control'` -- a reanimation effect whose real destination is
+BATTLEFIELD, but `zone: GRAVEYARD` wins because `_ZONE_MAP` is a FIXED
+list checked in order (library, graveyard, hand, battlefield, command)
+and returns the first match anywhere in the text, with no attempt to
+identify which zone word is grammatically the clause's actual
+destination versus an incidental qualifier ("a graveyard" here just
+identifies WHICH card, via a restrictive clause). Likely affects any
+clause mentioning two zones where the LATER one is the real target --
+common in reanimation-effect templating. Sharpens #21 (which found the
+missing-second-zone symptom) with the actual failure mode: it's not
+just "can't hold two values," it can affirmatively pick the wrong one.
+
+**Smaller, single-instance items:** `distributive: True` firing on
+"Choose ONE of them" (Strongbox Raider) despite the clause's own text
+explicitly asserting a singular selection -- `structural_linker`'s
+plural-antecedent propagation checks the ANTECEDENT's plurality but not
+whether the CURRENT clause's own verb contradicts it; "Champion an
+Elemental" (Nova Chaser) is a real MTG keyword ability missing from
+`_LOCAL_KEYWORD_NAMES`, same class as the Rebound/Retrace/Populate batch
+added earlier this session, just missed at the time; `target_type: CARD`
+possibly missing on bare "cards" with no type-adjective (Witch-king, Sky
+Scourge) -- lower confidence, no gold precedent either way, may be
+deliberate scope rather than an omission.
+
+**Also reconfirmed, not new:** "if they don't" (Covenant of Minds) falls
+through to `GAME_STATE` the same way "if you don't" does (Vaan, Street
+Thief, from the first batch) -- same root cause
+(`tag_extractor.py:523`'s exact-phrase-only special case), now confirmed
+with a second pronoun, not just "you".
+
 ### Tier-D corpus sweep completed (6,000 units, mistral-small3.2:24b, prompts v3)
 
 **Headline numbers:** 6,000 units swept, 0 parse failures, 112
