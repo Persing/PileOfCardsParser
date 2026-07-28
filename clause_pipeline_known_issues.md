@@ -1405,6 +1405,93 @@ every sampled instance checked by hand was a genuine improvement, not a
 side-effect regression). UNCLASSIFIED dropped 1.6%->1.5% (1,689->1,493
 clauses). Snapshot regenerated and re-verified clean.
 
+### Tier-D corpus sweep completed (6,000 units, mistral-small3.2:24b, prompts v3)
+
+**Headline numbers:** 6,000 units swept, 0 parse failures, 112
+equiv-suppressed, 10,694 raw disagreements before clustering. 24 clusters
+survived the 0.70 directional-reliability floor (see
+`validate_corpus_llmoracle.py`'s own docstring for what that floor means);
+everything below it is counted in a "SUPPRESSED" table rather than
+silently dropped (the biggest suppressed populations: 24,735
+`target_type`/pipeline_missing, 19,661 `target_scope`/pipeline_missing,
+6,629 `type`/`type` mismatches, 6,394 `restriction`/oracle_missing).
+
+**Critical methodological finding, more important than any single
+cluster: passing the directional trust-gate is NOT enough to trust a
+cluster's rank -- every cluster still needs a raw-example read before
+acting on it.** Checked the top three ranked clusters by pulling actual
+cached oracle responses (not just the aggregated stat), and none of them
+turned out to be a straightforward "the pipeline is wrong" case:
+
+1. **#1 ranked cluster (score 26001, 7,763 clauses, 348 templates,
+   `target_scope: SELF -> None`, "oracle_missing")** -- confirmed via
+   direct inspection to be an ORACLE limitation, not a pipeline defect.
+   On plain `'When this creature enters'`, the oracle consistently
+   returns `{'type': 'TRIGGER', 'tags': {'event': 'ETB'}}` -- it correctly
+   identifies the trigger and event, then simply never emits
+   `target_scope` alongside `event` on TRIGGER clauses, even though it
+   unambiguously recognizes "this creature" as the subject. This is a
+   systematic prompt-following gap in the oracle (the closed-set prompt
+   emphasizes target_scope mainly through ACTION/STATIC examples), not
+   evidence the pipeline's SELF tag is wrong. The pipeline is correct
+   here.
+
+2. **#2 ranked cluster (score 5595, 1,109 clauses, `restriction: None ->
+   YOU`, "pipeline_missing", cluster-only)** -- checked 40 raw responses
+   on "Equipped creature gets +N/+N"/"Enchanted creature gets +N/+N"
+   clauses. The oracle's own output is internally inconsistent and
+   partly WRONG on its own terms: it tags `target_scope: ALL` on these
+   (rules-nonsensical -- "equipped creature" is one fixed, specific
+   object, never a mass/blanket effect) alongside the disputed
+   `restriction: YOU` (also unverifiable from the text: an equipped
+   creature is not necessarily "yours" just because the equipment is,
+   since equipment attachment survives a control change). **This is
+   actually a valuable CONVERGENT finding, not a wash**: it independently
+   confirms, via a completely different method, the exact same
+   conclusion Phase 5's hand-grading reached earlier this session on
+   records 2/28/101 (Silver-Inlaid Dagger, Mask of Griselbrand, See
+   Red) -- the schema genuinely has no clean `target_scope` value for
+   "the object an Aura/Equipment happens to be attached to" (not SELF,
+   not TARGET, not ALL, not NONE, not EACH_*). Both a human reading gold
+   precedent and an LLM guessing from the closed set independently hit
+   the identical wall. This is strong evidence it's a real vocabulary
+   gap worth a deliberate schema decision (Phase 4/discovery territory,
+   needs sign-off same as `compound_target_type` did), not a defect in
+   either system.
+
+3. **#3 ranked cluster (score 2810, 943 clauses, 122 templates,
+   `condition_kind: GAME_STATE -> PRIOR_ACTION_SUCCEEDED`)** -- checked 9
+   raw responses, all on "if this spell/creature was kicked" phrasing.
+   **A genuine, unresolved judgment call, not a bug either way.** The
+   oracle confidently and consistently says PRIOR_ACTION_SUCCEEDED, but
+   `condition_kind`'s own definition ties PRIOR_ACTION_SUCCEEDED
+   specifically to an ANAPHORIC reference back to an immediately
+   preceding "you may ..." clause (`tag_extractor.py:523-527`'s own
+   comment: "'if you DO' always references back to the immediately
+   preceding action -- that's what makes it PRIOR_ACTION_SUCCEEDED
+   rather than GAME_STATE"). "Was kicked" checks an intrinsic property
+   of the spell/permanent's own casting, not a reference to a preceding
+   clause's optional action -- structurally closer to "if your life
+   total is less than starting life total" (GAME_STATE, confirmed
+   correct in this session's Phase 5 grading, Shadow of Mortality) than
+   to "if you do". This reasoning matches this session's OWN Phase 5
+   grade on the identical shape (Urborg Emissary, Crossover
+   Collaboration, both graded GAME_STATE and correct on this reasoning).
+   Leaving this OPEN rather than either fixing or dismissing -- worth a
+   deliberate ruling, not a unilateral call either direction.
+
+**The practical upshot:** the sweep's clustering and directional gating
+work as designed (they successfully surfaced high-signal candidates
+instead of 10,694 unreadable individual disagreements), but the
+FINAL judgment on any cluster still requires reading actual raw
+responses, exactly the same discipline this project has needed
+everywhere else. Not yet checked: clusters #4 through #24 (`target_type
+oracle_missing`, `restriction_kind pipeline_missing None->ONLY`, `zone
+pipeline_missing None->BATTLEFIELD`, `excludes oracle_missing`, and
+several `target_scope`/`target_type` value-mismatch clusters) -- next
+session should read raw examples from those before treating any of them
+as findings, same as the top three.
+
 **Smaller, single-instance findings, not yet elevated:** a spurious
 duplicate `counter_count` value with a nonsensical `binding: 'COST'` on a
 card with no cost-X variable at all (Custodi Soulbinders); a compound
