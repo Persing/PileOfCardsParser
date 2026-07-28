@@ -4,3 +4,11 @@ __pycache__/
 /project_to_use_for_cached_data/
 /scryfall_cache/
 /scryfall_corpus_full.json
+# Regenerable, but NOT cheaply: this is hours of local GPU time, not a
+# download. Kept out of git for size (~150 MB at a full sweep), but back it
+# up somewhere if you care about not re-running a sweep.
+/llm_oracle_cache.jsonl
+# Scratch context built for hand-grading sample_accuracy_400.jsonl -- fully
+# regenerable from scryfall_corpus_full.json + the pipeline, not a designed
+# artifact of any tool. Left on disk to resume grading without rebuilding it.
+/sample_accuracy_context.json

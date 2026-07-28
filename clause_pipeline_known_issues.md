@@ -1,0 +1,1428 @@
+# Clause-splitting pipeline — known issues
+
+Running list of everything found and deliberately left open across
+`clause_splitter.py`, `numeral_extractor.py`, `type_classifier.py`, and
+`tag_extractor.py`. Each entry traces to a
+specific finding, not a speculative worry — see the linked note for the
+worked example. Update this file, don't let gaps re-scatter into code
+comments only, whenever a new stage is built or a new corpus card surfaces
+something.
+
+Status legend: **OPEN** (not fixed, no plan) · **SCOPE** (deliberately out
+of bounds for this stage, belongs to a later one) · **WATCH** (fixed once,
+only one worked example, revisit if a second case disagrees).
+
+## Corpus validation harness — built, and what it found
+
+The gap this closes: the pipeline emits ~101,700 clauses; gold covers 148
+(0.15%); the crash sweep proves only that nothing throws. Everything in
+between was unmeasured. See `.claude/plans/` for the full design rationale,
+including the techniques that were measured and REJECTED (notably the
+outline's own "divergence"/near-duplicate check, which finds literally zero
+divergences on this corpus and is structurally blind to modal spells,
+Sagas and legendaries — every one is group-size-1).
+
+**New files.** `corpus_harness.py` (shared corpus loading, `is_spell`
+de-triplicated, signature computation, report+exit-code convention),
+`clause_vocabulary.py` (the 12 schema enums, extracted from
+`validate_gold_schema.py` so the gold checker and the corpus checker share
+one definition of "declared"), `validate_corpus_invariants.py` (A1–A5),
+`validate_corpus_metamorphic.py` (B1–B3), `corpus_snapshot.py` +
+`check_corpus_snapshot.py`.
+
+**Both controls are wired, and both earned their keep:**
+- *Positive control* (`--gold`): all 31 gold cards must pass every
+  invariant. It immediately caught TWO of my own checks being wrong — A3
+  and A4 were flagging Wild Shape and Genku, whose empty PARAMETER_VALUES
+  modes are deliberate and gold-endorsed. A harness that can't pass its own
+  known-good input has no business reporting on 29,601 cards it can't
+  verify.
+- *Negative control*: each check was confirmed to fire at the exact
+  predicted count BEFORE any fix (A2=8, A4=62 cards, A1=the `duration`
+  drift), so a green result means the bug is gone rather than the check
+  being miswired.
+
+### Bugs found and fixed
+
+| Bug | Exposure | Status |
+|---|---|---|
+| Card name split mid-name by its own comma / " and " — trigger loses `event` + `target_scope`, name fragment becomes a bogus ACTION | ~100 cards | **FIXED** |
+| Digits/number-words *inside a card's name* extracted as game values — `Wrenn and Six` reported `damage: 6`; `Pyromancy 101` reported `damage: 101` | 24 cards | **FIXED** |
+| Generic mana cost yields a spurious `count` LITERAL (`{2}` → `count:2`) | 4,708 → 458 COST clauses | **FIXED (90%)** |
+| `', '.join` injects a space into numbers and quoted text (`1,000` → `1, 000`), producing spans that aren't substrings of the source | 8 cards | **FIXED** |
+| `_looks_like_parameter_value` silently deletes verb-less real modes | 62 → 24 cards | **PARTIAL** |
+| `_EVENT_MAP` had no CAST event | ~898 eventless TRIGGERs | **FIXED** |
+
+The name-related bugs shared one root cause — *the card's own name was
+being parsed as game content* — and one fix: mask the name to an inert
+alphabetic sentinel in `clause_pipeline.process_card` before any stage sees
+it, unmask on the way out. All five stages are untouched. The sentinel is
+deliberately alphabetic and comma/digit/space-free so every existing
+word-boundary regex keeps working, and it is threaded through as
+`card_name` so `tag_extractor`'s self-reference detection still matches.
+
+**B1 (card-name substitution) is the check that found the numeral bug, and
+nothing else would have.** It manufactures a minimal pair for every card
+rather than hoping the corpus contains one: substitute the name, re-run,
+require the output shape to be unchanged. The un-substitution step is not
+optional — without it the check is ~84% noise.
+
+### Second pass — confidence, review queue, cross-oracle
+
+**`confidence` now emitted** (`clause_pipeline.process_card`), so the
+outline's headline coverage metric finally exists: **95.1% RULE / 4.9%
+UNCLASSIFIED**. `UNCLASSIFIED` means *nothing was learned* — no tag and no
+value — deliberately NOT keyed on the type alone, because "Draw a card"
+reaches the ACTION fall-through yet carries a real value and is perfectly
+good output, while a TRIGGER whose cue matched but produced no `event`
+learned nothing despite a positive type rule. `type_classifier.classify`
+gained `return_matched=True` (default off, all existing callers unchanged)
+so the fall-through is distinguishable from a decision.
+
+**`corpus_review_queue.py`** — the stratified queue. Strata in priority
+order: UNCLASSIFIED (1,354 units), low-diversity signatures (≤3 distinct
+texts, one exemplar validates the cell), high-diversity (sample by distinct
+text). Emits JSONL with a *targeted* question per unit, so the judgment
+layer is pluggable — read it, feed a cheap model, or hand a slice to a
+stronger one. Nothing in it calls an LLM.
+
+> **Budget in review units, never clause instances.** The queue prints both.
+> Top 50 units covers 29.5% of clauses — not the ~68% a naive
+> instances-based reading suggests. That gap is why a reviewer could
+> "validate 68%" and still ship a bug that deletes whole modes.
+
+The queue paid for itself on its first run: the top UNCLASSIFIED units were
+`Equip {3}` (510 cards), `First strike` (223), `Cycling {3}` (127) — all
+typed STATIC and emitting **no tags at all**, because the bare-keyword rule
+was a single-word `fullmatch`. Every multi-word and every parameterized
+keyword was silently dropped. Fixed via `_bare_keyword`, which checks
+multi-word names against `keyword_store.json` (the repo's existing keyword
+authority) rather than accepting on shape — "Target creature" is also two
+alphabetic words and must not become a keyword. Coverage 93.1% → 95.1%.
+
+**`validate_corpus_crossoracle.py`** — line-level agreement against
+parser.py. Full clause↔CDL-block alignment isn't tractable, but both
+systems consume the same `tokenize_oracle` line list, so alignment is free
+by index. A ~20-entry equivalence table absorbs the taxonomy noise; what
+survives is ~0.2% of lines in a handful of cells. **Every finding is framed
+"one of these two is wrong", never "the splitter is wrong"** — parser.py
+has its own defects and roughly half the off-diagonal is its fault.
+
+It independently confirmed two logged bugs and one was fixed as a result:
+`N |` / `N+ |` / `2—9 |` chapter-tier lines (Level Up, Class, dice tables)
+had no handler at all — 73 lines fell through to generic splitting and
+produced junk like `keyword: 'otherwise'` on Treasure Chest. `_SAGA_CHAPTER`
+now covers both surface forms of the same structure.
+
+### A5 investigated: it was three bugs, not one
+
+The 69 clauses carrying both `target_scope: SELF` and `target_type` split
+into distinct causes, so a single blanket ruling would have been wrong:
+
+- **40 cards — duration idiom (FIXED).** `_target_scope`'s existing
+  exclusion covered exactly one phrase, `"this X remains on the
+  battlefield"`. Turncoat Kunoichi's *"Exile **that creature** until **this
+  creature** leaves the battlefield"* has the identical shape with a
+  different verb: "this X" is the duration's reference point, not the
+  affected object. Generalized the exclusion to the temporal connective
+  itself (`until` / `for as long as` / `as long as`), allowing intervening
+  words — Icefall Regent says "for as long as **you control** this
+  creature".
+- **~6 cards — AND-split inheritance (FIXED).** `_apply_and_split_merge`
+  copied `target_type` onto a clause whose own scope is SELF. Construct a
+  Cosmic Cube's *"and put a plan counter on **this enchantment**"* inherited
+  `['CREATURE','TOKEN']` from a sibling about creating tokens — a different
+  object entirely. The merge now honors the same SELF gate tag_extractor
+  enforces.
+- **22 cards — attachment, GENUINELY TWO OBJECTS, still open.** Dragon
+  Fangs: *"you may return **this card** from your graveyard to the
+  battlefield attached to **that creature**"*. SELF (the aura returns
+  itself) and CREATURE (what it attaches to) are both correct and describe
+  different objects. This is the same one-target-pair-per-clause limitation
+  already logged for Combo Attack, not a new bug — needs the same ruling.
+
+A5 now reports 44 (from 69).
+
+### Still open
+
+- **A5 (69 cards):** `structural_linker`'s `_apply_bare_that_creature_type`
+  / `_apply_battlefield_land_type` set `target_type` without honoring the
+  `target_scope == 'SELF'` gate that `tag_extractor` carefully enforces
+  (Dragon Fangs, Deathrender). Two stages disagree about a documented rule.
+  Needs a ruling: suppress, or accept that these two-object clauses are the
+  same limitation already logged for Combo Attack.
+- **A3/A4 (24–27 cards):** the verb-lexicon tail. Extending
+  `_IMPERATIVE_VERBS` fixed most; the rest need individual examination.
+- **`duration` vocabulary drift**, now formally recorded in
+  `clause_vocabulary.OBSERVED_UNDECLARED`: the pipeline emits `THIS_TURN`
+  (1,518) and `WHILE_SOURCE_ON_BATTLEFIELD` (22), neither declared in gold;
+  gold declares `PERMANENT`, never emitted. A1 reports it as a histogram
+  rather than 1,540 identical per-card findings.
+- **Dead enum inventory** (A1 reports both directions): `zone: EXILE`,
+  `restriction: OPPONENTS/ALL_PLAYERS/TARGET_OPPONENT`, `modality: MUST`,
+  `whose_turn: ANY`, and 6 of 9 `chooser` values are declared but never
+  emitted — either dead code or a real coverage gap, and only a human can
+  say which.
+- Bugs #5 (Spree mode cost needs a `Mode.cost` field — data-model change,
+  wants sign-off), #6 (`N |` dice-table line handler), #7 (false cost-colon
+  in shared `parser.py`).
+
+## Fixed via a random 10-card corpus sample (not popularity-ranked)
+
+- **tag_extractor.py**: `_target_type`'s compound-collection scan didn't
+  exclude a clause's own "this X" self-reference (the AGENT), so it could
+  outrank the actual affected object when both words appeared in the same
+  text. Spawnwrithe: "Whenever THIS CREATURE deals combat damage to a
+  PLAYER" resolved to `target_type: CREATURE` (the source) instead of
+  `PLAYER` (the actual recipient) -- PLAYER lost the compound tie-break
+  meant for a *different* false-positive shape (Ruinous Wrecking Crew's
+  "each player sacrifices..."). By the time `_target_type` runs, the
+  caller has already confirmed `target_scope != 'SELF'` (both call sites
+  gate on it), so any remaining "this X" in the text is, by construction,
+  the agent causing an effect on something else, never the affected
+  object -- same distinction `_target_scope`'s own "this X deals ... to Y"
+  exclusion already encodes, just not previously applied to type
+  extraction too. Fixed by stripping "this \\w+" before the compound scan.
+- **tag_extractor.py**: the `is_mana_ability` regex (`^Add \{`) was
+  case-sensitive, so a mana-adding effect that isn't sentence-initial
+  (Mardu Warshrieker's Raid trigger: "if you attacked this turn, add
+  {R}{W}{B}" arrives lowercase after the comma-split from its CONDITION)
+  never got the tag at all -- not wrong, just silently missing. Made
+  case-insensitive; the boolean logic itself (True only for
+  `segment_kind == 'ACTIVATED'`) was already correct and unchanged.
+- **tag_extractor.py**: extended the "it"/"it's" same-clause self-reference
+  exclusion (card name -> "target X", added last session for Chaos Warp)
+  to also cover "this X" as the established antecedent. Obstinate
+  Gargoyle: "This creature has flying as long as IT's modified" was
+  getting a spurious `refers_to_prior: True` for the same reason Chaos
+  Warp did.
+- **structural_linker.py**: a clause could resolve to ITSELF as its own
+  antecedent. The `registry['SELF']`/`TRIGGER`/`CHOICE`/`PROCEDURAL`
+  entries are set for the CURRENT clause before its own cues are
+  resolved, so a clause whose own `target_scope` is SELF and which ALSO
+  has a bare "it" cue with nothing else to fall back to would resolve to
+  itself. Obstinate Gargoyle's first clause (no prior clause exists at
+  all) hit this exactly. Fixed with a blanket `hits = [h for h in hits if
+  h != i]` guard in the driver -- cheaper and safer than auditing every
+  registry category individually for the same risk.
+
+All four re-verified: no regressions across all 5 validators + gold
+schema + full-corpus crash sweep.
+
+Two smaller things NOT fixed, logged only (neither has a forcing second
+example):
+- Savior of the Sleeping: "an enchantment you control IS PUT INTO A
+  GRAVEYARD FROM THE BATTLEFIELD" gets no `event` tag at all --
+  `_EVENT_MAP` has `LEAVES_BATTLEFIELD` for the more general "leaves the
+  battlefield" phrasing, but this is a different, DIES-shaped wording with
+  no established gold precedent either way (map it to `LEAVES_BATTLEFIELD`
+  too, or add a new `DIES` event value?). Ambiguous without a forcing
+  example.
+- Galadhrim Brigade: `Squad {1}{G}` (an additional-cost keyword, same
+  shape as Crew/Kicker/Flashback/etc.) isn't in `_KEYWORD_COST_LINE` --
+  falls through to default STATIC classification, fail-soft, not wrong.
+  Much less common than the four keywords already added; not extended
+  speculatively.
+
+## Fixed via testing ranks 11-20 of top Commander cards (EDHREC)
+
+- **tag_extractor.py**: bare "it"/"it's" self-reference exclusion only
+  checked the card's own NAME appearing earlier in the same clause
+  (Ruinous Wrecking Crew's shape). Chaos Warp: "The owner of TARGET
+  PERMANENT shuffles IT into their library" got a spurious
+  `refers_to_prior: True` on its FIRST clause (no possible antecedent at
+  all) because "it" refers to "target permanent" named a few words
+  earlier in the SAME clause, not the card's own name. Extended the
+  exclusion: bare "it"/"it's" is also self-contained when a "target X"
+  phrase appears anywhere earlier in the same text. Re-verified: no
+  regressions across all 5 validators.
+- **parser.py** (SHARED with CDL -- fixed and verified on both sides):
+  `strip_reminder_text`'s trailing-paren regex required the parenthetical
+  to start with a capital letter, specifically to avoid stripping
+  "cost-modifier parens." But a trailing paren in real oracle text is
+  ALWAYS reminder text by MTG's own rules (207.2/708.5), never
+  functionally load-bearing, regardless of what character starts it --
+  the capital-letter gate was blocking exactly the common shape it wasn't
+  meant to touch: Swiftfoot Boots' "Equip {1} `({1}: Attach to target
+  creature you control. Equip only as a sorcery.)`" never got its
+  reminder stripped at all (starts with `{`, not a capital letter),
+  leaking duplicate/wrong tags into the clause. Checked corpus-wide before
+  touching a shared file: 1,120 cards have this shape. Fixed by dropping
+  the capital-letter requirement (kept the 10+-character length gate).
+  Verified on BOTH consumers before considering this done: CDL's
+  `analyze_full_pool.py` (36.1% -> 36.2% clean, 0 crashes, net
+  improvement not a regression) and `check_confirmed_encodings.py` (all
+  41 still match, no silent-wrong-output regression), plus this
+  pipeline's full validator suite and crash sweep (all unchanged/clean).
+
+## 13. `structural_linker`'s cue list doesn't cover "that <chosen value>" — OPEN
+
+Found finalizing Cabal Therapy's gold entry: "Target player reveals their
+hand and discards all cards with THAT NAME" refers back to "Choose a
+nonland card name," but `structural_linker.py`'s cue list only has
+categories for entities (PLAYER/CREATURE/CARD/TOKEN/COMBAT_PHASE/CHOICE),
+not for a chosen NON-OBJECT VALUE like a name. Fails soft -- no crash,
+`refers_to_prior: True` with no `resolved_reference`. `validate_structural_linker.py`
+fails exactly this one case (28/29) as the signal. Not fixed -- one
+example only, and the right generalization (a VALUE category resolving to
+the nearest preceding "Choose a ..." clause with no object noun at all)
+isn't obvious from a single card; extend when a second one forces it.
+
+## 14. `tag_extractor`'s `distributive` cue misses subject-position "each" — OPEN
+
+Found finalizing Combo Attack's gold entry: "Two target creatureS ... EACH
+deal damage..." should set `distributive: True` locally (two objects,
+each independently dealing its own damage), but the existing cue
+(`^for each\b|,\s*for each\b`) only catches the "for each X" quantifier
+shape, not "each" appearing as a bare adverb after a plural subject.
+`validate_tag_extractor.py` fails exactly this one case as the signal
+(target_scope/type/restriction all otherwise correct). Not fixed -- one
+example only; a bare "each" cue risks false-firing on unrelated "each
+opponent"/"each player" restriction phrasing the same way the compound-
+target_type work just had to guard against (see PLAYER exclusion in
+`_collect_types`), so this needs the same care, not a quick regex add.
+
+## `target_type` is now compound — RESOLVED, cross-cutting
+
+`target_type` always picked ONE bucket per clause, even on objects with
+several simultaneous real-world types each carrying independent synergy
+signal (a created "artifact creature token" is artifact-matters,
+creature-count, AND go-wide/sac-fodder relevant at once, not one of the
+three). Fixed in `tag_extractor.py` (`_target_type`'s two match sites now
+collect ALL `_TARGET_TYPE_MAP` hits via `_collect_types`, returning a list
+when more than one applies) plus a new cross-clause rule in
+`structural_linker.py` for land-fetch effects ("put it onto the
+battlefield" after a land search gets `target_type: LAND`, not inherited
+CARD). `PLAYER` is deliberately excluded from compounding -- it's always
+a separate entity (the actor of "each player...", the controller in
+"target player controls...") when it co-occurs with another type-noun,
+never a second type of the SAME object; still used alone when it's the
+only match (Season of Loss). Full decision record, including the OR-vs-AND
+disambiguation rule (literal "or" between type-nouns = disjunctive list,
+already existed for Unleash Shell; adjacent type-nouns on one object, no
+"or" = compound list, new) is `_decisions.compound_target_type` in
+`clause_gold_v1.json`. Retroactively applied to four existing gold clauses
+(Lorehold Command, Genku, Elspeth, Discerning Financier) plus the new
+Unfortunate Accident card. `LAND` was also simply missing from
+`_TARGET_TYPE_MAP` entirely (not collapsed, just absent) -- added.
+Confirmed against real corpus cards, not just gold: Nimble Thopterist's
+"Thopter artifact creature token" now correctly returns
+`['ARTIFACT','CREATURE','TOKEN']`; Farseek and Rampant Growth's land-fetch
+battlefield clauses now get `LAND`. Cultivate's matching clause doesn't
+("put one...and the other...") -- a different anaphor shape the cue list
+doesn't cover yet, left as a small separate open gap rather than chased
+down in the same pass.
+
+---
+
+## 11. `_infer_role`'s whole-clause scope misattributes unrelated numbers — RESOLVED
+
+`_infer_role(text)` was called with the WHOLE clause text at the
+bare-number fallback site (`numeral_extractor.py`, the final generic
+LITERAL loop), so ANY number elsewhere in the clause could pick up a role
+keyword that had nothing to do with it. Combo Attack: "**Two** target
+creatures your team controls each deal damage equal to their power to
+target creature" -- the leading "Two" (a creature COUNT) was getting
+tagged `role: damage` purely because the word "damage" appeared later in
+the same clause. Same class of bug already fixed once for `token_count`
+specifically, never generalized to this fallback path.
+
+**Fixed**: that one call site now scopes `_infer_role` to a ±40-character
+window around each specific number's own match position, not the whole
+clause. The OTHER `_infer_role` call sites (CHARACTERISTIC, COUNT, VAR,
+SCALED) were deliberately left on whole-clause scope -- each has at least
+one gold case that legitimately relies on it (e.g. CHARACTERISTIC needs
+to see a governing verb like "deals DAMAGE equal to its power" that sits
+*before* the matched "equal to..." span, outside any small window
+centered on the match), and none has a forcing counter-example yet.
+`validate_numeral_extractor.py`: 52/52 (100%), Combo Attack included.
+
+## 12. Spree PLUS_COST regex + nested-quoted-ability splitting — RESOLVED, two bugs
+
+Unfortunate Accident exposed two independent bugs, not the one originally
+written up here (that note was corrected once encoding the gold card
+proved it wrong -- kept below for the record of how the finding evolved):
+
+1. **Root cause, broke Spree detection entirely**: `clause_splitter.py`'s
+   `_PLUS_MODE` regex (`^\+\s*(\{[^}]+\})\s*—\s*(.*)$`) only captured ONE
+   `{..}` mana-symbol group before the em dash, so a two-symbol Spree cost
+   like `{2}{B}` never matched at all. **Fixed**: capture group changed to
+   `(?:\{[^}]+\})+` (one or more groups). Confirmed both the two-symbol
+   and single-symbol lines now match.
+2. **Was only reachable once (1) was fixed**: a mode's embedded quoted
+   activated ability ("Create a ... token with "{T}: ... Activate only as
+   a sorcery."") had its internal punctuation treated as real sentence
+   boundaries by `split_effect_text`, producing three malformed clauses
+   instead of staying one. **Fixed**: `split_effect_text` now masks
+   `.`/`,`/`;` inside double-quoted substrings with sentinel placeholders
+   before any splitting runs (`_mask_quoted_punctuation`), and restores
+   them on each final split-off piece (`_unmask_quoted_punctuation`) --
+   same shape of fix already applied to `numeral_extractor`/`tag_extractor`
+   under issue #5, now extended to `clause_splitter` itself. (First
+   attempt at the unmask had the replace direction backwards --
+   `text.replace(v, k)` instead of `text.replace(k, v)` -- caught
+   immediately by the placeholder bytes showing up literally in the
+   output; worth remembering as the failure mode to watch for with any
+   mask/unmask pair.)
+
+`validate_clause_splitter.py`: 31/31 perfect, macro F1 1.000.
+
+## 1. `zone` has no owner sub-field — OPEN
+
+`restriction` carries ownership for the clause's primary subject, but a
+clause referencing two zones with *different* owners in the same span (e.g.
+something hypothetical like "search your library and target opponent's
+graveyard") would have nowhere to put the second owner. No observed gold or
+corpus card forces this yet. Source: gold set
+`_decisions.target_scope_vs_restriction.known_remaining_gaps_not_fixed_this_pass`.
+
+## 2. VOTE_OPTIONS has zero splitter support — SCOPE
+
+Will-of-the-council / council's-dilemma cards (~35 in the full corpus,
+Orchard Elemental in gold) never say "choose" and need their own header
+grammar (`_vote_census` in the gold set: `VOTE { OPTION { NAME, WIN_EFFECT }
+CUMULATIVE }`, plus the WINNER_TAKE_ALL vs PER_OPTION_SCALED resolution-mode
+gap already flagged against `cdl_spec.md`). `clause_splitter.py`'s module
+docstring documents this explicitly. Orchard Elemental only passes the
+splitter's gold check by incidental overlap with generic trigger-splitting,
+not real VOTE detection.
+
+## 3. `segment.kind` can't distinguish STATIC vs SPELL/KEYWORD — RESOLVED
+
+Was flagged as cosmetic ("doesn't affect boundaries") but turned out to
+actively break type classification: 11 of the classifier's first 23
+failures were spell-body clauses (Cerebral Vortex, Victimize, Wild Shape,
+Hate Mirage, Last Night Together) mistyped STATIC instead of ACTION,
+because `_infer_ability_kind`'s STATIC-by-default fallback fires identically
+for a permanent's static ability and an instant/sorcery's one-shot effect.
+Fixed: `split_card()` now takes an `is_spell: bool` parameter (default
+False), threaded to `_infer_ability_kind`, defaulting the fallback to
+`SPELL` instead of `STATIC` when the caller says so. This is real card-type
+context oracle text alone cannot supply — a real pipeline has it from the
+card record; `validate_type_classifier.py` and the crash-sweep script both
+pull it from the corpus by name. Callers that don't pass `is_spell` keep
+the old permanent-biased default, so this is backward compatible.
+
+## 3b. Keyword-cost line detection (Kicker, Crew) — RESOLVED
+
+`_KEYWORD_COST_LINE` recognized exactly two keyword names (`Crew`,
+`Kicker`). Checked corpus frequency for the obvious candidates: Flashback
+228, Bestow 43, Buyback 29, Awaken 16 -- all common, not rare.
+
+**Fixed, gold-backed**: `_KEYWORD_COST_LINE` (clause_splitter.py) now also
+matches Flashback/Buyback/Awaken/Bestow, extended together since Cabal
+Therapy's forcing example validates the shared mechanism (a keyword line
+naming its own cost, which may be non-mana), not just Flashback. The
+KEYWORD-COST-LINE branch also now strips a trailing period -- Crew/Kicker
+lines never carry one, but Flashback/Buyback/etc. lines are full
+sentences and do ("Flashback—Sacrifice a creature."). Separately, in
+`tag_extractor.py`: per `_decisions.synergy_vs_rules_accuracy_tiebreak`,
+when the text after the keyword starts with a synergy-trigger verb
+(sacrifice/discard/pay), the COST clause now gets `keyword` +
+`cost_components` (the Crew/Kicker shape) **plus** full effect-shaped
+tags (`target_scope`/`target_type`/`restriction`), reusing `extract_tags`'
+own ACTION branch on that cost text rather than duplicating logic --
+confirmed to match Victimize's standalone "Sacrifice a creature" clause
+exactly. A plain mana cost (Kicker `{2}{U}{U}`) has no such verb and stays
+keyword-only, unaffected -- confirmed no regression on either existing
+gold Crew/Kicker card. `validate_tag_extractor.py`/`validate_clause_splitter.py`
+both now pass Cabal Therapy's COST clause cleanly.
+
+Two residual, narrower gaps NOT fixed (real cards found via corpus
+re-check, not gold-forced, left open per the "don't chase what nothing
+forces yet" discipline):
+- A cost with BOTH a mana component and a synergy-verb component on the
+  same line (Conflagrate: `Flashback—{R}{R}, Discard X cards.`) doesn't
+  get the effect-tag treatment, since the verb doesn't start immediately
+  after the keyword -- falls back to keyword-only, not wrong, just
+  incomplete.
+- A synergy-verb cost naming specific basic land types rather than the
+  word "land" (Walk the Aeons: `Buyback—Sacrifice three Islands.`) gets
+  effect tags but no `target_type` (`LAND`/basic-name detection wasn't
+  threaded through this path) -- same class of gap as `_TARGET_TYPE_MAP`
+  not recognizing bare basic-land names, not a new one.
+
+## 4. Cross-clause `binding` resolution — SCOPE
+
+`numeral_extractor.py` always emits `binding: None` for COUNT/VAR/
+CHARACTERISTIC values that reference another clause (Questing Beast's "that
+much damage" → its own TRIGGER; Engulfing Slagwurm's CHARACTERISTIC →
+the clause that introduces "that creature"; Orchard Elemental's → a
+mode-relative option index). A per-clause extractor cannot resolve these —
+it requires seeing sibling/prior clauses. Deferred to a later structural-
+linking pass, the same way `refers_to` resolution is a separate concern
+from clause typing. The one exception is `binding: 'COST'` (the CDL
+auto-bind-from-mana-cost sentinel), which IS locally decidable from a fixed
+template ("enters with X ...", no where-clause) — see `numeral_extractor.py`
+module docstring for why that one case isn't cross-clause.
+
+## 5. Numerals/tags inside quoted nested-ability substrings — RESOLVED
+
+Found via the unseen-corpus spot check (U.S.Agent, John Walker: the "{2}"
+equip cost nested inside a quoted granted-ability string got extracted as a
+generic `count` value; the same quoted text's "creature" also leaked
+`target_type: CREATURE` onto the outer token-creation clause). No gold
+clause contains a literal quote character at all (confirmed by checking),
+so a double-quoted substring is always a NESTED granted/printed ability's
+own text -- never part of the outer clause's own effect. **Fixed**: both
+`numeral_extractor.extract_values` and `tag_extractor.extract_tags` now
+blank (not delete, to keep any position-based logic aligned) double-quoted
+substrings before any extraction runs. Re-verified against gold (0
+regressions, still 50/50 and same 12 tag_extractor fails) and the full
+corpus crash-sweep. One residual nuance NOT covered: U.S.Agent's "equip
+{2}" is actually OUTSIDE the closing quote in this card's specific oracle
+rendering (only the granted ability's first line is quoted), so it still
+gets extracted as a bare `count` -- a narrower, different problem than the
+one this fix targets; left as a minor residual gap, not reopened as #5.
+
+## 6. Number-word lexicon stops at ten — RESOLVED
+
+`_NUMBER_WORDS` covered one-ten. Checked against the full corpus: eleven
+through twenty (in words, not digits) all appear in real, non-reminder
+game text -- Persistent Petitioners ("mills TWELVE cards"), Polukranos,
+Unchained ("escapes with TWELVE +1/+1 counters"), Conqueror's Pledge
+("create TWELVE of those tokens instead"). Extended the lexicon through
+twenty (eleven/twelve/thirteen/fourteen/fifteen/twenty -- the words
+actually observed, not a speculative full spellout to ninety-nine).
+Re-verified: still 50/50 on gold, 0 corpus crashes.
+
+## 7a. Bare keyword lines on SPELL-kind segments — WATCH
+
+"Cipher" (Undercity Plague, a Sorcery) classifies ACTION by default (no
+would/instead, no can't/only, no leading condition-cue, segment_kind=SPELL
+so the STATIC structural rule doesn't fire). Defensible but untested at
+scale — a bare keyword on a spell body is a genuinely fuzzy category
+(it's a keyword grant, not really a discrete "do something" action either).
+Not changing without a second example to triangulate against.
+
+## 8. Cross-clause TAG inheritance — RESOLVED (structural_linker.py)
+
+`tag_extractor.py` landed at 128/140 (91.4%) on gold; the remaining 12
+failures are not scattered bugs -- they're all one architectural boundary,
+now confirmed across *multiple* tag types rather than just `refers_to`/
+`binding`:
+
+- **Anaphoric target inheritance.** Cerebral Vortex's "then Cerebral Vortex
+  deals damage to **that player**..." should carry `target_scope: TARGET`
+  because "that player" was TARGETed by an earlier sibling clause -- but
+  a per-clause extractor has no visibility into that sibling.
+- **AND-split tag sharing.** Lorehold Command's "Creatures you control get
+  +1/+0" and its AND-split sibling "and gain indestructible and haste
+  until end of turn" should BOTH carry the same `target_scope`/
+  `target_type`/`restriction`/`duration` -- the splitter produces two
+  clauses from one sentence, but only one of them contains the literal
+  words each tag is grounded in.
+- **Distributive-chain inheritance.** Hate Mirage's "Those tokens gain
+  haste" and "Exile them" should both carry `distributive: True`,
+  inherited from the chain's opening "For each of those creatures, create
+  a token..." -- same shape as Last Night Together's "Untap them"/"Put two
+  +1/+1 counters on each of them"/"They gain vigilance...".
+
+A "last resort" attempt at handling one shape of this locally (re-deriving
+`target_type` from a bare anaphoric "that X" when nothing else matched)
+was tried and reverted: it fixed Engulfing Slagwurm's "destroy that
+creature" but broke three other clauses with the identical surface shape
+that want no type at all (Wild Shape's "becomes that creature type" --
+"creature type" is a compound noun, not "a creature"). That result is
+itself evidence this needs real sibling-clause context, not a sharper
+regex -- consistent with numeral_extractor's `binding` and this file's
+existing cross-clause boundary.
+
+**RESOLVED**: `structural_linker.py` (stage 7, built 2026-07-26) takes the
+whole card's clause list and fixes all 12 -- 28/28 (100%) on
+`validate_structural_linker.py`. It resolves `refers_to_prior` to the
+antecedent's own **phrase**, not a clause_id (confirmed design choice --
+the real pipeline has no clause ids at all; the consumer is an embedding
+system where the referent's meaning matters, not a pointer). Mechanism:
+an entity-registry walk (categories PLAYER/CREATURE/CARD/TOKEN/
+COMBAT_PHASE/CHOICE/TRIGGER/PROCEDURAL), not nearest-preceding-clause --
+proven necessary because several gold cases skip past a closer candidate
+to whichever clause actually *introduced* the entity (Victimize's "the
+chosen cards" skips the intervening "Sacrifice a creature" to reach the
+original "Choose two target creature cards"; Hate Mirage's "Exile them"
+skips "Those tokens gain haste" for the same reason). Distributive-chain
+propagation needed its own narrow, verified-against-negatives rule: it
+fires ONLY when >=2 sibling ACTION clauses chain off the same plural
+antecedent (Hate Mirage, Last Night Together) -- a single one-off
+back-reference to an equally-plural antecedent does NOT get the tag
+(Myriad Landscape, Cerebral Vortex, Jeska's Will, Victimize all confirm
+this as a negative case). The Cerebral-Vortex-shaped target_scope/
+target_type inheritance and the Lorehold-shaped AND-split sibling merge
+are each WATCH-tagged (one worked example apiece) -- see
+`structural_linker.py`'s own comments for the exact trigger conditions,
+deliberately narrow so they don't fire on Elspeth's "Those creatures gain
+flying" (proven NOT to want any inherited tags, despite looking
+superficially identical to the Cerebral Vortex shape).
+
+**New bug surfaced building this stage, NOT fixed here** (local
+tag_extractor bug, not a cross-clause one): Cerebral Vortex's "then
+Cerebral Vortex deals damage to that player equal to the number of cards
+they've drawn THIS TURN" gets a spurious `duration: THIS_TURN` -- "this
+turn" modifies "cards ... drawn", not the damage effect itself. Same class
+of leak bug as the "for each"/"this turn" leaks already fixed in
+tag_extractor's history; left as an open item since fixing it belongs to
+tag_extractor.py, not this stage.
+
+## 7. CHARACTERISTIC role inference — CONFIRMED (2nd example checked)
+
+Was WATCH on one worked example (Engulfing Slagwurm: "equal to that
+creature's toughness" → role `life`). Checked against a second, different
+real card as predicted: Ravenous Gigantotherium's "Each of those creatures
+deals damage equal to its power to this creature" correctly extracts
+`role: damage, kind: CHARACTERISTIC` -- the same `_infer_role` cascade
+generalizes correctly (`damage` is checked before `life`, exactly as the
+single gold example implied). No code change needed. (Checking this DID
+surface a different, unrelated bug -- see issue #11.)
+
+## 9. Creature-subtype antecedents not recognized — OPEN
+
+The entity-registry's CREATURE fresh-mention detector only fires on the
+literal word "creature(s)" — a TRIGGER like "Whenever a Knight you
+control deals combat damage..." never registers CREATURE, so a later
+"put a +1/+1 counter on that creature" (Exsanguinator Cavalry, found via
+corpus spot-check) gets `refers_to_prior: True` but no `resolved_reference`
+at all (fails soft, not wrong — just incomplete). A real fix needs a
+creature-subtypes lexicon (Knight, Dragon, Elf, ...) that oracle text
+alone can't supply without a types-line lookup, similar in kind to
+`is_spell`/`card_name` — deferred rather than hand-rolling a partial
+subtype list that would itself need constant upkeep.
+
+## 10. `that permanent`/other untracked "that NOUN" cues — OPEN
+
+`structural_linker.py`'s cue list covers player/creature/card/token/
+combat-phase/characteristic anaphora, found by exhausting gold's 24
+refers_to relations. Corpus spot-checking surfaced nouns gold never
+exercised (Unleash Shell's "that permanent's controller") that fall
+through unresolved. Same fail-soft posture as every other stage: no
+crash, just an unresolved `refers_to_prior` with no `resolved_reference`.
+Extend the cue list opportunistically as concrete cards force it, per
+this pipeline's established bottom-up discipline — not by guessing at
+every noun MTG templating might use.
+
+---
+
+## Fixed in the "clean up known issues" pass
+
+- **CRITICAL — `clause_pipeline.py`'s `_flatten` choice-header ordering was
+  wrong.** It emitted `seg.clauses` (all of them) BEFORE `seg.choice`'s
+  header and modes, always -- copied from `validate_type_classifier.py`'s
+  `classify_produced`, which doesn't care about order (it just checks
+  each clause's type independently). But `seg.clauses` actually holds
+  clauses from BOTH SIDES of the choice header concatenated together (an
+  optional leading TRIGGER clause split off before the header check, plus
+  trailing sentences after the mode lines) -- the header sits BETWEEN
+  them in the real card text. For Wild Shape (no leading clause, 3
+  trailing action clauses) this put the CHOICE header LAST, after
+  everything that needed to reference it -- so structural_linker's
+  entity-registry never saw `registry['CHOICE']` populated in time, and
+  EVERY "that base power and toughness"/"that creature type"/"that
+  ability" resolution silently failed (no crash, just no
+  `resolved_reference` at all, invisible unless you inspect output).
+  Every choice-header card run through the real five-stage driver was
+  affected, not just Wild Shape. Fixed by checking whether `seg.clauses`'s
+  first entry has `kind_hint == 'TRIGGER'` (the only way `split_card`
+  ever adds a leading clause before a choice header, confirmed by reading
+  the exact code path) to split leading from trailing and interleave the
+  header correctly. Re-verified Wild Shape, Midnight Crusader Shuttle, and
+  Genku all now resolve exactly as gold intends; 0 corpus crashes.
+  `crash_sweep_structural_linker.py` was also rewritten to call
+  `clause_pipeline.process_card` directly instead of duplicating the
+  (buggy) flatten logic, so this class of drift can't recur between the
+  two files.
+- **tag_extractor.py**: Cerebral Vortex's spurious `duration: THIS_TURN`
+  (documented under issue #8) -- "deals damage to that player EQUAL TO
+  THE NUMBER OF CARDS they've drawn THIS TURN" was leaking the quantifier
+  expression's own temporal word onto the outer clause's duration, same
+  class of leak as the existing `for each ...$` strip. Fixed by stripping
+  `equal to ...$` before duration-scanning too. Cerebral Vortex now
+  resolves fully correctly end-to-end (matches gold).
+- **tag_extractor.py**: The Day of the Doctor's plain local
+  `target_type: CARD` miss -- "Exile cards ... until you exile a
+  LEGENDARY CARD" has a supertype adjective (legendary) immediately
+  before "card" that wasn't in the "X card(s)" adjective list. Added
+  `legendary` alongside the existing generic-supertype and basic-land-name
+  entries. `validate_tag_extractor.py`: 128/140 -> 129/140.
+- **tag_extractor.py + structural_linker.py**: The Day of the Doctor's
+  `excludes` field -- "You may exile ALL OTHER creatures" excludes
+  whatever "Choose up to three Doctors" selected, a genuinely cross-clause
+  fact but NOT anaphoric (no `refers_to_prior` cue at all). Added the
+  same locally-decidable/not-locally-resolvable split as `refers_to_prior`
+  vs `refers_to`: `tag_extractor._needs_excludes_resolution` sets
+  `excludes_prior: True` when it sees "all other X"; `structural_linker`
+  resolves it to the nearest preceding CHOOSE-shaped clause's phrase via a
+  new `resolved_excludes` field and a `CHOOSE_ACTION` registry category.
+  WATCH -- one example. Day of the Doctor now fully matches gold
+  end-to-end.
+- **structural_linker.py**: Engulfing Slagwurm's "destroy that creature"
+  was missing `target_type: CREATURE` -- the SAME gap a "last resort"
+  fix in `tag_extractor.py` tried and reverted (issue #8), because a
+  naive version broke on "that creature's" (possessive, a value
+  expression's own modifier, not the clause's target) and "that creature
+  type" (compound noun, Wild Shape). Re-attempted here, now that
+  structural_linker already knows EXACTLY which cue fired: added
+  `_apply_bare_that_creature_type`, gated on a bare, non-possessive
+  "that creature" match specifically (`(?!'s)(?!\s+type)`), applied only
+  after a reference already resolved. Verified it does NOT fire on
+  Slagwurm's own possessive sibling clause or on Wild Shape. `validate_tag_extractor.py`
+  still shows this clause as a "fail" in isolation (by design -- that
+  validator doesn't run structural_linker), but the full pipeline now
+  produces the gold-correct tag.
+- **tag_extractor.py**: Unleash Shell's "...deals 5 damage to target
+  creature or planeswalker and 2 damage to THAT PERMANENT's controller"
+  got a spurious `refers_to_prior: True` -- "permanent" is a HYPERNYM of
+  "creature"/"planeswalker" already named earlier in the SAME clause, but
+  the existing same-clause self-reference exclusion only matched the
+  IDENTICAL word, not a hypernym. Extended the exclusion: when the
+  anaphor's noun is "permanent", also check for creature/artifact/
+  enchantment/land/planeswalker (the permanent supertypes) earlier in the
+  same text. WATCH -- one example.
+
+## Fixed via testing the top 10 most-played Commander cards (EDHREC)
+
+- **tag_extractor.py**: `_target_type`'s "X card(s)" pattern (the rule that
+  Victimize established -- "target creature cardS" is CARD, not
+  CREATURE) only recognized generic supertype adjectives (creature/
+  artifact/land/instant/sorcery/planeswalker/enchantment) before "card(s)".
+  Farseek's "Search your library for a Plains, Island, Swamp, or Mountain
+  card" has a specific BASIC LAND NAME immediately before "card", which
+  didn't match -- so it got no `target_type` at all, unlike Cultivate's
+  "basic land cardS" right next to it in the same top-10 list. Fixed by
+  adding the five basic land names to the same adjective alternation.
+  Re-ran `validate_tag_extractor.py`, same 12 pre-existing fails, no new
+  ones. Same fix generalizes to Nature's Lore/Three Visits/Skyshroud
+  Claim-shaped cards (specific dual-adjacent basic names), not just
+  Farseek.
+- **Sol Ring's "Add {C}{C}" producing no `mana_amount` value is NOT a
+  bug** -- checked against gold before touching anything: Myriad
+  Landscape's "Add {C}" (a plain fixed-amount mana ability) also gets an
+  empty `values` list in gold. The established, deliberate rule is: a
+  LITERAL fixed mana-symbol count is never extracted as a value; only a
+  DYNAMIC/scaled mana amount is (Jeska's Will's "Add {R} for each card in
+  target opponent's hand" -- extracted via the "for each" COUNT path, not
+  by counting `{R}` symbols). Sol Ring is consistent with this, not a gap.
+
+## Fixed via corpus spot-check, after structural_linker.py's gold-only build
+
+Per this pipeline's own methodology (spot-check unseen cards before
+calling a stage done) -- these two were invisible against the 28-card
+gold set and only surfaced once `clause_pipeline.py` (the real five-stage
+driver) ran against unseen corpus cards:
+
+- **tag_extractor.py**: `_ANAPHORA_CUE` recognized "them" but not bare
+  "they" as a subject pronoun, so `refers_to_prior` never got set locally
+  for clauses like Last Night Together's "They gain vigilance..." outside
+  the isolated gold-tags test (which fed gold's own tags directly,
+  masking the gap). Fixed by adding `they` to the cue alternation --
+  re-ran `validate_tag_extractor.py`, same 12 pre-existing fails, no new
+  ones.
+- **structural_linker.py**'s AND-split merge (issue #8's Lorehold fix) was
+  naively bidirectional per key. Exsanguinator Cavalry ("put a +1/+1
+  counter on THAT CREATURE and CREATE A BLOOD TOKEN") showed this was
+  wrong: the AND-clause's own freshly-introduced `target_type: TOKEN` got
+  copied BACKWARD onto the anaphoric first clause, overwriting its real
+  (unresolved-but-absent) referent with a wrong one. Fixed by making
+  target_scope/target_type/restriction flow forward-only (prev -> cur),
+  and only when the AND-clause introduces no fresh entity of its own
+  (checked via the same `_fresh_mentions` used for entity registration);
+  duration keeps flowing backward-only (cur -> prev), the direction
+  Lorehold actually needed. Also added: bare "it"/"it's" self-reference
+  resolution via a dedicated SELF registry slot (Skanos Dragonheart's
+  "Whenever X attacks, IT gets +X/+X" had `refers_to_prior: True` from
+  tag_extractor but no cue in structural_linker's list covered bare "it"
+  at all) -- this is the cross-clause half of the same boundary
+  tag_extractor's own same-clause self-reference exclusion already
+  documents (it can only see the card name within one clause's own text,
+  not an earlier sibling's).
+
+---
+
+## Fixed this session (kept for context, not action items)
+
+- Rule-ordering bug: counter-phrase extraction had to move before the
+  `+N/+M` delta pattern, or "a +1/+1 counter" always lost to the delta rule
+  first and produced a spurious redundant `power_delta`/`toughness_delta`.
+- Gold-set inconsistency: Citadel Siege and Orchard Elemental's "+1/+1
+  counter" clauses carried redundant delta values 5 sibling clauses didn't;
+  fixed to the majority precedent (`counter_count` only).
+- Gold-set gap: Orchard Elemental's "two +1/+1 counters ... for each sprout
+  vote" and "3 life ... for each harvest vote" both silently dropped their
+  literal per-unit multiplier. Extended `multiplier` to apply to `COUNT`
+  values, not just `SCALED`.
+- "that many" (Aveline de Grandpré) wasn't recognized as a dynamic-count
+  cue alongside "that much" — was falling through to a false delta-pattern
+  match on the adjacent "+1/+1".
+- `token_count` role inference was checking the whole clause text instead
+  of the matched span, mislabeling an unrelated mana-cost number.
+- "this one"/"that one" (pronoun usage) was matching the number-word "one".
+
+### type_classifier.py (this session)
+- STATIC-vs-SPELL default (see #3 above) — the single highest-impact fix,
+  11 of 23 initial classifier failures traced to it.
+- TRIGGER classification relied solely on `kind_hint`, which the splitter
+  never sets for a trigger clause nested inside an ABILITY_SELECTION mode
+  (Citadel Siege's "Khans"/"Dragons" bullets, each hiding a full TRIGGERED
+  segment) — `kind_hint` is only assigned by the top-level `split_card`
+  driver, not by `_attach_choice`'s bullet-body path. Classifier now also
+  text-matches the TRIGGER cue directly as a fallback, not just the hint.
+  Same "hint is a shortcut, not the sole source of truth" principle now
+  applies consistently to both TRIGGER and (already) CONDITION.
+- CONDITION cue detection required the clause to start at position 0 with
+  if/unless/as long as — missed "Then if X, Y" (Darigaaz Reincarnated),
+  produced by a ", then" sequential split leaving a dangling "Then "
+  prefix before a second condition. Boundary was already correct; only the
+  classification fell through to ACTION. Fixed with an optional leading
+  "then " in the cue pattern.
+
+### tag_extractor.py (this session) — landed at 128/140 (91.4%) on gold
+- Rule-ordering bug (again): the counter-phrase extraction had to run
+  before generic role inference, or "a +1/+1 counter" always fell through
+  to the wrong branch -- same class of bug as the splitter's delta-vs-
+  counter ordering issue.
+- `target_type` was scanning the WHOLE clause text for any matching noun,
+  so an unrelated later mention could outrank the actual target (Jeska's
+  Will: "Add {R} for each card in target opponent's HAND" -- "hand" isn't
+  a type, but a bare `\bcards?\b` entry in the map matched "card" instead
+  of the real answer, PLAYER, from "target opponent"). Fixed by
+  prioritizing the noun immediately after "target", and by removing the
+  bare "cards?" map entry entirely (a bare "cards" mention with no type-
+  adjective gets no target_type in gold at all -- Jeska's Will's "the top
+  three cards", not "the top three CREATURE cards").
+- Several "leak" bugs: text belonging to a nested VAR value's own "where X
+  is ..." expression, or a distributive "for each X ...$" quantifier's own
+  relative clause, was bleeding into the OUTER clause's target_type/zone/
+  restriction/duration (Inscription of Insight's "in their hand" wrongly
+  producing zone=HAND on the outer token-creation clause; Season of Loss's
+  "...under your control THIS TURN" wrongly producing both restriction=YOU
+  and duration=THIS_TURN on the outer draw). Fixed by stripping both
+  patterns before each of those four checks -- though target_type needed a
+  NARROWER "for each" strip (only the immediate noun) than duration/
+  restriction (the whole trailing clause), since Jeska's Will needed
+  "target opponent's hand" to survive the strip for its own target_type
+  while Season of Loss needed the whole tail gone.
+- `_target_scope`'s "this X" self-reference check had no verb-argument
+  awareness: "this Saga DEALS 13 damage TO YOU" and "for as long as this
+  Saga REMAINS ON THE BATTLEFIELD" both false-fired SELF just because
+  "this X" appeared, when in both cases the card is the AGENT of an effect
+  on something else (or part of an unrelated duration idiom), not the
+  affected object. Same root cause hit the card-name-based SELF check
+  earlier in the splitter/classifier work; fixed with the same narrow
+  verb-pattern exclusions rather than a general parser.
+- Multiple single-word false positives from words that are ALSO ordinary
+  English function words: "this TURN"/"this WAY" matching the SELF-
+  detection "this X" pattern; "one OR MORE" (existential idiom) matching
+  the ALL-detection "each"/"all" scan; "that MANY"/"that MUCH" (numeral-
+  extractor's domain) matching the anaphora cue meant for object references;
+  "that SHARE"/"that WOULD"/"that DIED" (relative-clause verbs) matching
+  the same anaphora cue meant for "that NOUN". Each fixed with a narrow,
+  named exclusion rather than a general grammar model -- consistent with
+  every prior stage in this pipeline.
+- Found and fixed 6 gold-set inconsistencies while building against it
+  (same discipline as prior stages): a `+1/+1 counter` clause with
+  redundant power/toughness deltas alongside `counter_count` (majority
+  precedent won); "that player controls" resolving to three different
+  restriction values (OPPONENT/THAT_PLAYER/DEFENDING_PLAYER) across three
+  structurally-identical clauses, standardized to THAT_PLAYER; a spurious
+  `target_scope: SELF` on a plain "you gain life" clause; "Discard a
+  card" missing the `target_scope: NONE` its sibling "Sacrifice a
+  creature" correctly had; a "your `<zone>`" possessive restriction call
+  that was flip-flopped twice before checking ALL five instances in gold
+  (4 of 5 wanted `restriction: YOU`; the one that didn't was the true
+  outlier, not the other four).
+- Tried and reverted one fix (see issue #8 above) after it broke more
+  cases than it repaired -- kept in the file as a documented dead end so
+  the same approach isn't retried without new evidence.
+
+## 2026-07-27, later same day — review-queue sweep: keyword actions (RESOLVED)
+
+**Policy decision, confirmed with the user before implementing:** the
+`keyword` tag, previously only ever seen on STATIC/COST clauses (Flying,
+Vigilance, Crew, Kicker), now also applies to ACTION-typed clauses for
+MTG's own rule-701 **keyword actions** (Investigate, Proliferate, Mill,
+Shuffle, Storm, Learn, Flip a coin, Roll a die, Venture into the dungeon,
+Manifest dread, the monarch, the initiative, the Ring tempts you) and two
+keyword-ABILITY gaps missing from `keyword_store.json` (Living weapon,
+Doctor's companion, Cumulative upkeep). This was the single largest
+UNCLASSIFIED cluster in the corpus review queue (`then shuffle` alone was
+743 clauses, the #1 unit by instance count).
+
+**Deliberately did NOT touch `keyword_store.json`** (parser.py's own CDL
+authority, shared with the CDL initiative) -- these entries have no CDL
+expansion template, and adding them there would silently claim CDL support
+that doesn't exist. Instead added a small local supplement in
+`tag_extractor.py` (`_LOCAL_KEYWORD_NAMES`, `_KEYWORD_ACTION_CUES`).
+
+**Two real regressions found and fixed before this landed, both instructive:**
+1. A naive "match the keyword verb anywhere, ignore the rest" approach
+   would have destroyed real target/zone extraction on richer clauses that
+   happen to start the same way -- "Shuffle your library" (zone=LIBRARY),
+   "Target player mills three cards" (target_scope=TARGET), "Storm deals
+   damage..." (a card literally named Storm). Fixed by requiring the text
+   AFTER the keyword cue to be nothing but a narrow, explicit whitelist of
+   count/repeat modifiers (`_is_bare_trailer` / `_COUNT_TRAILER`: "twice",
+   "N cards", "that many times", "until you lose a flip", etc.) -- anything
+   else falls through to normal extraction untouched, unchanged from before
+   this session.
+2. Extending the STATIC-only shape-based fallbacks (bare single word; any
+   "Word N"/"Word {N}" line, accepted unconditionally) to ACTION type
+   caused an immediate gold regression: "Scry 2" started getting
+   `keyword: scry` even though gold deliberately leaves it untagged (`scry`
+   isn't in `keyword_store.json`, unlike `cycling`, which correctly IS and
+   needed to keep working). Fixed by gating the shape-only fallbacks to
+   STATIC only; on ACTION, a "Word N" line only resolves if the word is a
+   KNOWN keyword name -- this is what lets "Cycling {2}" resolve while
+   "Scry 2" correctly stays untagged.
+
+Also fixed: comma-separated multi-keyword STATIC lines ("Flying, first
+strike", "Flying, ward {4}") now return a LIST rather than failing to match
+at all (no gold precedent existed for this shape before now -- these lines
+come from tier-bar/level-up bodies like Flailing Manticore, not the
+one-keyword-per-clause shape Serra Angel uses). And the SAGA_CHAPTER
+tier-bar bug this surfaced: a tier body like "10+ | Flying" gets typed
+ACTION by default (segment_kind is SAGA_CHAPTER, not STATIC), so a bare
+keyword grant sitting on a tier line got no tag at all until this session
+-- not a new bug, but only fixable once the STATIC/ACTION gate was unified.
+
+One gold clause updated retroactively to match the new policy (Myriad
+Landscape's `c_myriad_2_3`, "then shuffle": `{}` → `{'keyword': 'shuffle'}`)
+-- same "policy change supersedes prior precedent" handling as
+`compound_target_type`'s retroactive gold updates.
+
+**Verified:** all 6 gold validators unchanged from documented baseline
+(F1 1.000, 100%, 99.3%, 91.2%, 96.6%, 0 problems), 0 crashes on the full
+corpus, both `--gold` positive controls clean, A1/A2/A5 unchanged, A3=27/
+A4=24 unchanged (pre-existing, unrelated). Corpus-wide: UNCLASSIFIED
+dropped **5.0% → 3.0%** of clauses (5,074 → 3,091), 2,334 cards gained
+tags with 0 added/removed clauses. Snapshot regenerated and re-verified
+clean after this fix (deliberate act, not a routine one).
+
+**Still open in this same population** (deliberately not chased further
+this pass, diminishing returns on single-occurrence trailing shapes):
+`investigate twice instead`, `X times, where X is ...` variants, a handful
+of other one-off trailing phrasings that don't match `_COUNT_TRAILER`.
+None of these regress anything -- they just stay UNCLASSIFIED as before.
+
+## 2026-07-27, same day, third pass — missing keyword-ABILITY names (RESOLVED)
+
+Second-largest cluster in the same review queue, picked as "highest
+leverage" over "Activate only as a sorcery" (~446 clauses, comparable size)
+specifically because it needed NO new tag/vocabulary decision -- purely
+extends the already-approved `keyword` mechanism to names genuinely
+missing from `keyword_store.json`: Rebound, Retrace, Populate, Split
+second, Cipher, Bargain, Job select, Umbra armor, Hidden agenda, Battle
+cry, For Mirrodin!, Jump-start, Entwine, Foretell, Protection (from any
+color/type/everything), Splice (onto Arcane / onto instant or sorcery),
+Level up. All added to `tag_extractor.py`'s local supplement
+(`_LOCAL_KEYWORD_NAMES`), not `keyword_store.json`, same cross-initiative
+boundary as the prior pass.
+
+Two of these needed a THIRD matching mechanism beyond the two already
+built (exact bare match; leading-cue + count-trailer whitelist):
+**`_KEYWORD_PREFIX_SWALLOW`** -- for keywords whose entire trailing text is
+inherently that keyword's own parameter/description and can never carry
+independent target/zone semantics in the same clause ("Protection from
+black and from red", "Splice onto Arcane {1}{U}", "Level up {4}"), the
+whole remainder is swallowed unconditionally once the prefix matches, no
+trailer whitelist needed -- unlike `_KEYWORD_ACTION_CUES`, where the same
+leading verb (shuffle, mill) DOES legitimately compose with independent
+target/zone content elsewhere in the corpus.
+
+`protection` intentionally drops the specific color/type it's from (`keyword:
+'protection'`, not `'protection from black'`) -- consistent with existing
+precedent (`kicker`, not `kicker {2}{U}{U}`; `crew`, not `crew 2`): the
+`keyword` tag names the ABILITY, parameters live elsewhere if ever needed.
+
+**Verified:** all 6 gold validators unchanged from baseline, 0 crashes,
+both `--gold` positive controls clean, A1/A2/A5 unchanged, A3=27/A4=24
+unchanged. UNCLASSIFIED dropped **3.0% → 2.6%** (3,091 → 2,620 clauses),
+499 cards changed with 0 added/removed clauses. Snapshot regenerated and
+re-verified clean.
+
+## 2026-07-27, same day, fourth pass — ACTIVATED-ability timing restriction, `during` (RESOLVED)
+
+The remaining largest cluster: "Activate only as a sorcery"/"...during
+your turn"/"...during an opponent's turn"/"...before attackers are
+declared" (rule 602.5a timing restrictions on activated abilities).
+Confirmed with the user this had ALREADY been designed once, on the CDL
+side: `parser.py`'s `_infer_during` emits a `DURING: SORCERY_SPEED |
+YOUR_TURN | OPPONENTS_TURN` field (`parser.py:5781-5788`,
+`parser.py:891-893`) precisely for this idiom. **Reused that exact
+vocabulary and naming** (`during` tag, same three values) rather than
+inventing a parallel one — added `BEFORE_ATTACKERS` as a 4th,
+clause-pipeline-only value CDL doesn't model either, confirmed with the
+user before implementing.
+
+Investigating the full "Activate only ..." population in the corpus (not
+just the top signature) surfaced that it's really TWO unrelated idioms
+sharing a prefix, and only one of them belongs in `during`:
+- **Timing-only** ("...as a sorcery", "...during your/an opponent's
+  turn", "...before attackers are declared") — the actual UNCLASSIFIED
+  population this pass targets, ~450 clauses.
+- **`Activate only IF <condition>`** — a real CONDITION, not a timing
+  restriction at all, and was ALREADY getting reasonable tags via normal
+  ACTION extraction (e.g. `Activate only if there are seven or more cards
+  in your graveyard` → `zone: GRAVEYARD, restriction: YOU`). Left
+  completely untouched — folding it into `during` would have been wrong
+  on the merits, not just out of scope.
+- Also explicitly OUT of scope this pass, logged as follow-on candidates:
+  repeat-limit restrictions ("Activate only once", "...only once each
+  turn" — a different rule-606.5 concept, not a WHEN) and finer
+  phase-granularity timing ("during combat", "during the declare
+  blockers step" — arguably belongs on the existing `phase` enum
+  (COMBAT/UPKEEP/END_STEP) rather than `during`, not decided this pass).
+  Compound clauses ("Activate only as a sorcery and only if you have one
+  or fewer cards in hand") are also left alone — the `and only if...` tail
+  carries real content (`zone: HAND` in that example) that must not be
+  swallowed, and confirmed it wasn't (see below).
+
+**Bonus correctness fix, not just new coverage:** "Activate only during an
+opponent's turn" was previously reaching the generic ACTION extraction
+path and picking up a spurious `target_type: PLAYER, restriction: OPPONENT`
+from the word "opponent" appearing in the text — wrong, since there's no
+target here at all, just a timing restriction (Lavinia, Foil to
+Conspiracy). The `during` check runs before generic extraction and returns
+early, which incidentally fixes this mistagging too.
+
+Implementation: leading-anchored cues (`_DURING_CUES`), matched only when
+nothing but a stray trailing quote/period follows (`_DURING_TRAILER`) —
+same trailer-guard discipline as the keyword-action pass, verified against
+`Dread Wanderer`'s compound clause to confirm the `zone: HAND` tag survives
+untouched. Added `during` to `clause_vocabulary.py`'s `KNOWN_TAG_KEYS` +
+`CLOSED_TAG_ENUMS`, and to `clause_gold_v1.json`'s `_schema._tag_vocabulary`
+(no existing gold clause uses this shape at the top level — Unfortunate
+Accident's only occurrence is nested inside a granted token's quoted
+ability text, which the leading-anchor correctly does not match).
+
+**Verified:** all 6 gold validators unchanged from baseline, 0 crashes,
+both `--gold` positive controls clean, A1/A2/A5 unchanged, A3=27/A4=24
+unchanged. UNCLASSIFIED dropped **2.6% → 2.1%** (2,620 → 2,171 clauses),
+446 cards changed with 0 added/removed clauses. Snapshot regenerated and
+re-verified clean.
+
+## 2026-07-27, same day, fifth pass — "When you do" + systematic `_EVENT_MAP` plural gap (RESOLVED)
+
+User asked specifically whether "when you lose life"/"when an opponent
+loses life" were covered by the "When you do" fix -- they are not; "When
+you do" is the TRIGGER-side anaphoric idiom (points at a preceding "you
+may ..." action, same shape as CONDITION's existing "if you do"), while
+life-gain/loss are ordinary game EVENTS that were simply never added to
+`_EVENT_MAP`. Two separate, unrelated fixes landed together:
+
+1. **`When you do`/`When they do`** (228 clauses): `refers_to_prior: True`
+   only, early return, no event/target of its own -- exact mirror of
+   CONDITION's `if you do` → `PRIOR_ACTION_SUCCEEDED` handling, just on
+   the TRIGGER side. No new tag/vocabulary needed.
+
+2. **Systematic `_EVENT_MAP` plural-verb gap.** Investigating "Whenever
+   you attack" (the specific case asked about) surfaced something bigger:
+   MTG's own templating drops the trailing 's' for plural/multi-subject
+   triggers ("Whenever **one or more creatures** attack" vs "Whenever
+   **this creature** attacks"), and EVERY existing `_EVENT_MAP` entry only
+   matched the singular form. This wasn't just an ATTACKS gap -- checked
+   each sibling verb before fixing only one (per this pipeline's own
+   established discipline: don't fix the two cases in front of you, check
+   all instances of the pattern first) and found the SAME gap on ETB
+   (`enter`/`enters`), BLOCKS, BECOMES_BLOCKED, LEAVES_BATTLEFIELD, and
+   COMBAT_DAMAGE_DEALT (`deal`/`deals`, 70 clauses alone) -- all six
+   widened from singular-only to `verb(s)?` in one pass. Most of these
+   clauses were NOT in the UNCLASSIFIED stratum (they already had
+   target_type/restriction/etc. from other extraction logic) -- only the
+   `event` field itself was silently missing, so this fix is invisible to
+   a pure UNCLASSIFIED-count metric but is a real correctness fix on
+   thousands of already-"classified" clauses.
+3. **Two genuinely new events added, not just gap-filled**: `DIES` (rule
+   700.4, ~79 clauses combined singular+plural "dies"/"die") and
+   `LIFE_GAINED`/`LIFE_LOST` (~84 clauses) -- these had NO entry in
+   `_EVENT_MAP` at all before, unlike the six above which existed but were
+   singular-only. `COMBAT_DAMAGE_DEALT`'s target-phrase list also gained
+   `you` (was `a player`/`an opponent` only; "deals combat damage to you"
+   is 7 clauses).
+
+**Deliberately NOT chased this pass** (each is its own separate design
+question or long tail, not a quick regex widening): `COMBAT_DAMAGE_DEALT`'s
+remaining target-phrase tail (`a creature`, `a player or planeswalker`, `a
+player or battle` -- ~70 more clauses, each implying a different
+target_type than the current PLAYER-only assumption); the "gain or lose
+life" combined idiom (3 clauses, doesn't cleanly map to either LIFE_GAINED
+or LIFE_LOST alone); a long tail of specific keyword-action triggers
+("Whenever you scry"/"surveil"/"cycle"/"proliferate"/"clash"/"forage"/...,
+each 1-15 clauses) that would need their own event values or a
+`keyword`-on-TRIGGER extension, analogous to but distinct from the
+ACTION-side keyword-action work earlier this session; `becomes
+tapped`/`becomes untapped` (~15 clauses) which may be better modeled as a
+different tag entirely (a state-change event on SELF, not really
+comparable to ATTACKS/BLOCKS).
+
+**Verified:** all 6 gold validators unchanged from baseline, 0 crashes,
+both `--gold` positive controls clean, A1/A2/A5 unchanged, A3=27/A4=24
+unchanged. UNCLASSIFIED dropped **2.1% → 1.7%** (2,171 → 1,689 clauses),
+1,718 cards changed (far more than the UNCLASSIFIED delta alone, because
+most of the plural-verb fix landed on clauses that already had OTHER tags
+and were simply missing `event`) with 0 added/removed clauses. Snapshot
+regenerated and re-verified clean.
+
+## 2026-07-27, same day, sixth pass — A6 corpus check (new tooling) + its top findings (RESOLVED)
+
+User pushed back, correctly: missing something as basic as "attacks" vs
+"attack" for this long raises the question of whether the verification
+methodology itself has a blind spot, not just whether this one bug is
+fixed. It does, and it's structural, not incidental:
+
+**The blind spot.** `corpus_review_queue.py`'s UNCLASSIFIED stratum is the
+tool built specifically to surface gaps, and its signal is `tags or values`
+non-empty. "Whenever one or more creatures you control attack" already had
+`target_type`/`restriction` from UNRELATED extraction logic, so it read as
+RULE and was invisible to the one tool built to find exactly this class of
+problem. A clause can be mostly right and completely invisible to gap
+detection. Gold (31 hand-picked cards) never had a chance either -- it
+wasn't sampled for surface-form variety, it was sampled for hard cases the
+annotator noticed.
+
+**The fix: `validate_corpus_invariants.py`'s new A6 check.** Not a
+per-verb regex review (which just re-derives "did I think of every
+edge case," the exact failure mode being fixed) but a structural
+completeness check: every TRIGGER clause that isn't a phase-trigger and
+isn't the `when you do` anaphora, but carries no `event` tag AT ALL,
+regardless of what else it has. This is deliberately NOT a zero-tolerance
+gate like A1/A2 -- it's a review queue (grouped by normalized text,
+sorted by count), same spirit as the UNCLASSIFIED stratum but scoped to
+the one field where "nothing describing what triggered this" is
+suspicious on its own. Verified with the same `--gold` positive-control
+discipline as A1-A5 (0 findings on the 31 gold cards).
+
+**First run: 1,962 eventless TRIGGER clauses across 835 distinct
+patterns** -- almost none of which the UNCLASSIFIED metric, or anything
+else run this session, had surfaced. Rolled up into named buckets and
+prioritized by the user on DECK-FREQUENCY, not raw count (generic damage,
+draw, discard, tapped/untapped, sacrifice, graveyard placement, then
+becomes-the-target/cycle/scry/surveil/exploit as commonly-played
+mechanics even at lower raw counts): added 15 new `_EVENT_MAP` entries --
+`DAMAGE_DEALT`/`DAMAGE_TAKEN` (generalizing the existing
+`COMBAT_DAMAGE_DEALT`, which stays exactly as gold validated it, to
+non-combat damage and combat damage to non-player targets, via a negative
+lookahead that verified against real corpus examples doesn't double-count
+what `COMBAT_DAMAGE_DEALT` already claims), `PUT_INTO_GRAVEYARD` /
+`LEAVES_GRAVEYARD` (the non-creature-permanent counterpart to `DIES`,
+which is creature-only by rule 700.4), `DRAW`, `DISCARD`, `SACRIFICE`,
+`TAPPED` / `UNTAPPED` / `TAPPED_FOR_MANA` (a land tapped specifically as a
+mana-ability cost is a materially different triggering condition from any
+other tap source -- Verdant Haven cares about the former specifically),
+`BECOMES_TARGET`, `CYCLE`, `SCRY`, `SURVEIL`, `EXPLOIT`.
+
+**Verified:** all 6 gold validators unchanged from baseline, 0 crashes,
+both `--gold` positive controls clean (including the new A6 check itself),
+A1/A2/A5 unchanged, A3=27/A4=24 unchanged. A6's own count dropped
+**835 → 371 signatures / 1,962 → 731 clauses**. 1,237 cards changed with 0
+added/removed clauses (again mostly invisible to the plain UNCLASSIFIED
+metric, which only moved 1.7%→1.6%, since most of these clauses already
+had other tags). Snapshot regenerated and re-verified clean.
+
+**Deliberately left in A6's remaining baseline** (371 signatures, 731
+clauses) -- not chased this pass, no forcing case yet to generalize a
+design from: `becomes monstrous`/`becomes level N` (a Class/monstrosity
+state-change, arguably belongs with `TAPPED`'s state-change family but
+needs its own name), `turned face up` (morph/manifest reveal), `commit a
+crime`, `expend N`, and a long tail of 1-3-count patterns. A6 is now a
+standing check (`python validate_corpus_invariants.py --check=A6`) --
+future sessions should expect a nonzero baseline here permanently; the
+signal to act on is a NEW high-count signature appearing or the total
+growing past this baseline, not the raw count itself.
+
+## Tier D/Phase 5 — LLM oracle + random-sample audit, first findings
+
+**What built this round.** `llm_oracle.py`/`llm_oracle_prompts.py`/
+`llm_oracle_calibrate.py` (a local-model third encoder, gated by a
+148-clause gold calibration whose verdict is written to
+`llm_oracle_scope.json` and licenses which fields the corpus sweep may
+trust in which direction), `validate_corpus_llmoracle.py` (splitter-oracle
++ clause-oracle + trust-weighted, directionally-gated disagreement
+clustering), and `sample_accuracy_audit.py` (a genuinely random,
+non-frequency-weighted sample -- the one instrument in the whole harness
+that answers "what fraction can we actually trust," which nothing else
+here can, since disagreement with a second imperfect oracle is not the
+same thing as error). Full design rationale in the module docstrings and
+`~/.claude/plans/what-about-having-the-merry-truffle.md`.
+
+**First graded batch, sample_accuracy_400.jsonl records 0-49 (hand-graded
+against full card context, gold precedent, and the actual extraction
+source -- not guessed):** 39/50 correct (78.0%, 95% CI [64.8%, 87.2%] --
+wide at this n, narrowing as grading continues). Every failure found was a
+tag/value or omission defect; type accuracy held 49/50 (the one type
+"miss" was actually a splitting defect, see #15 below, not a
+misclassification).
+
+**#15 OPEN -- same-clause pronoun misdetected as cross-clause anaphora
+(refers_to_prior false positive).** THREE independent instances, same
+root cause: a pronoun ("they"/"it") that is grammatically bound to an
+entity introduced EARLIER IN THE SAME CLAUSE gets tagged
+`refers_to_prior: True` as if it pointed at an earlier clause.
+  - Call to the Void, `'Each player secretly chooses a creature they
+    control and a creature they don't control'` -- "they" binds to "each
+    player" in the same clause; this is clause 0 of its segment, so there
+    is no possible prior antecedent at all.
+  - Early Winter, `'Target opponent exiles an enchantment they control'`
+    -- "they" binds to "target opponent" in the same clause; worse, this
+    one also emits a spurious `resolved_reference` pointing at an
+    unrelated SIBLING CHOICE MODE (`'Exile target creature'`), the other
+    branch of the same `Choose one --`.
+  - The Blue Spirit, `'You may cast the first creature spell you cast
+    each turn as though it had flash'` -- "it" binds to "the first
+    creature spell you cast" in the same clause. Also carries a second,
+    separate defect: `target_scope: ALL` is wrong for "the first X" (a
+    single non-blanket selection, closer to NONE).
+  This is the single largest cluster in the first 50 graded clauses and
+  looks systematic rather than incidental -- worth a real fix (likely:
+  tighten whatever anaphora-cue detection currently fires on bare
+  "it"/"they" to check the SAME clause for a preceding NP it agrees with
+  before treating it as cross-clause) rather than three one-off patches.
+
+**#16 OPEN -- reference resolution silently fails or resolves to the
+wrong antecedent (separate from #15's same-clause misfire).**
+  - Feather, the Redeemed, `'return it to your hand'` -- `refers_to_prior:
+    True` with NO `resolved_reference` emitted at all. The antecedent
+    ("that card", from `'exile that card instead of putting it into your
+    graveyard'`) exists and should have resolved.
+  - Leonin Relic-Warder, `'return the exiled card to the battlefield
+    under its owner's control'` -- `resolved_reference` points at `'When
+    this creature leaves the battlefield'` (the local TRIGGER cue, which
+    introduces no entity at all) instead of the actual card-exiling
+    clause from the SAME CARD's first ability (`'you may exile target
+    artifact or enchantment'`). A cross-ABILITY resolution miss, not just
+    cross-clause -- the antecedent is two abilities back, and
+    structural_linker's registry walk apparently doesn't reach that far
+    or picks the nearer TRIGGER cue by mistake.
+
+**#17 OPEN -- 'another'/'other than' excludes:SELF idiom not applied to
+'other than this X' phrasing.** Sorceress Queen, `'Target creature other
+than this creature has base power and toughness 0/2 until end of turn'`
+-- no `excludes` tag. `clause_vocabulary`'s own definition says
+'another' -> `excludes:'SELF'`; "other than this creature" is the same
+idiom, just phrased differently, and doesn't trigger it.
+
+**#18 WATCH -- distributive missing on a 'They gain KEYWORD' clause
+gold already has covered.** Rhino, Terrible Trampler, `'They gain trample
+until end of turn'` refers to a plural antecedent ("three other target
+creatures") and should carry `distributive: True` -- gold's own Last
+Night Together entry (`'They gain vigilance, indestructible, and haste
+until end of turn'`, near-identical shape) IS tagged that way. One worked
+counter-example so far; marking WATCH rather than OPEN since it's a
+single instance against an established gold precedent, not yet confirmed
+as a population.
+
+**#19 WATCH -- non-targeted count-limited object selection sometimes
+missing target_scope: NONE.** Khalni Gem, `'return two lands you control
+to their owner's hand'` -- no `target_scope`, when "two lands you
+control" (a count-limited, non-targeted selection) matches the existing
+NONE convention ("sacrifice a creature"-style). One example so far;
+Encroaching Mycosynth's `'permanent spells you control and ... cards you
+own'` is a related, lower-confidence candidate for the ALL side of the
+same gap (blanket phrasing, no target_scope emitted).
+
+**Malformed clause span (found, not yet triaged).** Meandered Towershell
+produced a clause consisting of a truncated mid-sentence fragment ending
+in a stray trailing `"` -- looks like a nested-quoted-ability-text
+splitting defect distinct from issue #12's (already-resolved) quote
+masking. Needs its own repro before filing as a numbered issue.
+
+**Confirmed NOT bugs, worth recording so they aren't re-flagged:**
+Bladed Bracers/Silver-Inlaid Dagger-style "equipped creature"/"enchanted
+creature" clauses correctly get no `target_scope` -- the closed enum
+(SELF/TARGET/ALL/NONE/EACH_*) has no value for "the object this
+Aura/Equipment happens to be attached to," which is a real vocabulary gap
+(Phase-4 discovery territory) rather than a Phase-5 defect. Similarly,
+Quest for the Goblin Lord's missing `target_type: CREATURE` for "a
+Goblin" is exactly known-issues #9 (creature-subtype antecedents),
+already open, not a fresh find. Mangara's Tome's `'Then shuffle your
+library'` correctly omits `keyword: shuffle` per `tag_extractor.py`'s own
+documented design (bare "shuffle" gets the keyword tag; "shuffle
+<object>" falls through to normal zone/restriction extraction on
+purpose). Skaab Goliath's additional-cost clause correctly types
+`STATIC`, matching `validate_corpus_crossoracle.py`'s own `EQUIVALENT`
+table (`addl_cost` -> `STATIC` is the documented convention, not a
+misclassification).
+
+### Second batch (records 50-149), several now CONFIRMED against source
+
+**Running total: 150/400 graded, 110/150 correct (73.3%, 95% CI
+[65.7%, 79.8%]) -- moving down slightly from the first-50 read (78.0%) as
+n grows, not swinging wildly, which is itself a useful sanity check on
+grading consistency.** Four items below were traced to the actual
+regex/control-flow, not inferred from behavior -- these are as confirmed
+as a finding gets without a test case.
+
+**#20 CONFIRMED -- "if ... can't" is misclassified STATIC instead of
+CONDITION.** `type_classifier._classify`'s `_CANT_PATTERN` check uses
+unanchored `.search()` and runs BEFORE `_CONDITION_CUE`'s `.match()` (the
+latter requires the "if" at position 0). So an "if the X can't ..."
+clause matches `_CANT_PATTERN` on the word "can't" anywhere in the text
+and returns STATIC immediately -- the CONDITION check is never reached.
+Concrete case: Urgoros, the Empty One, `"If the player can't"` -> typed
+STATIC, tags `{'target_type': 'PLAYER'}`, when it should be CONDITION
+with `condition_kind: GAME_STATE`. This is a genuine type
+misclassification (the only one found in 150 clauses besides the
+malformed-span case below), not a tag/value dispute -- worth an actual
+fix: gate `_CANT_PATTERN` on `bare.startswith` position, or check
+`_CONDITION_CUE` first when the clause opens with `if`/`unless`/`as long
+as`.
+
+**#21 CONFIRMED -- `_zone()` cannot represent two zones in one clause.**
+`_zone(text)` iterates `_ZONE_MAP` and returns the FIRST matching zone
+name, full stop -- it is a single-value function, not list-returning like
+`target_type` already is. Two independent corpus cards hit this exact
+shape: Raven Clan War-Axe's `'you may search your library and/or
+graveyard for a card named ...'` and Delivery Moogle's `'search your
+library and/or graveyard for an artifact card ...'` -- both get
+`zone: LIBRARY` only, GRAVEYARD silently dropped. "library and/or
+graveyard" is common enough MTG templating (any card-search effect that
+covers both zones) that this is worth generalizing `_zone` to return a
+list the same way `target_type` does, not patching per-instance.
+
+**#22 CONFIRMED -- "Equip &lt;Subtype&gt; {cost}" gets no keyword tag.**
+`_PARAM_KEYWORD_LINE = re.compile(r"^([A-Za-z][\w'-]*)\s+(?:\{|\d)")`
+requires the cost token immediately after the first word. Steelclaw
+Lance's `'Equip Knight {1}'` (a real, printed MTG cost-reduction-by-
+subtype variant of Equip) fails this regex because "Knight" sits between
+"Equip" and the cost -- so `keyword: 'equip'` is never emitted, unlike
+plain `'Equip {3}'` (record confirms this works, e.g. No-Dachi) which
+matches fine. Needs the regex to optionally skip one capitalized subtype
+word between "Equip" and the mana cost.
+
+**#23 CONFIRMED (design, not a bug) -- card-name-as-subject SELF
+detection is deliberately narrow, and one suspected miss reversed.**
+`_target_scope`'s card-name check (`tag_extractor.py:680-695`) only maps
+a card naming itself to `target_scope: SELF` for a TRIGGER clause, a
+self-referential "X enters", or a CANT-shaped restriction -- explicitly
+NOT for a plain STATIC/ACTION line where the card is just the agent
+(documented against the Cerebral Vortex counter-example, "Cerebral
+Vortex deals damage to that player" must NOT get SELF). Kiyomaro, First
+to Stand's `'Kiyomaro has vigilance'` initially looked like a missing-
+SELF omission but is actually this design working as intended --
+reversed after reading the code, logged here so it isn't re-flagged.
+
+**#24 OPEN -- card-name-as-OBJECT self-reference has NO detection at
+all** (distinct from #23, which is about a documented subject-position
+exclusion). `_target_scope`'s check is `bare.startswith(cn)` -- subject
+position only. When a card names ITSELF as the grammatical OBJECT
+instead ("Exile Rite of Renewal", "put a +1/+1 counter on Hawkeye"),
+there is no mechanism that would ever fire, regardless of clause shape.
+Two clean instances: Rite of Renewal's `'Exile Rite of Renewal'` and
+Hawkeye, Bowslinger's `'put a +1/+1 counter on Hawkeye'` -- both get no
+`target_scope` at all, when SELF is exactly right (the card is
+unambiguously the affected object in both). A real gap, not a documented
+exclusion like #23.
+
+**#25 OPEN -- `restriction: YOU` fires without textual support, and is
+sometimes missing where it IS supported (both directions, same field).**
+Three instances of over-application with NO "you"/"your" anywhere
+relevant in the clause's own text: Squall's `'creatures attack one of
+your opponents'` (restriction=YOU tagged, but the clause never says the
+ATTACKING creatures are yours -- only that the opponent being attacked
+is "yours"),
+Yawgmoth's Vile Offering (restriction=YOU bleeding in from a LATER
+"under your control" destination clause, not the targeted object),
+Bortuk Bonerattle (`'Return that card to the battlefield if its...'` --
+zero "you"/"your" in this clause at all), and Mind Peel's `'Target
+player discards a card'`. One instance of the opposite, textually-
+supported-but-missing: Overwhelming Instinct's `'Whenever you attack
+with three or more creatures'` has no restriction=YOU despite "your"
+creatures being explicit. Contrast with clean positive controls at the
+same shape (Symmetry Matrix, No One Left Behind, Ixalan's Binding) where
+restriction correctly tracks an explicit "you control"/"your `<zone>`"
+phrase. The pattern looks like whatever detects "restriction" is
+triggering on a "you"/"your" token ANYWHERE in the clause rather than
+checking what it actually modifies -- worth a real audit of
+`_restriction`, not a per-card patch.
+
+**#26 WATCH -- self-referential pronoun ("it") to the source's own self
+routed through cross-clause resolution instead of recognized as SELF.**
+Brackwater Elemental's `'sacrifice it'` (it = "this creature", the
+ability's own source) and Dark Depths' `'sacrifice it'` (it = "Dark
+Depths" itself) both get `target_scope: NONE` + `refers_to_prior` +
+`resolved_reference` pointing at the TRIGGER CUE clause (which names no
+entity of its own) rather than `target_scope: SELF` the way a direct
+"this creature" mention gets everywhere else in the corpus. Two
+instances, same shape -- WATCH rather than OPEN pending a third.
+
+**#27 OPEN -- "the rest" (a plural anaphoric remainder, not "it"/"that
+card") gets no refers_to_prior/resolved_reference at all.** THREE
+instances, all the identical "look at/reveal N cards ... put the rest
+[somewhere]" shape: Durnan of the Yawning Portal, Goblin Ringleader, and
+Nine-Fingers Keene. Distinct from `_add_anaphora`'s existing "it"/"they"
+detection (`tag_extractor.py:1024`) -- "the rest" is a different lexical
+cue that isn't in its cue list at all. Straightforward to add given how
+consistently it recurs.
+
+**#18 upgraded WATCH -> confirmed pattern (2 instances).** Rionya, Fire
+Dancer's `'They gain haste'` (referring to "X tokens", a plural
+antecedent) is missing `distributive: True`, same shape as record 22
+(Rhino) from the first batch and gold's own Last Night Together
+precedent.
+
+### Three confirmed findings fixed and verified this session
+
+**#20 RESOLVED.** `type_classifier._classify` now checks `_CONDITION_CUE`
+before `_CANT_PATTERN`/`_ONLY_PATTERN`. All 25 corpus clauses matching
+"if/unless/as long as ... can't" now correctly type CONDITION with
+`condition_kind: GAME_STATE`, verified individually
+(Urgoros/Lich's Duel Mastery/Wasitora/etc.); the 4 pre-existing
+"would...instead...can't" REPLACEMENT clauses (Melira, Disintegrate,
+Carbonize, Scorching Lava) are unaffected, since REPLACEMENT is checked
+earlier and wins regardless.
+
+**#22 RESOLVED.** Added `_EQUIP_SUBTYPE_LINE`, a narrow regex anchored to
+the literal word "equip" (not a broadening of the shared
+`_PARAM_KEYWORD_LINE`, which would also have matched unrelated
+"Word CapitalizedWord {N}" ACTION text like "create X 1/1 black Rat
+creature tokens" -- checked and confirmed as a real false-positive risk
+before implementing). All 13 corpus instances of "Equip &lt;Subtype&gt;
+{cost}" (including lowercase qualifier variants -- "Equip commander",
+"Equip planeswalker", Mjölnir's own "Equip worthy") now correctly get
+`keyword: 'equip'`; the 0 false positives on the token-creation
+population were explicitly checked, not assumed.
+
+**#24 RESOLVED.** `_target_scope` now also detects card-name-as-OBJECT
+self-reference, not just subject-position. Narrowed to two verified-safe
+shapes only, after finding TWO real false-positive risks in the naive
+"clause ends with own name" version: "search your library for a card
+named &lt;X&gt;" (43 corpus instances -- a DIFFERENT card copy being
+searched for, not the source itself) and "where X is the number of
+counters on &lt;X&gt;" (4 instances -- the self-reference is inside a
+VALUE's count-characteristic, not the clause's own primary target: The
+Eternity Elevator, Wilfred Mott, Vulshok Factory, Instrument of the
+Bards). Both are excluded by construction (a `named <cn>` guard and a
+`where`/`equal to` guard respectively), leaving 142 genuine instances
+fixed (87 "Exile &lt;CardName&gt;", 55 "put ... counter(s) on
+&lt;CardName&gt;").
+
+**Verification for all three, run together:** all 6 gold validators
+unchanged at documented baseline, 0 crashes / 101,709 clauses, both
+`--gold` positive controls clean (A1-A6, B1-B3), A1/A2/B1-B3 unchanged,
+A3=28/A4=24/A5=44/A6=371 unchanged (none of the three fixes touch those
+populations). 175 cards changed in the snapshot diff (more than the 142
+directly-fixed clauses -- traced to multiple fixed clauses per card plus
+a few cards where `structural_linker`'s registry now resolves an
+anaphoric reference to a newly-recognized SELF entity it couldn't before;
+every sampled instance checked by hand was a genuine improvement, not a
+side-effect regression). UNCLASSIFIED dropped 1.6%->1.5% (1,689->1,493
+clauses). Snapshot regenerated and re-verified clean.
+
+**Smaller, single-instance findings, not yet elevated:** a spurious
+duplicate `counter_count` value with a nonsensical `binding: 'COST'` on a
+card with no cost-X variable at all (Custodi Soulbinders); a compound
+two-effect ACTION ("draw a card AND lose 1 life") that only produced ONE
+value record, silently dropping the second effect (Shanid, Sleepers'
+Scourge); a `resolved_reference` pointing at the wrong antecedent -- the
+EFFECT clause instead of the COST clause it actually describes (Shilgengar,
+Sire of Famine); a keyword-cost clause typed COST (matching the
+KEYWORD-segment convention correctly) but missing `cost_components`,
+unlike Flashback's identical treatment (Urborg Emissary's Kicker line);
+`target_type: CARD` under-specified instead of compounding with the
+stated creature/planeswalker type across THREE instances (Yawgmoth's
+Vile Offering, Sarkhan Unbroken, No One Left Behind) -- likely the same
+`compound_target_type` policy not being applied to graveyard/library
+search results specifically; and Herald of Secret Streams double-failing
+both the same-clause-pronoun bug (#15, a 4th instance: "them" bound to
+"creatures you control" in the same clause) AND emitting spurious
+`power_delta`/`toughness_delta` values lifted from the DESCRIPTIVE
+qualifier "with +1/+1 counters on them" (identifying which creatures the
+restriction applies to) as if the clause were granting a stat buff, which
+it isn't.

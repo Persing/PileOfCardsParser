@@ -1,0 +1,317 @@
+"""
+Numeral parameterization: pulls quantities out of an already-split clause's
+text_span into structured value records, per _decisions.value_model in
+clause_gold_v1.json. Does not classify clause type or extract other tags --
+input is one clause's text, output is its `values` list.
+
+Five value kinds: LITERAL | VAR | COUNT | SCALED | CHARACTERISTIC. Every
+record carries {role, kind, value, var_name, binding, expr_span, bound}
+(+ multiplier when kind is SCALED or a per-unit COUNT). binding is always
+emitted as None here -- resolving which OTHER clause a dynamic value points
+at requires cross-clause context this per-clause extractor does not have;
+see _decisions.value_model.gaps_closed_building_extractor for why that's a
+deliberate scope boundary, not an oversight.
+"""
+import re
+
+_NUMBER_WORDS = {
+    'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5,
+    'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10,
+    # Rare past ten, but real (found via corpus check, not speculative):
+    # Persistent Petitioners "mills TWELVE cards", Polukranos, Unchained
+    # "escapes with TWELVE +1/+1 counters", Conqueror's Pledge "create
+    # TWELVE of those tokens instead".
+    'eleven': 11, 'twelve': 12, 'thirteen': 13, 'fourteen': 14,
+    'fifteen': 15, 'twenty': 20,
+}
+_NUMBER_WORD_ALT = '|'.join(_NUMBER_WORDS)
+_NUM = rf'(?:\d+|{_NUMBER_WORD_ALT})'
+
+
+def _num_val(word: str) -> int:
+    return int(word) if word.isdigit() else _NUMBER_WORDS[word.lower()]
+
+
+def _lit(role, value, bound='EXACT'):
+    return {'role': role, 'kind': 'LITERAL', 'value': value, 'var_name': None,
+            'binding': None, 'expr_span': None, 'bound': bound}
+
+
+def _count(role, expr_span, bound='EXACT', multiplier=None):
+    v = {'role': role, 'kind': 'COUNT', 'value': None, 'var_name': None,
+         'binding': None, 'expr_span': expr_span, 'bound': bound}
+    if multiplier is not None:
+        v['multiplier'] = multiplier
+    return v
+
+
+def _var(role, var_name, expr_span, bound='EXACT'):
+    return {'role': role, 'kind': 'VAR', 'value': None, 'var_name': var_name,
+            'binding': None, 'expr_span': expr_span, 'bound': bound}
+
+
+def _characteristic(role, expr_span, bound='EXACT'):
+    return {'role': role, 'kind': 'CHARACTERISTIC', 'value': None, 'var_name': None,
+            'binding': None, 'expr_span': expr_span, 'bound': bound}
+
+
+def _scaled(role, multiplier, expr_span, bound='EXACT'):
+    return {'role': role, 'kind': 'SCALED', 'value': None, 'var_name': None,
+            'binding': None, 'expr_span': expr_span, 'bound': bound, 'multiplier': multiplier}
+
+
+# ─────────────────────────────────────────────────────────────────── role/bound inference
+
+def _infer_role(text: str) -> str:
+    """Governing-keyword lookup, priority-ordered. Grown one gold clause at a
+    time -- every branch traces to a specific worked example, none added
+    speculatively (outline section 5's bottom-up discipline)."""
+    tl = text.lower()
+    if 'damage' in tl:
+        return 'damage'
+    if re.search(r'\blose[s]?\b.*\blife\b', tl):
+        return 'life_loss'
+    if re.search(r'\bgain[s]?\b.*\blife\b', tl):
+        return 'life'
+    if 'mana value' in tl:
+        return 'mv_threshold'
+    if re.search(r'\bpower\b', tl) and re.search(r'\bor (less|fewer|greater|more)\b', tl):
+        return 'power_threshold'
+    if 'counter' in tl:
+        return 'counter_count'
+    if tl.strip().startswith('add '):
+        return 'mana_amount'
+    return 'count'
+
+
+def _local_bound(text: str, start: int, end: int) -> str:
+    before = text[max(0, start - 10):start].lower()
+    after = text[end:end + 20].lower()
+    if 'up to' in before:
+        return 'UP_TO'
+    if re.match(r'\s*or (less|fewer)\b', after):
+        return 'UP_TO'
+    if re.match(r'\s*or (greater|more)\b', after):
+        return 'AT_LEAST'
+    return 'EXACT'
+
+
+# ─────────────────────────────────────────────────────────────────── main extractor
+
+def extract_values(text: str, kind_hint: str = None) -> list:
+    text = text.strip()
+    # A double-quoted substring is a NESTED granted/printed ability's own
+    # text (a token's reminder-quoted rules text, an equip cost inside it,
+    # ...) -- it describes that embedded object's own effect, not this
+    # outer clause's. Blanked (not deleted) to keep any position-based
+    # logic below aligned. Found via unseen-corpus spot check (U.S.Agent,
+    # John Walker: the equip cost's "{2}" nested inside a quoted granted-
+    # ability string was getting extracted as a generic outer `count`).
+    text = re.sub(r'"[^"]*"', lambda m: ' ' * len(m.group(0)), text)
+    masked = text  # working copy; matched spans get blanked so later, lower-
+    # priority rules never re-match the same characters (e.g. the '1' inside
+    # an already-consumed '+1/+1 counter' must not also become a bare LITERAL)
+
+    # A mana symbol is a COST, not a game quantity. Brace characters are not
+    # word characters, so `\b2\b` happily matches the 2 inside "{2}" and the
+    # generic fallback at the bottom turned every generic mana cost into a
+    # spurious `count` LITERAL -- 4,708 of 10,428 COST clauses (45%) carried
+    # one. Gold is unambiguous that mana-cost clauses carry no values at all
+    # ('{2}, {T}, Sacrifice this land' -> [], '{W/U}' -> [], '{T}' -> []);
+    # the only COST clauses with values are Crew N and loyalty deltas, both
+    # of which are matched by fullmatch rules ABOVE this masking, so they
+    # are unaffected.
+    masked = re.sub(r'\{[^}]*\}', lambda m: ' ' * len(m.group(0)), masked)
+
+    def mask(span):
+        nonlocal masked
+        s, e = span
+        masked = masked[:s] + ' ' * (e - s) + masked[e:]
+
+    values = []
+
+    # Loyalty cost: the WHOLE clause is a bare signed number ('+1', '0',
+    # '−3' -- note U+2212 minus, not ASCII hyphen, Elspeth Storm Slayer).
+    if kind_hint == 'COST':
+        m = re.fullmatch(r'[+\-−]?\d+', text)
+        if m:
+            return [_lit('loyalty_delta', int(text.replace('−', '-')))]
+
+    # Crew N
+    m = re.fullmatch(r'Crew (\d+)', text)
+    if m:
+        return [_lit('crew_power', int(m.group(1)))]
+
+    # SCALED: 'twice/three times that much/many [of <noun phrase>]'
+    m = re.search(
+        r'\b(twice|three times) that (much|many)(?: of \w[\w\s]*?(?=\s+(?:are|is|will be)\b))?\b',
+        masked, re.IGNORECASE)
+    if m:
+        mult = 2 if m.group(1).lower() == 'twice' else 3
+        # 'token_count' inferred from THIS match's own text ('of those
+        # tokens'), not the whole clause -- a whole-clause 'token' check
+        # false-positived on unrelated numbers elsewhere in other clauses
+        # that merely mention a token in passing (U.S.Agent, John Walker's
+        # nested granted-ability mana cost '{2}' got mislabeled token_count
+        # just because the outer clause says 'artifact token').
+        role = 'token_count' if 'token' in m.group(0).lower() else _infer_role(text)
+        values.append(_scaled(role, mult, m.group(0)))
+        mask(m.span())
+
+    # N <counter-type> counter(s) -- 'a shield counter', 'two +1/+1 counters',
+    # 'X +1/+1 counters'. MUST run before the bare +N/+M delta rule below, or
+    # the '+1/+1' inside 'a +1/+1 counter' gets consumed there first and this
+    # rule can never match (found via Citadel Siege/Elspeth/etc. all
+    # producing a spurious power_delta/toughness_delta pair alongside --
+    # the +1/+1 magnitude is redundant with the counter TYPE name and must
+    # not be extracted as a second, separate value).
+    for m in re.finditer(
+            rf'\b(a|an|X|that many|{_NUM})\s+([+\-−]?\d+/[+\-−]?\d+|[a-z]+)\s+counters?\b',
+            masked, re.IGNORECASE):
+        qty_word = m.group(1)
+        ctype = m.group(2).lower()
+        role = 'shield_counter_count' if ctype == 'shield' else 'counter_count'
+        bound = _local_bound(text, *m.span())
+        if qty_word.lower() == 'that many':
+            # dynamic quantity referring back to a prior clause (Aveline de
+            # Grandpré: '...deals combat damage..., put that many +1/+1
+            # counters on that creature' -- same shape as 'that much damage',
+            # pluralized for count-nouns). binding out of scope, see module
+            # docstring.
+            values.append(_count(role, 'that many', bound=bound))
+            mask(m.span())
+            continue
+        if qty_word == 'X':
+            # 'enters with X counters' -- CDL auto-binds $X from a {X} in the
+            # mana cost when no inline where-clause exists. This is a fixed
+            # TEMPLATE, not a cross-clause reference, so unlike other binding
+            # values it's knowable from local text alone -- the one exception
+            # to the module's binding=None rule (see module docstring).
+            v = _var(role, 'X', None, bound=bound)
+            v['binding'] = 'COST'
+            values.append(v)
+            mask(m.span())
+            continue
+        qty = 1 if qty_word.lower() in ('a', 'an') else _num_val(qty_word)
+        # per-unit multiplier: "two +1/+1 counters ... for each X" -- the
+        # literal qty is a MULTIPLIER on a dynamic repeat count elsewhere in
+        # the same clause, not the total (Orchard Elemental).
+        if qty != 1 and re.search(r'\bfor each\b', masked[m.end():], re.IGNORECASE):
+            fe = re.search(r'\bfor each\b.*$', masked[m.end():], re.IGNORECASE)
+            values.append(_count(role, fe.group(0).strip(), bound=bound, multiplier=qty))
+            mask((m.start(), m.end() + fe.end()))
+        else:
+            values.append(_lit(role, qty, bound=bound))
+            mask(m.span())
+
+    # +N/+M delta (power_delta, toughness_delta) -- both sides explicitly signed
+    for m in re.finditer(r'([+\-−]\d+)/([+\-−]\d+)', masked):
+        p = int(m.group(1).replace('−', '-'))
+        t = int(m.group(2).replace('−', '-'))
+        values.append(_lit('power_delta', p))
+        values.append(_lit('toughness_delta', t))
+        mask(m.span())
+
+    # bare X/X -- created-object base stats defined by a variable, not a
+    # literal (Inscription of Insight: 'an X/X blue Illusion creature token,
+    # where X is...'). Must run before the bare-N/M and bare-X rules.
+    m = re.search(r'\bX/X\b', masked)
+    if m:
+        where = re.search(r'\bwhere X is\b.*$', text, re.IGNORECASE)
+        expr = where.group(0) if where else None
+        values.append(_var('power', 'X', expr))
+        values.append(_var('toughness', 'X', expr))
+        if where:
+            mask(where.span())
+        mask(m.span())
+
+    # bare N/M (no + sign) -- created-object base stats, e.g. '3/2 ... token'
+    for m in re.finditer(r'\b(\d+)/(\d+)\b', masked):
+        values.append(_lit('power', int(m.group(1))))
+        values.append(_lit('toughness', int(m.group(2))))
+        mask(m.span())
+
+    # CHARACTERISTIC: 'equal to its/that X's/their <property>'
+    m = re.search(r"equal to (its|that [\w']+'s|their) \w+", masked, re.IGNORECASE)
+    if m:
+        values.append(_characteristic(_infer_role(text), m.group(0)))
+        mask(m.span())
+
+    # 'N or more <noun> would/could ...' -- an EXISTENTIAL condition-check
+    # idiom (does at least one exist), not a counted quantity, distinct from
+    # 'mana value 3 or greater' which IS a real threshold on an extracted
+    # value. Elspeth, Storm Slayer: 'If one or more tokens would be created
+    # under your control, ...' -- the 'one' here is not a value.
+    m = re.search(rf'\b{_NUM} or more\b(?=.*\bwould\b)', masked, re.IGNORECASE)
+    if m:
+        mask(m.span())
+
+    # COUNT: 'for each ...', 'equal to the number of ...', 'that much ...'.
+    # If a not-yet-consumed literal number sits BEFORE the count phrase in
+    # the same clause, it's a per-unit multiplier on the dynamic count
+    # (Orchard Elemental: 'gain 3 life for each harvest vote' -- 3 life PER
+    # vote, not a separate flat 3), not a second independent value.
+    m = re.search(r"(?:equal to the number of|for each)\b.*$|\bthat much \w+\b", masked, re.IGNORECASE)
+    if m:
+        role = _infer_role(text)
+        mult = None
+        before = masked[:m.start()]
+        nm = None
+        for cand in re.finditer(rf'\b({_NUM})\b', before, re.IGNORECASE):
+            nm = cand  # keep the LAST (closest-preceding) unconsumed number
+        if nm:
+            mult = _num_val(nm.group(1))
+            mask(nm.span())
+        values.append(_count(role, m.group(0).strip(), multiplier=mult))
+        mask(m.span())
+
+    # VAR: bare 'X' (X/X already handled above). Two sub-cases -- inline
+    # 'where X is ...' binding (self-contained), or the CDL auto-bind-from-
+    # cost pattern with no where-clause -- see module docstring on binding.
+    m = re.search(r'\bX\b', masked)
+    if m:
+        where = re.search(r'\bwhere X is\b.*$', text, re.IGNORECASE)
+        role = _infer_role(text)
+        if where:
+            values.append(_var(role, 'X', where.group(0)))
+            mask(where.span())
+        else:
+            values.append(_var(role, 'X', None))
+        mask(m.span())
+
+    # 'draw(s)/create(s)/etc a <noun>' -- implicit singular, no digit or
+    # number-word in the text at all (Discerning Financier: 'You draw a
+    # card' -- count=1). Narrow, single-example rule; extend only when
+    # another gold card forces a second verb.
+    if not values and re.search(r'\bdraws? a \w+\b', text, re.IGNORECASE):
+        return [_lit('count', 1)]
+
+    # generic LITERAL numbers/number-words remaining after everything above
+    # has masked its own matches out. Excludes 'one' used as a pronoun
+    # ('this one', 'that one', 'the other one' -- Rise of the Eldrazi's
+    # 'take an extra turn after this one'), which is not a numeral at all.
+    for m in re.finditer(rf'\b({_NUM})\b', masked, re.IGNORECASE):
+        if m.group(1).lower() == 'one':
+            before = text[max(0, m.start() - 6):m.start()].lower()
+            if re.search(r'\b(this|that|other)\s*$', before):
+                continue
+        bound = _local_bound(text, *m.span())
+        # Role keyword lookup is scoped to a LOCAL WINDOW around this
+        # specific match, not the whole clause -- a leading count-of-
+        # objects number word (Combo Attack: "TWO target creatures ...
+        # deal damage equal to their power...") must not pick up 'damage'
+        # from an unrelated later clause fragment just because both words
+        # appear somewhere in the same text. Same class of bug already
+        # fixed once for token_count's role inference (see "Fixed this
+        # session" in known-issues); this generalizes it to the bare-
+        # number fallback specifically (issue #11) -- the OTHER
+        # _infer_role call sites (CHARACTERISTIC, COUNT, VAR, SCALED) are
+        # deliberately left on whole-clause scope, since each has at
+        # least one gold case that legitimately relies on it (e.g. the
+        # CHARACTERISTIC site needs to see a governing verb like "deals
+        # DAMAGE equal to its power" that sits BEFORE the matched "equal
+        # to..." span) and none has a forcing counter-example yet.
+        window = text[max(0, m.start() - 40):min(len(text), m.end() + 40)]
+        values.append(_lit(_infer_role(window), _num_val(m.group(1)), bound=bound))
+
+    return values

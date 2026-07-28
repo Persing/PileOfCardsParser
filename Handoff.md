@@ -1,5 +1,13 @@
 # CDL Project Handoff
 
+> **This repo also hosts a second, separate initiative**: a clause-splitting
+> pipeline (structural/grammatical tagging as a lighter alternative to full
+> CDL semantics — `clause_splitter.py`, `numeral_extractor.py`,
+> `type_classifier.py`, `tag_extractor.py`, ground truth in
+> `clause_gold_v1.json`). If that's what you're here for, read
+> **`clause_pipeline_handoff.md`** instead of this file — everything below
+> this note is CDL-specific and doesn't apply to that work.
+
 ## What we're building
 
 CDL (Card Description Language) — a structured, machine-readable format for encoding MTG card rules text. The primary consumer is a model that learns card synergies from co-occurrence data in decks. Encodings must be consistent, complete, and rules-accurate.

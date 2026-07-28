@@ -212,10 +212,22 @@ def strip_reminder_text(line: str) -> str:
     if re.match(r'^\([^)]+\)$', line.strip()):
         return ""  # discard pure reminder lines entirely
 
-    # Strip trailing reminder text: " (This creature...)", " (You may...)"
-    # But NOT cost-modifier parens like "({T}, Sacrifice...)"
+    # Strip trailing reminder text: " (This creature...)", " (You may...)".
+    # Previously required the paren to start with a capital letter, to
+    # avoid stripping "cost-modifier parens like ({T}, Sacrifice...)" --
+    # but a trailing parenthetical in real oracle text is ALWAYS reminder
+    # text by MTG's own definition (rule 207.2/708.5), never functionally
+    # load-bearing, regardless of what character it starts with. The
+    # capital-letter gate was blocking exactly the common shape it wasn't
+    # meant to touch: "Equip {1} ({1}: Attach to target creature you
+    # control. Equip only as a sorcery.)" -- the reminder starts with a
+    # mana symbol, not a capital letter, so it never got stripped at all
+    # (found via corpus check while testing popular Commander cards:
+    # 1,120 cards have a trailing reminder paren that doesn't start with
+    # a capital letter). The length gate ({10,}) still guards against
+    # stripping a genuinely short/non-reminder trailing paren.
     result = re.sub(
-        r'\s*\([A-Z][^)]{10,}\)\s*$',
+        r'\s*\([^)]{10,}\)\s*$',
         '',
         line.strip()
     )
