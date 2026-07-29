@@ -688,6 +688,29 @@ _ANAPHORIC_PHRASE = re.compile(
 _BARE_PLURAL_MASS = re.compile(
     r'^[A-Z][a-z]+s (you control|target player controls)\b')
 
+# Bare plural noun with NO qualifier of any kind before the verb --
+# "Players have no maximum hand size" (The Second Doctor), "Creatures
+# can't attack you" (Blazing Archon) -- an even more implicit form of the
+# same mass/blanket idiom above, this time with no "you control"/"each"
+# either. English grammar alone makes this universal (an article-less
+# plural subject means "every one of them"), but scoped to a verb
+# whitelist matching only the shapes actually checked in the corpus (79
+# clauses) rather than a bare "next word is anything" match -- a
+# qualifying phrase immediately after the noun ("Creatures WITH power
+# less than...", "Creatures OF the chosen color...", "Creatures YOUR
+# opponents control...") changes the semantics and needs its own
+# handling, not blanket ALL. Deliberately checked ALONGSIDE
+# _NONE_SELECTION_VERB at the call site (not folded into this regex): a
+# bare-plural clause about SACRIFICING/DISCARDING/CHOOSING ("Players
+# can't pay life or sacrifice creatures...", Angel of Jubilation/
+# Yasharn) already correctly resolves to target_scope=NONE further down
+# this function (a player-chosen single-object selection, not a mass
+# effect over every creature) -- this rule must not preempt that by
+# firing first just because "Players can't" also matches here.
+_BARE_PLURAL_UNQUALIFIED = re.compile(
+    r"^(?:Players|Creatures|Permanents|Artifacts|Enchantments|Lands|Spells|Opponents)\s+"
+    r"(?:have|has|can'?t|cannot|don'?t|doesn'?t|are|is|play|gain|lose)\b")
+
 
 def _strip_anaphora(text):
     """For noun-type lookups only -- an anaphoric mention ('the chosen
@@ -836,6 +859,7 @@ def _target_scope(text, card_name, is_trigger=False):
                 r'\bfor each\b|\beach of (them|those)\b|\beach turn\b|\bare each\b|\beach of (?:their|his|her|its) turns?\b',
                 tl)) \
             or _BARE_PLURAL_MASS.match(text) \
+            or (_BARE_PLURAL_UNQUALIFIED.match(text) and not _NONE_SELECTION_VERB.search(tl)) \
             or (re.search(r'\b(creatures|permanents) you control\b', tl)
                 and not re.search(r'\bnumber of\b[^.]{0,20}\b(?:creatures|permanents) you control\b', tl)) \
             or re.search(r'\bthe chosen \w+s\b.*\bcan\b', tl):

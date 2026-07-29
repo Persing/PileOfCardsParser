@@ -2574,3 +2574,61 @@ SELF` removed, nothing else moved, and every underlying card confirmed
 a genuine two-different-object relationship. `sample_accuracy_400.jsonl`'s
 originating record (Incremental Growth, idx392) re-verified in place:
 346/400 -> 347/400 = 86.8%.
+
+## Group K fix landed -- bare-plural-subject ALL-detection gap
+
+Continued cleaning the remaining-findings list (The Second Doctor's
+missing `target_scope`), the largest remaining item by corpus scale.
+
+**Root cause.** `_BARE_PLURAL_MASS` only recognized a bare plural noun
+IMMEDIATELY followed by "you control"/"target player controls"
+("Creatures you control get..."). A bare plural noun with NO qualifier
+at all -- "Players have no maximum hand size" (The Second Doctor),
+"Creatures can't attack you" (Blazing Archon), "Players can't gain
+life" (11 separate cards) -- fell through with no `target_scope` at
+all, despite being an even MORE implicit form of the identical
+mass/blanket idiom (basic English grammar: an article-less plural
+subject at clause-start means "every one of them").
+
+**RESOLVED.** Added `_BARE_PLURAL_UNQUALIFIED`, scoped to a verb
+whitelist matching only the shapes actually checked in the corpus
+(have/has/can't/cannot/don't/doesn't/are/is/play/gain/lose after
+Players/Creatures/Permanents/Artifacts/Enchantments/Lands/Spells/
+Opponents), not a blanket "anything follows" match -- a qualifying
+phrase right after the noun ("Creatures WITH power less than...",
+"Creatures OF the chosen color...") changes the semantics and needs
+separate handling, left untouched. Chose `target_scope: ALL` over
+`EACH_PLAYER` for the Players-subject cases -- no gold precedent uses
+`EACH_PLAYER` for a non-distributive blanket statement; the schema's
+only two established `EACH_PLAYER` examples (`_decisions` /
+`clause_gold_v1.json`) are both genuinely distributive, per-player-
+independent-choice effects ("Each player sacrifices a creature of
+their choice"), which "Players have no maximum hand size" is not.
+
+**One real conflict caught before shipping, not assumed safe from the
+34-card sample alone**: the new rule's own match condition ALSO fired
+on "Players can't pay life or sacrifice creatures to cast spells..."
+(Angel of Jubilation, Yasharn), which the function's own LATER
+`_NONE_SELECTION_VERB` check already correctly resolves to
+`target_scope: NONE` (a player-chosen single-object selection --
+sacrifice/discard/choose -- not a mass effect over every creature).
+Since Python's early-return control flow means whichever check runs
+FIRST wins, my new ALL-check (checked earlier in the function) was
+silently shadowing that pre-existing NONE result. Caught by testing
+these two specific cards directly, not assumed correct from the
+corpus-wide diff summary alone -- guarded the new rule with `and not
+_NONE_SELECTION_VERB.search(tl)` so it defers to the existing NONE
+logic exactly where that logic already fires.
+
+**Verified:** all 6 gold validators at documented baseline (135/148
+tag_extractor unchanged, 147/148 type_classifier, 52/52
+numeral_extractor, 31/31 clause_splitter, 28/29 structural_linker, 0
+gold-schema problems), 0 crashes / 101,709 clauses, A3=28/A4=24/A5=33/
+A6=371 unchanged, B1-B3 clean. 76 cards changed in the snapshot diff
+(79 clause-level diffs -- two cards, Cornered Market and Worms of the
+Earth and Everybody Lives!, each had 2 affected clauses) --
+**every single diff individually reviewed**: always exactly
+`target_scope: ALL` added, nothing else moved, no pre-existing
+target_scope ever overwritten. `sample_accuracy_400.jsonl`'s
+originating record (The Second Doctor, idx350) re-verified in place:
+347/400 -> 348/400 = 87.0%.
