@@ -122,6 +122,24 @@ def _local_bound(text: str, start: int, end: int) -> str:
         return 'UP_TO'
     if re.match(r'\s*or (greater|more)\b', after):
         return 'AT_LEAST'
+    # "more than N" as an action/attacker/blocker-count CAP ("can't be
+    # blocked by more than one creature", "can't cast more than one spell
+    # each turn", "No card... has more than one of the same mana symbol")
+    # is mathematically identical to "up to N" -- exceeding N is exactly
+    # what's forbidden, so N is the inclusive ceiling, same as any other
+    # UP_TO. Deliberately requires a "can't"/"no" restriction cue earlier
+    # in the SAME clause, not just "more than" anywhere -- a comparative
+    # CONDITION threshold ("if you've drawn more than one card this turn",
+    # "if its controller has more than four cards in hand") is the OPPOSITE
+    # direction (closer to an AT_LEAST(N+1) semantic than an UP_TO(N) cap)
+    # and has no "can't"/"no" cue, so it's left as EXACT rather than guessed
+    # at. Checked all 73 corpus instances of "more than N" before writing
+    # this: 70 are the CAP shape (confirmed this bound is exactly correct
+    # for all of them, not an approximation), only the remaining 3 are the
+    # condition-threshold shape -- none of those 3 have a "can't"/"no" cue,
+    # so this check can't collide with them.
+    if 'more than' in before and re.search(r"\b(?:can'?t|no)\b", text[:start], re.IGNORECASE):
+        return 'UP_TO'
     return 'EXACT'
 
 

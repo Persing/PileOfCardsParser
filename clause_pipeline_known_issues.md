@@ -2632,3 +2632,41 @@ Earth and Everybody Lives!, each had 2 affected clauses) --
 target_scope ever overwritten. `sample_accuracy_400.jsonl`'s
 originating record (The Second Doctor, idx350) re-verified in place:
 347/400 -> 348/400 = 87.0%.
+
+## Group L fix landed -- "more than N" bound gap
+
+Continued the remaining-findings list (Outland Colossus's `bound`).
+
+**Root cause + decision.** `_local_bound` recognized leading "at least
+N" and trailing "N or more/greater" (both AT_LEAST) and "up to N"
+(UP_TO), but never "more than N" -- it silently defaulted to EXACT.
+The schema has no dedicated "more than" bound value (only EXACT/UP_TO/
+AT_LEAST), and the earlier Phase 5 grading note guessed AT_LEAST as
+"the closest approximation" -- checking the actual shape shows that's
+backwards. "Can't be blocked by MORE THAN one creature" restricts an
+action-count to an upper bound (block count <= 1) -- mathematically
+IDENTICAL to "up to one", not an approximation of AT_LEAST at all.
+
+**RESOLVED, narrowly scoped.** Checked all 73 corpus instances of
+"more than N" before writing anything: 70 share the exact same
+action-count CAP shape ("can't be blocked/cast/untap/attack more than
+N ...", "No [card] has more than N ...", "No more than N ... can
+attack") and confirmed UP_TO(N) is exactly correct for every one, not
+an approximation. The other 3 ("if you've drawn more than one card
+this turn", "if its controller has more than four cards in hand") are
+a genuinely DIFFERENT comparative-condition shape -- the opposite
+direction (closer to an AT_LEAST(N+1) semantic), left untouched.
+Distinguished the two shapes by requiring a "can't"/"no" restriction
+cue earlier in the same clause (not just "more than" anywhere) -- none
+of the 3 condition-shaped outliers have that cue, so the two shapes
+can't collide.
+
+**Verified:** all 6 gold validators at documented baseline (52/52
+numeral_extractor unaffected, 135/148 tag_extractor, 147/148
+type_classifier, 31/31 clause_splitter, 28/29 structural_linker, 0
+gold-schema problems), 0 crashes / 101,709 clauses, A3=28/A4=24/A5=33/
+A6=371 unchanged, B1-B3 clean. 61 cards changed in the snapshot diff
+(67 value-level diffs) -- **every single diff individually reviewed**:
+always exactly `bound: EXACT` -> `UP_TO` on the matched number, nothing
+else moved. `sample_accuracy_400.jsonl`'s originating record (Outland
+Colossus, idx366) re-verified in place: 348/400 -> 349/400 = 87.2%.
