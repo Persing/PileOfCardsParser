@@ -2183,3 +2183,63 @@ Ravenous Gigantotherium, Eluge) against the intended fix classes.
 SELF` 3,961->3,907 (-54), `target_scope: ALL` 1,141->1,112 (-29),
 `keyword: hexproof` 29->30 (+1) -- all directionally consistent with
 the fixes made. Snapshot regenerated and re-verified clean.
+
+### Group G fixes landed -- modality:MUST reachable, bare "other X" excludes
+
+**`modality: MUST` RESOLVED.** Was declared vocabulary with zero
+emissions across the entire 101,709-clause corpus. Added detection for
+"X must be blocked (this turn) (by Y) if able" -- checked all 38 corpus
+instances of "must be &lt;verb&gt;ed", every single one is this exact
+"must be blocked" shape, so scoped to that literal phrase rather than a
+general "must be &lt;verb&gt;ed" pattern, which would also fire on "the
+new target must be A PLAYER" (Reflecting Mirror) -- a targeting-
+restriction description, not a MUST-attack/block effect. No companion
+tag invented alongside modality=MUST (e.g. a restricted-action-style
+field) since there's no established precedent for what should
+accompany it and restriction_kind's own vocabulary is CANT|ONLY only,
+not MUST -- deliberately left as just the one tag rather than guessing
+a new combination.
+
+**Bare "other X" (plural) excludes RESOLVED.** `_excludes` only
+recognized singular "another X"; added plural "other creature(s)/
+permanent(s)" (Kylox: "sacrifice any number of OTHER creatures").
+Deliberately NOT a bare `\bother\b` match -- checked all 2,202 corpus
+occurrences of the word "other" first: the overwhelming majority are
+unrelated senses ("other creature TYPES", "other THAN", "other COSTS/
+EFFECTS/ABILITIES", "other LANDS/COLORS") that a blanket match would
+have false-positived on. Scoped narrowly to "other creature(s)/
+permanent(s)", the exact noun classes this exclusion is already
+documented as being for; checked all 317 corpus instances of that
+narrower shape and confirmed every one is genuine self-exclusion, no
+counterexample.
+
+**Verified:** all 6 gold validators at documented baseline, 0 crashes /
+101,709 clauses, A1-A4/A6/B1-B3 unchanged from Group F's post-fix
+numbers (A3=28, A4=24, A5=26, A6=371). 300 cards changed in the
+snapshot diff; spot-checked (The Foretold Soldier for MUST, several
+"other creatures" cards for excludes) against the intended fix classes.
+Snapshot regenerated and re-verified clean.
+
+### Session status: fixing paused here, remaining findings handed off
+
+This session's fix-groups (A through G, 7 commits) resolved every
+finding judged low-risk enough to land without further design input:
+all four originally-documented groups (#28-#31, numeral bound/count
+gaps, distributive/Champion), the comma-name bug, Enchanted-X self-
+reference, several bare-each/keyword-prefix gaps, and modality:MUST/
+bare-other-X excludes. Two fixes were attempted and deliberately
+REVERTED after concrete evidence of regression risk (the TRIGGER-side
+card-name+"deals...to" exclusion, which conflicts with Questing Beast's
+curated gold precedent with no annotator note to resolve which should
+win; extending #30's VALUE-tail exclusion to `_zone`, which broke
+Jeska's Will's gold-confirmed zone=HAND). Everything NOT landed --
+`_infer_role`'s per-clause (not per-number) scoping, "double the number
+of X counters", "more than N" bound, multi-target restriction
+conflation (3+ instances), the "another"/excludes misattribution on
+multi-target spells, the Level 2 header spurious count, bare plural
+subject without an "all"/"each" qualifier, and the two reverted items
+above -- needs either more examples to find a sharper rule, or a
+deliberate ruling on a genuine precedent conflict, before it's safe to
+land. Read this file's "Phase 5 COMPLETE" section for the original
+catalogue and this file's Group E/F/G sections for what's since been
+resolved vs. still open.

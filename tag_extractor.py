@@ -592,6 +592,19 @@ def extract_tags(text: str, clause_type: str, kind_hint: str = None,
 
     if re.search(r'\byou may\b', tl):
         tags['modality'] = 'MAY'
+    elif re.search(r'\bmust be blocked\b', tl):
+        # "X must be blocked (this turn) (by a Dalek) if able" -- a real,
+        # if narrow (38 corpus instances, all this exact 2-word verb
+        # shape), MUST-modality effect (Jurin, The Foretold Soldier).
+        # modality: MUST is declared vocabulary (clause_vocabulary.py)
+        # but had ZERO emissions anywhere in the corpus before this --
+        # completely unreachable, same class as the EXILE zone gap fixed
+        # earlier this session. Scoped to the single confirmed verb
+        # ("blocked") rather than a general "must be <verb>ed" pattern,
+        # which would also catch "the new target must be A PLAYER"
+        # (Reflecting Mirror) -- a targeting-restriction description, not
+        # a MUST-attack/block effect at all.
+        tags['modality'] = 'MUST'
 
     # Case-insensitive: a mana-adding effect isn't always sentence-initial
     # ("if you attacked this turn, add {R}{W}{B}" -- Mardu Warshrieker --
@@ -1219,6 +1232,19 @@ def _excludes(text):
     # "another nontoken permanent you control"). Discerning Financier's
     # "Choose another player" must not get excludes=SELF.
     if re.search(r'\banother\b', text, re.IGNORECASE) and not re.search(r'\banother player\b', text, re.IGNORECASE):
+        return 'SELF'
+    # Plural "other creatures"/"other permanents" (no leading "an") is the
+    # same SELF-exclusion semantic, just pluralized (Kylox: "sacrifice any
+    # number of OTHER creatures") -- deliberately narrower than a bare
+    # \bother\b match, which would also fire on "other creature TYPES" (a
+    # compound noun), "other THAN" (a different idiom entirely), "other
+    # COSTS"/"other EFFECTS"/"other ABILITIES" etc. (2,202 total "other"
+    # occurrences in the corpus, the overwhelming majority NOT this
+    # semantic) -- scoped to the exact noun classes ("creature(s)"/
+    # "permanent(s)") this exclusion is already documented as being FOR.
+    # Checked 317 corpus instances of this narrower shape; all confirmed
+    # genuine self-exclusion, no counterexample found.
+    if re.search(r'\bother (?:creature|permanent)s\b', text, re.IGNORECASE):
         return 'SELF'
     return None
 
