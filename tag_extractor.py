@@ -259,6 +259,21 @@ _LOCAL_KEYWORD_NAMES = {
     'split second', 'cipher', 'bargain', 'job select', 'umbra armor',
     'hidden agenda', 'battle cry', 'for mirrodin!', 'jump-start', 'entwine',
     'foretell',
+    # 'level' -- the SAME tier-marker word appears in two shapes: a
+    # Class-enchantment ability line ("{3}{U}: Level 2") splits into a COST
+    # clause plus a leftover ACTION clause whose entire text is "Level 2"
+    # (a level-tier IDENTIFIER, never a real effect -- see
+    # numeral_extractor's matching "Level N" value-suppression fix); a
+    # Level Up creature's "LEVEL 1-2"/"LEVEL 3+" tier header is STATIC and
+    # already reached 'level' via the STATIC-only shape fallback above.
+    # Adding it here makes the ACTION-typed Class-card shape resolve the
+    # SAME way instead of surfacing as an empty-tag, confidence=UNCLASSIFIED
+    # clause with nothing to say about itself. Checked every one of the
+    # corpus's 131 "level <digit>" occurrences before adding this (see
+    # clause_pipeline_known_issues.md's Group I) -- all 131 are one of
+    # these two mechanics, so this can't collide with an unrelated ACTION
+    # clause that happens to start with the word "level".
+    'level',
 }
 
 # A prefix whose entire remainder is inherently part of THAT keyword's own

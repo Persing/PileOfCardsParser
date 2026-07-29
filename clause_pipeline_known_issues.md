@@ -2435,3 +2435,45 @@ fix alone moves the split the other way by a hair (RULE -68 clauses,
 that now honestly report nothing-learned instead of silently reporting
 a wrong value under a passing `RULE` badge -- the right trade per this
 project's stated priority (rigor over raw gap-count/coverage progress).
+
+## Group I cleanup -- the leftover "Level N" clause itself, not just its value
+
+Group I deliberately left the Class-card's bare `"Level N"` clause as
+its own empty-tag ACTION clause (confidence: UNCLASSIFIED) once its
+spurious value was removed -- explicitly logged as a choice, not an
+oversight. Asked to clean that up specifically (as opposed to the
+Level-Up creature's STATIC `"LEVEL N-M"`/`"LEVEL N+"` tags, or anything
+else in Group I).
+
+**RESOLVED.** The Level-Up creature's tier header ALREADY resolves to
+`keyword: 'level'` -- not by deliberate design, but because
+`tag_extractor._single_bare_keyword`'s STATIC-only shape fallback
+accepts any bare "Word N" line unconditionally. The Class-card's
+leftover `"Level N"` clause is typed ACTION, not STATIC (it's the
+effect half of an activated-ability cost:effect colon split), and
+`_single_bare_keyword`'s ACTION branch only accepts a "Word N" shape
+when the word is a KNOWN keyword name -- 'level' wasn't one. Added
+`'level'` to `_LOCAL_KEYWORD_NAMES` in `tag_extractor.py`, so the
+ACTION-typed Class-card shape now resolves to the SAME `keyword:
+'level'` tag the STATIC-typed Level-Up shape already carries -- one
+consistent representation for the same underlying MTG concept instead
+of two different ones. Safe by the same corpus-wide check Group I
+already did: all 131 occurrences of `"level <digit>"` in the entire
+corpus are one of these two mechanics, so this can't collide with an
+unrelated ACTION clause that happens to start with the word "level".
+
+**Verified:** all 6 gold validators at documented baseline (135/148
+tag_extractor unaffected -- the 13 pre-existing fails are unchanged and
+distinct from anything this touches -- 147/148 type_classifier, 52/52
+numeral_extractor, 31/31 clause_splitter, 28/29 structural_linker, 0
+gold-schema problems), 0 crashes / 101,709 clauses, A3=28/A4=24/A5=33/
+A6=371 unchanged, B1-B3 clean. 34 cards changed in the snapshot diff
+(the Class-card subset of Group I's 60 -- Level-Up creatures already had
+the tag, so they're untouched by this pass) -- **every single one
+individually confirmed**: exactly a `tags: {} -> {'keyword': 'level'}`
+change plus its `confidence: UNCLASSIFIED -> RULE` consequence, nothing
+else moved. `sample_accuracy_400.jsonl`'s Fortune Teller's Talent
+record (idx361) updated again in place to reflect the now-tagged
+output; Phase 5's overall number is unchanged (this was already scored
+`overall_correct: true` after Group I's values fix -- this pass makes
+the tags/confidence honest too, without changing the verdict).
