@@ -2243,3 +2243,46 @@ deliberate ruling on a genuine precedent conflict, before it's safe to
 land. Read this file's "Phase 5 COMPLETE" section for the original
 catalogue and this file's Group E/F/G sections for what's since been
 resolved vs. still open.
+
+### Post-fix re-verification #2, and a regression caught before it shipped
+
+Re-ran the same re-verification technique used after Groups A-D (refresh
+`pipeline_tags`/`pipeline_values` via `process_card`, diff against
+stored values, re-assess only genuinely-changed records) against Groups
+E/F/G. 16 of 400 records changed. **This step caught a real regression
+before it was committed**: Group F's Banner-of-Kinship fix (excluding
+"this X" from the SELF check when preceded by a "for each/equal to/
+number of" VALUE-tail) had regressed idx366 (Voracious Hydra, "Double
+the number of +1/+1 counters on THIS CREATURE") from correct
+(`target_scope: SELF`, its only flaw was an unrelated values bug) to
+empty tags -- "this creature" there IS the genuine, sole subject (no
+other subject exists in the clause), unlike Banner of Kinship where a
+separate "creatures you control" subject was being shadowed. Narrowed
+the exclusion to additionally require a genuine "creatures/permanents
+you control" phrase to ALSO be present in the same clause -- re-tested
+against Orchard Elemental (a DIFFERENT pre-existing, gold-tested
+precedent for "this X"+"for each" co-occurring the OTHER order, already
+correctly unaffected) and Voracious Hydra, both now correct, before
+re-running the full validation suite and confirming 135/148 baseline
+held. This is exactly the discipline this project has needed
+everywhere else -- caught by testing the specific case, not assumed
+safe from the cases already in front of me.
+
+A5 moved 26->33 after the narrowing (re-verified: matches the
+long-documented "equipped/enchanted creature attach-to-that-creature"
+compound-clause class, e.g. "you may attach this Equipment to THAT
+CREATURE" -- SELF is genuinely correct there and was being wrongly
+suppressed by the too-broad version of the fix, not a new defect).
+
+**Result: 343/400 = 85.8% (95% CI [82.0%, 88.8%])**, up from 332/400 =
+83.0% after Groups A-D. 11 of the 16 changed records flipped fully
+correct; 3 remain partially fixed (idx55's unrelated values bug, and
+idx262/idx376's zone leaks -- both `_zone` VALUE-tail fix reverted per
+above); idx65 was already correct and stayed correct with a refreshed
+(still reasonable) `resolved_reference`.
+
+`sample_accuracy_400.jsonl` and `corpus_snapshot.json` reflect this
+narrowing fix; commit lands both together with the fix itself (the
+Voracious Hydra narrowing was caught and corrected before the Group G
+commit closed, so it ships as a follow-up to that commit rather than
+amending it).

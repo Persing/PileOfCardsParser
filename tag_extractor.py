@@ -729,7 +729,8 @@ def _target_scope(text, card_name, is_trigger=False):
             and not re.search(r'\bcast this \w+\b', tl) \
             and not re.search(r"\bthis spell(?:'s| was)\b", tl) \
             and not re.search(r'\bwith this \w+\b', tl) \
-            and not re.search(r'\b(?:for each|equal to|number of)\b[^.]{0,40}?\bthis \w+\b', tl):
+            and not (re.search(r'\b(?:for each|equal to|number of)\b[^.]{0,40}?\bthis \w+\b', tl)
+                     and re.search(r'\b(?:creatures|permanents) you control\b', tl)):
         # 'this ability' isn't a game object (Caretaker's Talent: "This
         # ability triggers only once each turn" is a repeat-limit
         # restriction, not a targetable-object statement).
@@ -778,10 +779,19 @@ def _target_scope(text, card_name, is_trigger=False):
         # ARTIFACT" was resolving to the badly wrong SELF (this check runs
         # BEFORE the ALL-rule below, so the incidental "this artifact"
         # inside the VALUE tail won by running first) instead of the
-        # correct ALL. Order-sensitive like #30's other exclusions --
-        # requires the value-phrase to appear BEFORE 'this X' in the same
-        # clause, so a genuine subject stated first ("This Spacecraft gets
-        # +1/+0 for each artifact you control") is unaffected.
+        # correct ALL. Deliberately requires a genuine "creatures/
+        # permanents you control" mass-subject to ALSO be present, not
+        # just the value-phrase-then-this-X shape alone -- Voracious
+        # Hydra's "Double the number of +1/+1 counters ON THIS CREATURE"
+        # has the identical shape (number-of ... this-X) but NO other
+        # subject anywhere in the clause, so "this creature" there IS the
+        # genuine, sole, correct SELF target; excluding it unconditionally
+        # regressed a previously-correct case. Also mirrors this
+        # function's own established precedent (Orchard Elemental: "Put
+        # two +1/+1 counters on THIS CREATURE for each sprout vote" is
+        # gold-confirmed SELF despite "this X"+"for each" co-occurring --
+        # only order-reversed there, but the Banner-of-Kinship shape
+        # showed order alone isn't sufficient either).
         return 'SELF'
     # "for each X" is the DISTRIBUTIVE quantifier (CDL EACH, Section 15.29),
     # not a mass-effect scope -- excluded here so "You gain 3 life FOR EACH
