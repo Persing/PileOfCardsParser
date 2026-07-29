@@ -772,40 +772,55 @@ def _target_scope(text, card_name, is_trigger=False):
         # the blanket set, not a fresh TARGET or SELF.
         return 'ALL'
     if card_name:
-        cn = card_name.lower()
-        # card-name-as-subject means SELF for a TRIGGER (the event's AGENT
-        # is the card itself), a self-referential "enters" (Ruinous
-        # Wrecking Crew), or a CANT-shaped self-restriction (Questing
-        # Beast's "can't be blocked"/"can't be prevented" -- the card
-        # itself is what the restriction describes). NOT for a plain ACTION
-        # like Cerebral Vortex's "Cerebral Vortex deals damage to that
-        # player" -- there the card is the AGENT of an effect on something
-        # ELSE, and target_scope describes the AFFECTED object.
-        # Strip a leading 'whenever '/'when ' before comparing -- the card
-        # name is the subject of the EVENT, not necessarily of the sentence.
-        bare = re.sub(r'^(whenever|when)\s+', '', tl)
-        if bare.startswith(cn) and (is_trigger or re.search(rf'^{re.escape(cn)} enters\b', bare)
-                                     or re.search(r"can't|cannot", bare)):
-            return 'SELF'
-        # Card-name-as-OBJECT: the clause names itself as the thing being
-        # acted upon, not as subject/agent -- a different position the
-        # check above never covers (it only tests bare.startswith(cn)).
-        # Deliberately narrow to two verified-safe shapes, not a blanket
-        # "clause ends with own name" rule, which would also fire on
-        # "search your library for a card named <X>" (a DIFFERENT copy
-        # being searched for, not the source itself -- 43 corpus instances
-        # checked) and "where X is the number of counters on <X>" (the
-        # self-reference is inside a VALUE's count-characteristic, not the
-        # clause's own primary target -- The Eternity Elevator, Wilfred
-        # Mott, Vulshok Factory, Instrument of the Bards all confirmed as
-        # this shape and excluded by the where/equal-to guard below).
-        # Found via Phase 5 grading (Rite of Renewal, Hawkeye, Bowslinger).
-        if f'named {cn}' not in tl:
-            if re.fullmatch(r'(?:then\s+)?exile\s+' + re.escape(cn), tl):
+        # Candidate self-reference strings, full legal name first. MTG
+        # oracle text for a comma-named card ("Name, Title") usually
+        # self-references by the SHORT form alone (Kumena, Tyrant of
+        # Orazca's "Kumena can't be blocked"; Marath, Will of the Wild's
+        # "Marath enters with..." -- both confirmed via Phase 5 grading to
+        # get NO self-reference match at all, since every check below only
+        # ever tried the full name) -- but not universally: some real
+        # cards DO use the full name (Gregor, Shrewd Magistrate's "Whenever
+        # GREGOR, SHREWD MAGISTRATE deals combat damage", confirmed present
+        # verbatim in 66 corpus cards' own oracle text). Trying the full
+        # name first preserves those; the short name is a fallback so
+        # short-only self-references aren't missed, not a replacement.
+        cn_candidates = (card_name.lower(),)
+        if ',' in card_name:
+            cn_candidates = (card_name.lower(), card_name.split(',')[0].strip().lower())
+        for cn in cn_candidates:
+            # card-name-as-subject means SELF for a TRIGGER (the event's AGENT
+            # is the card itself), a self-referential "enters" (Ruinous
+            # Wrecking Crew), or a CANT-shaped self-restriction (Questing
+            # Beast's "can't be blocked"/"can't be prevented" -- the card
+            # itself is what the restriction describes). NOT for a plain ACTION
+            # like Cerebral Vortex's "Cerebral Vortex deals damage to that
+            # player" -- there the card is the AGENT of an effect on something
+            # ELSE, and target_scope describes the AFFECTED object.
+            # Strip a leading 'whenever '/'when ' before comparing -- the card
+            # name is the subject of the EVENT, not necessarily of the sentence.
+            bare = re.sub(r'^(whenever|when)\s+', '', tl)
+            if bare.startswith(cn) and (is_trigger or re.search(rf'^{re.escape(cn)} enters\b', bare)
+                                         or re.search(r"can't|cannot", bare)):
                 return 'SELF'
-            m = re.search(r'\bcounters?\s+on\s+' + re.escape(cn) + r'$', tl)
-            if m and not re.search(r'\bwhere\b|\bequal to\b', tl[:m.start()]):
-                return 'SELF'
+            # Card-name-as-OBJECT: the clause names itself as the thing being
+            # acted upon, not as subject/agent -- a different position the
+            # check above never covers (it only tests bare.startswith(cn)).
+            # Deliberately narrow to two verified-safe shapes, not a blanket
+            # "clause ends with own name" rule, which would also fire on
+            # "search your library for a card named <X>" (a DIFFERENT copy
+            # being searched for, not the source itself -- 43 corpus instances
+            # checked) and "where X is the number of counters on <X>" (the
+            # self-reference is inside a VALUE's count-characteristic, not the
+            # clause's own primary target -- The Eternity Elevator, Wilfred
+            # Mott, Vulshok Factory, Instrument of the Bards all confirmed as
+            # this shape and excluded by the where/equal-to guard below).
+            # Found via Phase 5 grading (Rite of Renewal, Hawkeye, Bowslinger).
+            if f'named {cn}' not in tl:
+                if re.fullmatch(r'(?:then\s+)?exile\s+' + re.escape(cn), tl):
+                    return 'SELF'
+                m = re.search(r'\bcounters?\s+on\s+' + re.escape(cn) + r'$', tl)
+                if m and not re.search(r'\bwhere\b|\bequal to\b', tl[:m.start()]):
+                    return 'SELF'
     if _NONE_SELECTION_VERB.search(tl) or 'of their choice' in tl or 'of your choice' in tl \
             or re.search(r'\bto you\b', tl):
         return 'NONE'
@@ -1174,8 +1189,13 @@ def _add_anaphora(tags, text, card_name=None):
         # cross-clause dependency (Ruinous Wrecking Crew: "The Ruinous
         # Wrecking Crew enters with X +1/+1 counters on IT" -- "it" =
         # the same card named at the start of this same text).
-        if m.group(0).lower().startswith('it') and card_name \
-                and card_name.lower() in text[:m.start()].lower():
+        # Comma-named cards ("Name, Title") often self-reference by the
+        # SHORT form alone in body text (Kumena/Marath-class, same root
+        # cause as _target_scope's card-name check) -- try the short form
+        # too, not just the full legal name, so this exclusion still fires.
+        if m.group(0).lower().startswith('it') and card_name and (
+                card_name.lower() in text[:m.start()].lower()
+                or (',' in card_name and card_name.split(',')[0].strip().lower() in text[:m.start()].lower())):
             continue
         # Same self-reference shape, but the antecedent is a "target X"
         # phrase established earlier in the SAME clause rather than the

@@ -2060,3 +2060,35 @@ path. `sample_accuracy_400.jsonl` is now fully graded (400/400) with a
 `grade.notes` rationale on every record -- read it directly for the
 complete list of individually-flagged findings, this summary only
 covers the ones judged generalizable enough to name here.
+
+### Group E fix landed -- the comma-name self-reference bug
+
+**RESOLVED (with a documented caveat).** Both of `tag_extractor.py`'s
+card-name self-reference checks (`_target_scope`'s subject/object-
+position checks, and `_add_anaphora`'s same-clause "it" exclusion) now
+try the SHORT form (text before the first comma) as a fallback when the
+full legal name doesn't match. Full name is tried FIRST and still wins
+when it matches -- confirmed via corpus check that 66 cards genuinely
+DO use their full comma name in oracle text (Gregor, Shrewd
+Magistrate's "Whenever GREGOR, SHREWD MAGISTRATE deals combat damage"),
+so this is a fallback, not a replacement. Cards with no comma in their
+name are completely unaffected (same single-candidate path as before).
+
+**Verified:** all 6 gold validators at documented baseline, 0 crashes /
+101,709 clauses, A1/A2/A3/A4/A6/B1-B3 unchanged (A3=28, A4=24, A6=371).
+**A5 ticked up 32->33** (Arwen, Mortal Queen) -- investigated, not a
+regression: the new SELF match is CORRECT (a compound clause's second
+half genuinely puts a counter on Arwen, referenced by short name), it
+just collides with an unrelated target_type=CREATURE from the clause's
+FIRST half (a different object, "that creature") -- the same
+compound-multi-target-clause schema limitation already logged
+repeatedly during Phase 5 grading (Fire and Brimstone, Chandra
+Pyromaster, Skulduggery), not a new defect. 1,032 cards changed in the
+snapshot diff, all comma-named; spot-checked several (Yorvo, Harald)
+against the intended fix. One unrelated pre-existing bug noticed in
+passing and confirmed via git-stash to predate this fix, NOT chased:
+Yorvo's "put ANOTHER +1/+1 counter on Yorvo" gets `excludes: SELF` from
+`_excludes`'s bare "another" match, but this "another" means "one more
+of the same kind" (an adjective), not "a different X" (the exclusion
+idiom) -- a real ambiguity in that rule, separate from anything this
+group touched. Snapshot regenerated and re-verified clean.
