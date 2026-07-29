@@ -132,9 +132,14 @@ _ZONE_MAP = [
 # the fixed-order fallback scan below so it always wins when both are
 # present. 'exile' is included here (unlike _ZONE_MAP's narrow
 # from/in-only pattern) because 'to/into/onto exile' is unambiguously
-# the zone, never the verb.
+# the zone, never the verb. The negative lookbehind excludes 'equal TO'
+# specifically -- that "to" is part of a VALUE-computation phrase, not a
+# movement-destination preposition (Doubtless One: "power and toughness
+# are each EQUAL TO the number of Clerics on the battlefield" was being
+# read as a destination "to...battlefield", when nothing is being moved
+# to the battlefield at all).
 _ZONE_DESTINATION = re.compile(
-    r"\b(?:to|onto|into)\b[^.]{0,30}?\b(librar(?:y|ies)|graveyards?|hands?|battlefields?|command zones?|exile)\b",
+    r"\b(?<!equal )(?:to|onto|into)\b[^.]{0,30}?\b(librar(?:y|ies)|graveyards?|hands?|battlefields?|command zones?|exile)\b",
     re.IGNORECASE)
 
 # noun -> target_type. Longer/more specific phrases first so 'creature
@@ -270,6 +275,12 @@ _KEYWORD_PREFIX_SWALLOW = [
     # via Phase 5 hand-grading -- correctly self-flagged UNCLASSIFIED by
     # the pipeline's own confidence field until this entry existed).
     (re.compile(r'^champion\b', re.I), 'champion'),
+    # 'Hexproof from each color'/'Hexproof from black' -- same shape as
+    # 'protection from <color>' immediately above, just never given the
+    # same treatment (Breaker of Creation, found via Phase 5 hand-grading
+    # -- was previously hitting the bare-'each' ALL-rule false positive
+    # on 'each color' instead of being recognized as a keyword at all).
+    (re.compile(r'^hexproof from\b', re.I), 'hexproof'),
 ]
 
 # Keyword ACTIONS (rule 701), leading-anchored rather than whole-line, since
@@ -699,12 +710,13 @@ def _target_scope(text, card_name, is_trigger=False):
     # plainly "that creature". Generalizing to the connective itself
     # covers the family rather than one member of it.
     m = re.search(r'\bthis ([a-z]+)\b', tl)
-    if m and m.group(1) not in ('turn', 'way', 'phase', 'ability', 'combat') and not re.search(r'\bthis \w+ deals\b.*\bto\b', tl) \
+    if m and m.group(1) not in ('turn', 'way', 'phase', 'ability', 'combat', 'game') and not re.search(r'\bthis \w+ deals\b.*\bto\b', tl) \
             and not re.search(r'\b(?:until|for as long as|as long as)\b[^.]{0,24}?\bthis \w+\b', tl) \
             and not re.search(r'\bthis \w+ phase\b', tl) \
             and not re.search(r'\bcast this \w+\b', tl) \
             and not re.search(r"\bthis spell(?:'s| was)\b", tl) \
-            and not re.search(r'\bwith this \w+\b', tl):
+            and not re.search(r'\bwith this \w+\b', tl) \
+            and not re.search(r'\b(?:for each|equal to|number of)\b[^.]{0,40}?\bthis \w+\b', tl):
         # 'this ability' isn't a game object (Caretaker's Talent: "This
         # ability triggers only once each turn" is a repeat-limit
         # restriction, not a targetable-object statement).
@@ -741,6 +753,22 @@ def _target_scope(text, card_name, is_trigger=False):
         # Orders, Winter's Chill: "...this combat become unblocked" /
         # "...dealt by that creature this combat"), not a targetable
         # object -- added to the same exclusion tuple as 'turn'/'phase'.
+        # 'this game', same family again (Genesis Storm: "copy it for each
+        # time you've cast your commander from the command zone THIS
+        # GAME") -- this exclusion tuple has grown by one almost every
+        # session; if another non-object noun turns up, consider an
+        # allowlist of real game-object nouns instead of one more entry.
+        # 'for each X .../equal to .../number of ... this Y' is the SAME
+        # VALUE-computation-tail leak already excluded from the ALL-rule
+        # and _restriction (#30) -- Banner of Kinship's "Creatures you
+        # control...get +1/+1 FOR EACH fellowship counter ON THIS
+        # ARTIFACT" was resolving to the badly wrong SELF (this check runs
+        # BEFORE the ALL-rule below, so the incidental "this artifact"
+        # inside the VALUE tail won by running first) instead of the
+        # correct ALL. Order-sensitive like #30's other exclusions --
+        # requires the value-phrase to appear BEFORE 'this X' in the same
+        # clause, so a genuine subject stated first ("This Spacecraft gets
+        # +1/+0 for each artifact you control") is unaffected.
         return 'SELF'
     # "for each X" is the DISTRIBUTIVE quantifier (CDL EACH, Section 15.29),
     # not a mass-effect scope -- excluded here so "You gain 3 life FOR EACH
@@ -758,8 +786,17 @@ def _target_scope(text, card_name, is_trigger=False):
     # which would also eat Combo Attack's unrelated "equal to their power
     # TO TARGET CREATURE", where "target" is a second, genuine reference
     # after the value expression).
+    # "X's power and toughness ARE EACH equal to..." (140 corpus instances,
+    # all the identical characteristic-defining-ability shape) means "both,
+    # individually" -- a grammatical distributive adjective, not a mass
+    # effect over multiple creatures/players (Doubtless One). "each of
+    # (their/his/her/its) turns" is the same temporal-frequency idiom as
+    # "each turn", just possessive (Valgavoth: "the first time...during
+    # EACH OF THEIR turns").
     if re.search(r'\ball\b', tl) \
-            or (re.search(r'\beach\b', tl) and not re.search(r'\bfor each\b|\beach of (them|those)\b|\beach turn\b', tl)) \
+            or (re.search(r'\beach\b', tl) and not re.search(
+                r'\bfor each\b|\beach of (them|those)\b|\beach turn\b|\bare each\b|\beach of (?:their|his|her|its) turns?\b',
+                tl)) \
             or _BARE_PLURAL_MASS.match(text) \
             or (re.search(r'\b(creatures|permanents) you control\b', tl)
                 and not re.search(r'\bnumber of\b[^.]{0,20}\b(?:creatures|permanents) you control\b', tl)) \
@@ -787,7 +824,18 @@ def _target_scope(text, card_name, is_trigger=False):
         cn_candidates = (card_name.lower(),)
         if ',' in card_name:
             cn_candidates = (card_name.lower(), card_name.split(',')[0].strip().lower())
-        for cn in cn_candidates:
+        # Subject-position resolution is a TRUE fallback (first candidate
+        # that's a prefix of `bare`), not an independent per-candidate
+        # loop -- the short name is trivially always also a prefix
+        # whenever the full name is, so looping both independently let
+        # the short-name attempt silently win on full-name text, breaking
+        # the '<name> deals...to' adjacency check below: matched against
+        # "gregor" alone, ", shrewd magistrate" sits between it and
+        # "deals", so the exclusion missed the match it needed to make.
+        # Caught by testing Gregor itself, not assumed safe.
+        bare = re.sub(r'^(whenever|when)\s+', '', tl)
+        subj_cn = next((c for c in cn_candidates if bare.startswith(c)), None)
+        if subj_cn:
             # card-name-as-subject means SELF for a TRIGGER (the event's AGENT
             # is the card itself), a self-referential "enters" (Ruinous
             # Wrecking Crew), or a CANT-shaped self-restriction (Questing
@@ -796,25 +844,45 @@ def _target_scope(text, card_name, is_trigger=False):
             # like Cerebral Vortex's "Cerebral Vortex deals damage to that
             # player" -- there the card is the AGENT of an effect on something
             # ELSE, and target_scope describes the AFFECTED object.
-            # Strip a leading 'whenever '/'when ' before comparing -- the card
-            # name is the subject of the EVENT, not necessarily of the sentence.
-            bare = re.sub(r'^(whenever|when)\s+', '', tl)
-            if bare.startswith(cn) and (is_trigger or re.search(rf'^{re.escape(cn)} enters\b', bare)
-                                         or re.search(r"can't|cannot", bare)):
+            #
+            # NOTE: a "Whenever <Name> deals damage to Y" TRIGGER (is_trigger
+            # branch) is gold-CONFIRMED to want SELF here (Questing Beast:
+            # "Whenever Questing Beast deals combat damage to an opponent" ->
+            # target_scope=SELF, restriction=OPPONENT) -- deliberately NOT
+            # given the same agent-vs-patient exclusion the generic 'this X
+            # deals...to Y' check has, even though Phase 5 grading flagged
+            # "Whenever Nine-Fingers Keene/Gregor deals combat damage to a
+            # player" -> SELF as apparently wrong by that same reasoning.
+            # Tried adding the exclusion here; it flipped Questing Beast's
+            # gold match from correct to wrong with no annotator note
+            # explaining a deliberate distinction either way, so this is a
+            # genuine unresolved inconsistency between two precedents, not a
+            # confidently-fixable bug -- left as gold currently has it
+            # (SELF) rather than unilaterally overriding curated gold.
+            # Logged for a real ruling, not chased further this session.
+            if is_trigger or re.search(rf'^{re.escape(subj_cn)} enters\b', bare) \
+                    or re.search(r"can't|cannot", bare):
                 return 'SELF'
-            # Card-name-as-OBJECT: the clause names itself as the thing being
-            # acted upon, not as subject/agent -- a different position the
-            # check above never covers (it only tests bare.startswith(cn)).
-            # Deliberately narrow to two verified-safe shapes, not a blanket
-            # "clause ends with own name" rule, which would also fire on
-            # "search your library for a card named <X>" (a DIFFERENT copy
-            # being searched for, not the source itself -- 43 corpus instances
-            # checked) and "where X is the number of counters on <X>" (the
-            # self-reference is inside a VALUE's count-characteristic, not the
-            # clause's own primary target -- The Eternity Elevator, Wilfred
-            # Mott, Vulshok Factory, Instrument of the Bards all confirmed as
-            # this shape and excluded by the where/equal-to guard below).
-            # Found via Phase 5 grading (Rite of Renewal, Hawkeye, Bowslinger).
+        # Card-name-as-OBJECT: the clause names itself as the thing being
+        # acted upon, not as subject/agent -- a different position the
+        # check above never covers (it only tests bare.startswith(cn)).
+        # Deliberately narrow to two verified-safe shapes, not a blanket
+        # "clause ends with own name" rule, which would also fire on
+        # "search your library for a card named <X>" (a DIFFERENT copy
+        # being searched for, not the source itself -- 43 corpus instances
+        # checked) and "where X is the number of counters on <X>" (the
+        # self-reference is inside a VALUE's count-characteristic, not the
+        # clause's own primary target -- The Eternity Elevator, Wilfred
+        # Mott, Vulshok Factory, Instrument of the Bards all confirmed as
+        # this shape and excluded by the where/equal-to guard below).
+        # Found via Phase 5 grading (Rite of Renewal, Hawkeye, Bowslinger).
+        # Independent per-candidate loop here (unlike subject-position
+        # above) is safe: both `exile <cn>` (fullmatch) and `counters on
+        # <cn>$` (end-anchored) require an EXACT match of the whole
+        # remaining string, so a short-name candidate can never
+        # spuriously match text that actually used the full name the way
+        # the loose startswith prefix check could.
+        for cn in cn_candidates:
             if f'named {cn}' not in tl:
                 if re.fullmatch(r'(?:then\s+)?exile\s+' + re.escape(cn), tl):
                     return 'SELF'
@@ -999,6 +1067,18 @@ def _zone(text):
         for pat, val in _ZONE_MAP:
             if pat.search(word):
                 return val
+    # TRIED: stripping a "equal to/for each/number of...$" VALUE-computation
+    # tail before this fallback scan, the same class of fix already applied
+    # to _target_scope/_restriction (#30), to fix Doubtless One's spurious
+    # zone=BATTLEFIELD ("equal to the number of Clerics ON THE BATTLEFIELD")
+    # and Genesis Storm's spurious zone=COMMAND ("for each time you've cast
+    # ... FROM THE COMMAND ZONE this game"). REVERTED: it also strips
+    # Jeska's Will's gold-confirmed, genuinely-wanted zone=HAND ("Add {R}
+    # FOR EACH card IN TARGET OPPONENT'S HAND") -- both Genesis Storm and
+    # Jeska's Will use "for each", so the phrase alone doesn't distinguish
+    # "incidental VALUE-tail zone" from "the actual zone this clause cares
+    # about". Needs a real distinguishing rule from more examples, not a
+    # blanket strip -- left as a documented, unfixed finding.
     for pat, val in _ZONE_MAP:
         if pat.search(text):
             return val
@@ -1211,6 +1291,16 @@ def _add_anaphora(tags, text, card_name=None):
         # named at the very start of the same clause).
         if m.group(0).lower().startswith('it') \
                 and re.search(r'\bthis \w+', text[:m.start()], re.IGNORECASE):
+            continue
+        # Same shape again, antecedent established via "Enchanted X" (the
+        # Aura idiom naming what it's attached to) instead of a card name,
+        # "target X", or "this X" (Clutch of Undeath: "Enchanted creature
+        # gets +3/+3 as long as IT'S a Zombie" -- "it" = "enchanted
+        # creature", named at the very start of the same clause; same bug
+        # class also found on Encrust and Mesmerizing Dose, both "Enchanted
+        # X doesn't/can't... its...").
+        if m.group(0).lower().startswith('it') \
+                and re.search(r'\benchanted \w+', text[:m.start()], re.IGNORECASE):
             continue
         # 'that share'/'that would'/'that has' etc is a RELATIVE CLAUSE
         # ("cards THAT SHARE a land type"), not anaphora -- only 'that NOUN'

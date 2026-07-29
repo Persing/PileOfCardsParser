@@ -2092,3 +2092,94 @@ Yorvo's "put ANOTHER +1/+1 counter on Yorvo" gets `excludes: SELF` from
 of the same kind" (an adjective), not "a different X" (the exclusion
 idiom) -- a real ambiguity in that rule, separate from anything this
 group touched. Snapshot regenerated and re-verified clean.
+
+### Group F fixes landed -- Enchanted-X, bare-each shapes, card-name+damage, one deliberately reverted
+
+**RESOLVED:**
+- **Enchanted-X same-clause self-reference** (Encrust, Mesmerizing Dose,
+  Clutch of Undeath): `_add_anaphora` now recognizes "Enchanted X"
+  (established at the start of the SAME clause) as a same-clause
+  antecedent for a bare "it"/"its", parallel to the existing card-name/
+  "target X"/"this X" exclusions.
+- **Two more bare-"each" false-positive shapes**: "X's power and
+  toughness ARE EACH equal to..." (140 corpus instances, all the
+  identical characteristic-defining-ability shape -- Doubtless One,
+  Eluge) and "each of (their/his/her/its) turns" (Valgavoth), both
+  excluded from the ALL-rule alongside the already-fixed "each turn".
+- **"Hexproof from X"** added to `_KEYWORD_PREFIX_SWALLOW`, same shape
+  as "protection from X" immediately above it, just never given the
+  same treatment (Breaker of Creation) -- was hitting the bare-"each"
+  false positive on "each color" instead of being recognized as a
+  keyword at all.
+- **"this game"** added to the this-X SELF exclusion tuple (Genesis
+  Storm's "copy it for each time...this GAME").
+- **VALUE-tail leak into the PRIMARY this-X SELF check** (Banner of
+  Kinship: "creatures you control...get +1/+1 for each fellowship
+  counter ON THIS ARTIFACT" was resolving to the badly wrong SELF
+  because this check runs before the ALL-rule) -- added a `for each/
+  equal to/number of ... this X` exclusion, order-sensitive so a
+  genuine subject stated first (Uthros Research Craft's "This Spacecraft
+  gets +1/+0 for each artifact you control") is unaffected.
+- **Card-name-as-subject "deals...to Y" agent-vs-patient gap, partially
+  resolved.** Confirmed the parallel gap exists (Nine-Fingers Keene) but
+  discovered mid-fix that gold ALREADY has a deliberate, differently-
+  reasoned precedent for the TRIGGER case: Questing Beast's "Whenever
+  Questing Beast deals combat damage to an opponent" is gold-confirmed
+  `target_scope: SELF, restriction: OPPONENT`, contradicting the "this
+  creature deals...to Y" precedent this exclusion was modeled on.
+  **Fixed the ACTION path only** (implicitly, by construction -- ACTION
+  never had this problem, only TRIGGER's `is_trigger` branch does) and
+  **deliberately did NOT touch the TRIGGER branch** -- tried adding the
+  same exclusion there, it flipped Questing Beast's gold match from
+  correct to wrong with no annotator note resolving which precedent
+  should win, so reverted rather than unilaterally overriding curated
+  gold. Nine-Fingers Keene's "Whenever Nine-Fingers Keene deals combat
+  damage to a player" still gets `target_scope: SELF` -- logged as a
+  genuine unresolved inconsistency needing a real ruling, not a
+  confidently-fixable bug.
+
+**A comma-name matching subtlety found and fixed while implementing the
+above** (not itself one of the newly-surfaced findings, but load-
+bearing for Group E's own correctness): the short-name fallback must be
+resolved ONCE as a true fallback (only tried when the full name doesn't
+match at all), not looped independently alongside the full name --
+looping both independently let the short-name candidate silently "win"
+on text that actually used the FULL name, since a short name is always
+trivially a prefix of the full name too. This broke the `<name>
+deals...to` adjacency check specifically: matched against "gregor"
+alone on Gregor, Shrewd Magistrate's full-name text, ", shrewd
+magistrate" sits between the short name and "deals", so the exclusion
+silently failed to fire. Caught by testing Gregor itself (a card
+confirmed in Group E to genuinely use its full name), not assumed safe
+from the passing test cases alone -- restructured to resolve the
+subject-position candidate once via `next()`, keeping the object-
+position checks (fullmatch/end-anchored, already immune to this
+specific bug) as an independent loop.
+
+**REVERTED, not landed -- extending #30's VALUE-tail exclusion to
+`_zone`.** Doubtless One (zone=BATTLEFIELD from "equal to the number of
+Clerics ON THE BATTLEFIELD") and Genesis Storm (zone=COMMAND from "for
+each time you've cast...FROM THE COMMAND ZONE this game") both looked
+like the same VALUE-tail leak already fixed for `_target_scope`/
+`_restriction`. Implemented the same "strip equal to/for each/number
+of...$ before the fallback scan" fix -- it broke Jeska's Will's gold-
+confirmed, genuinely-wanted `zone: HAND` ("Add {R} FOR EACH card IN
+TARGET OPPONENT'S HAND"), because Jeska's Will and Genesis Storm BOTH
+use "for each", so the phrase alone doesn't distinguish "incidental
+VALUE-tail zone" from "the zone this clause actually cares about".
+Reverted rather than trade a confirmed regression for a partial fix --
+Doubtless One and Genesis Storm's zone leaks remain open, needing a
+sharper distinguishing rule from more examples before another attempt.
+
+**Verified:** all 6 gold validators at documented baseline (135/148 tag_extractor,
+same as before Group F -- confirmed the Questing Beast revert restored
+the exact baseline via diff, not just the aggregate count), 0 crashes /
+101,709 clauses, A1-A4/A6/B1-B3 unchanged. **A5 improved 33->26**
+(Enchanted-X and VALUE-tail-into-SELF fixes removing more false
+target_type-with-SELF co-occurrences). 507 cards changed in the
+snapshot diff; spot-checked several (Waterknot, Lattice Library,
+Ravenous Gigantotherium, Eluge) against the intended fix classes.
+8,000-card sample: `refers_to_prior` 3,987->3,942 (-45), `target_scope:
+SELF` 3,961->3,907 (-54), `target_scope: ALL` 1,141->1,112 (-29),
+`keyword: hexproof` 29->30 (+1) -- all directionally consistent with
+the fixes made. Snapshot regenerated and re-verified clean.

@@ -205,7 +205,7 @@
 },
 "Abominable Treefolk": {
 "clauses": 5,
-"fp": "0c29edf806a9d175"
+"fp": "2b4a25e7ed84e503"
 },
 "Abomination": {
 "clauses": 2,
@@ -217,7 +217,7 @@
 },
 "Abomination of Llanowar": {
 "clauses": 3,
-"fp": "9e85056a33d542c6"
+"fp": "dac7172ec431cc4d"
 },
 "Abomination, Irradiated Brute": {
 "clauses": 3,
@@ -717,7 +717,7 @@
 },
 "Adamaro, First to Desire": {
 "clauses": 1,
-"fp": "fcb2f3f7a3164195"
+"fp": "853b55c796d6acc3"
 },
 "Adanto Vanguard": {
 "clauses": 4,
@@ -957,7 +957,7 @@
 },
 "Aeon Chronicler": {
 "clauses": 5,
-"fp": "3a7925a199e38a19"
+"fp": "ba3566d9c5c0b669"
 },
 "Aeon Engine": {
 "clauses": 3,
@@ -1217,7 +1217,7 @@
 },
 "Aether Vial": {
 "clauses": 4,
-"fp": "45b109fd07f74084"
+"fp": "f80133d790d71edd"
 },
 "Aether Web": {
 "clauses": 3,
@@ -2261,11 +2261,11 @@
 },
 "Alien Invasion": {
 "clauses": 3,
-"fp": "e3e84a0c02a5de62"
+"fp": "30c4a38b7a74b712"
 },
 "Alien Symbiosis": {
 "clauses": 3,
-"fp": "734645f3fd349304"
+"fp": "47f03c07f3ad2139"
 },
 "Aligned Heart": {
 "clauses": 3,
@@ -2377,7 +2377,7 @@
 },
 "Allosaurus Rider": {
 "clauses": 2,
-"fp": "b2f120de09c59bd7"
+"fp": "f65b607e28800fed"
 },
 "Allosaurus Shepherd": {
 "clauses": 5,
@@ -2461,7 +2461,7 @@
 },
 "Alpha Status": {
 "clauses": 2,
-"fp": "35a723bc908b9f1c"
+"fp": "1f0976c4e660abec"
 },
 "Alpharael, Dreaming Acolyte": {
 "clauses": 4,
@@ -2517,7 +2517,7 @@
 },
 "Altar Golem": {
 "clauses": 5,
-"fp": "6da175808977b34f"
+"fp": "9e6284088a1759be"
 },
 "Altar of Bone": {
 "clauses": 6,
@@ -2529,7 +2529,7 @@
 },
 "Altar of Shadows": {
 "clauses": 5,
-"fp": "39b6bd338e310fd1"
+"fp": "d675ca6d930f8f68"
 },
 "Altar of the Brood": {
 "clauses": 2,
@@ -3269,7 +3269,7 @@
 },
 "Angelic Destiny": {
 "clauses": 4,
-"fp": "759a8fb6c4133da8"
+"fp": "6d6b488a79247da2"
 },
 "Angelic Edict": {
 "clauses": 1,
@@ -3705,7 +3705,7 @@
 },
 "Apathy": {
 "clauses": 6,
-"fp": "9859ed930431c6ee"
+"fp": "d8570aa31722cbc2"
 },
 "Apes of Rath": {
 "clauses": 2,
@@ -3773,7 +3773,7 @@
 },
 "Apocalypse Demon": {
 "clauses": 4,
-"fp": "7e22df189437ad38"
+"fp": "2e5ec517abc43515"
 },
 "Apocalypse Hydra": {
 "clauses": 5,
@@ -3965,7 +3965,7 @@
 },
 "Arachnus Web": {
 "clauses": 5,
-"fp": "92e214d278b26e28"
+"fp": "f6a38dabb8c8aace"
 },
 "Aradara Express": {
 "clauses": 2,
@@ -4893,11 +4893,11 @@
 },
 "Armament Master": {
 "clauses": 1,
-"fp": "2b8c29d4a6e9770a"
+"fp": "8f7b47c928ee5562"
 },
 "Armament of Nyx": {
 "clauses": 4,
-"fp": "c5e6d45292f91e8f"
+"fp": "2b88aceddbc65ae8"
 },
 "Armasaur Guide": {
 "clauses": 3,
@@ -5077,7 +5077,7 @@
 },
 "Arrest": {
 "clauses": 2,
-"fp": "e65e6b915272de45"
+"fp": "b6ced0e7dccb4d7a"
 },
 "Arrester's Admonition": {
 "clauses": 3,
@@ -5117,7 +5117,7 @@
 },
 "Arsenal Thresher": {
 "clauses": 2,
-"fp": "bf6183c8595fe72a"
+"fp": "5bbbf23e278db45c"
 },
 "Arterial Alchemy": {
 "clauses": 3,
@@ -5245,7 +5245,7 @@
 },
 "As Foretold": {
 "clauses": 3,
-"fp": "3971aca90110cd46"
+"fp": "7f525439ef3047e6"
 },
 "Asari Captain": {
 "clauses": 3,
@@ -5257,7 +5257,7 @@
 },
 "Ascendant Acolyte": {
 "clauses": 3,
-"fp": "1cff54b8ffd135f8"
+"fp": "766b5cec69bf38b3"
 },
 "Ascendant Dustspeaker": {
 "clauses": 5,
@@ -5321,7 +5321,7 @@
 },
 "Ashaya, Soul of the Wild": {
 "clauses": 2,
-"fp": "f8e7067ee5a414bb"
+"fp": "c11a134d8483f0d4"
 },
 "Ashcloud Phoenix": {
 "clauses": 6,
@@ -5605,7 +5605,7 @@
 },
 "Assemble the Legion": {
 "clauses": 3,
-"fp": "81d9a101404bb164"
+"fp": "ad58b86dee8ad475"
 },
 "Assemble the Players": {
 "clauses": 2,
@@ -5669,7 +5669,7 @@
 },
 "Astral Cornucopia": {
 "clauses": 4,
-"fp": "e81888606eb06520"
+"fp": "f871cbffa14bc99d"
 },
 "Astral Dragon": {
 "clauses": 3,
@@ -5829,7 +5829,7 @@
 },
 "Attendant of Vraska": {
 "clauses": 3,
-"fp": "124a3d444baceebf"
+"fp": "94f7431b9a8e16ee"
 },
 "Attended Healer": {
 "clauses": 4,
@@ -6029,7 +6029,7 @@
 },
 "Auramancer's Guise": {
 "clauses": 2,
-"fp": "e3a4bff589823731"
+"fp": "5e71992f37de33ea"
 },
 "Auratog": {
 "clauses": 2,
@@ -6161,7 +6161,7 @@
 },
 "Auspicious Starrix": {
 "clauses": 4,
-"fp": "2a8ef1afa14bbed0"
+"fp": "f1b437d4be462dfa"
 },
 "Austere Command": {
 "clauses": 5,
@@ -6281,7 +6281,7 @@
 },
 "Avatar Destiny": {
 "clauses": 5,
-"fp": "70b008b809d88ea2"
+"fp": "fc66e11a88dc0f5a"
 },
 "Avatar Enthusiasts": {
 "clauses": 2,
@@ -6625,7 +6625,7 @@
 },
 "Awakened Amalgam": {
 "clauses": 1,
-"fp": "a5e6f8228d2c2925"
+"fp": "c7a3cee3d13bc66d"
 },
 "Awakened Awareness": {
 "clauses": 5,
@@ -7281,7 +7281,7 @@
 },
 "Bane of Progress": {
 "clauses": 3,
-"fp": "4122cbee40d113cb"
+"fp": "66e69e113423ef7f"
 },
 "Bane of the Living": {
 "clauses": 3,
@@ -7373,7 +7373,7 @@
 },
 "Banner of Kinship": {
 "clauses": 4,
-"fp": "413468793ae3b333"
+"fp": "63d87fe829139394"
 },
 "Bannerhide Krushok": {
 "clauses": 3,
@@ -7397,7 +7397,7 @@
 },
 "Banshee's Blade": {
 "clauses": 4,
-"fp": "aaf2878088e98f52"
+"fp": "d7756ac44b99b470"
 },
 "Bant Battlemage": {
 "clauses": 4,
@@ -7677,7 +7677,7 @@
 },
 "Barrin's Codex": {
 "clauses": 4,
-"fp": "4477705cc2f9a41e"
+"fp": "f60833d144c8e7d8"
 },
 "Barrin's Spite": {
 "clauses": 3,
@@ -8029,7 +8029,7 @@
 },
 "Battle Squadron": {
 "clauses": 2,
-"fp": "d916bd1a7023bd70"
+"fp": "54182c1409ad79ef"
 },
 "Battle Strain": {
 "clauses": 2,
@@ -8345,7 +8345,7 @@
 },
 "Beast of Burden": {
 "clauses": 1,
-"fp": "cc9c9a667c016646"
+"fp": "84db94f737434147"
 },
 "Beast, Erudite Aerialist": {
 "clauses": 4,
@@ -8433,7 +8433,7 @@
 },
 "Become the Pilot": {
 "clauses": 3,
-"fp": "3f2db9de6d0cca11"
+"fp": "0237268592acc583"
 },
 "Bedevil": {
 "clauses": 1,
@@ -8661,7 +8661,7 @@
 },
 "Benalish Commander": {
 "clauses": 5,
-"fp": "ece0f3f90b7cdc0e"
+"fp": "59a0abf303275d26"
 },
 "Benalish Emissary": {
 "clauses": 4,
@@ -8993,7 +8993,7 @@
 },
 "Big Mother Mouser": {
 "clauses": 5,
-"fp": "90d91738dbcfbf94"
+"fp": "d910219de21c24e8"
 },
 "Big Play": {
 "clauses": 3,
@@ -9089,7 +9089,7 @@
 },
 "Bind the Monster": {
 "clauses": 5,
-"fp": "fd4030b57ffa0413"
+"fp": "e0aa7bd6d0ea8d02"
 },
 "Binding Agony": {
 "clauses": 3,
@@ -9281,7 +9281,7 @@
 },
 "Bitter Chill": {
 "clauses": 9,
-"fp": "5f32ab5beebccc58"
+"fp": "689b06188548cfcb"
 },
 "Bitter Downfall": {
 "clauses": 3,
@@ -9377,7 +9377,7 @@
 },
 "Black Market": {
 "clauses": 4,
-"fp": "a813a31b66d37376"
+"fp": "29f63a56a70e45f3"
 },
 "Black Market Connections": {
 "clauses": 8,
@@ -9589,7 +9589,7 @@
 },
 "Blademane Baku": {
 "clauses": 4,
-"fp": "8dc14131e68ff0de"
+"fp": "c2a37d8798de6c6e"
 },
 "Blades of Velis Vel": {
 "clauses": 3,
@@ -9645,7 +9645,7 @@
 },
 "Blast Zone": {
 "clauses": 7,
-"fp": "d1c09a848e2c0fb7"
+"fp": "fdcc1bdd3eacf5de"
 },
 "Blast of Genius": {
 "clauses": 4,
@@ -9845,7 +9845,7 @@
 },
 "Blessing of the Nephilim": {
 "clauses": 2,
-"fp": "0181592a3ed96073"
+"fp": "8bb5c8b429936fb6"
 },
 "Blessings of Nature": {
 "clauses": 2,
@@ -10365,7 +10365,7 @@
 },
 "Blood Tyrant": {
 "clauses": 7,
-"fp": "e7cc3ab803264fb5"
+"fp": "95eff4402c290db7"
 },
 "Blood Vassal": {
 "clauses": 2,
@@ -10377,7 +10377,7 @@
 },
 "Blood for the Blood God!": {
 "clauses": 5,
-"fp": "1343952546b86541"
+"fp": "a827b030af34e268"
 },
 "Blood of the Martyr": {
 "clauses": 1,
@@ -10457,7 +10457,7 @@
 },
 "Bloodcrazed Paladin": {
 "clauses": 2,
-"fp": "b2daf768ca05e562"
+"fp": "4ecb55bc584b2ae9"
 },
 "Bloodcrazed Socialite": {
 "clauses": 7,
@@ -10557,7 +10557,7 @@
 },
 "Bloodletter Quill": {
 "clauses": 5,
-"fp": "09d43af83af63750"
+"fp": "9b72f994ef18bf25"
 },
 "Bloodletter of Aclazotz": {
 "clauses": 2,
@@ -10661,7 +10661,7 @@
 },
 "Bloodspore Thrinax": {
 "clauses": 2,
-"fp": "b0dec5d283e00d2c"
+"fp": "09278a0caa8e8ac8"
 },
 "Bloodstained Mire": {
 "clauses": 4,
@@ -10777,7 +10777,7 @@
 },
 "Blossombind": {
 "clauses": 4,
-"fp": "513db51cd35659cb"
+"fp": "7b2c779f4973c341"
 },
 "Blossoming Bogbeast": {
 "clauses": 4,
@@ -10953,7 +10953,7 @@
 },
 "Body of Knowledge": {
 "clauses": 4,
-"fp": "64c552bd9a9fe15c"
+"fp": "5bece9a41c72d88f"
 },
 "Body of Research": {
 "clauses": 2,
@@ -11317,7 +11317,7 @@
 },
 "Bonds of Faith": {
 "clauses": 3,
-"fp": "1e255ba0b61c9f0c"
+"fp": "90d2501dc714dee0"
 },
 "Bonds of Mortality": {
 "clauses": 4,
@@ -11325,7 +11325,7 @@
 },
 "Bonds of Quicksilver": {
 "clauses": 3,
-"fp": "5efcfd059c6a0c9c"
+"fp": "6bc88e16d16dbb14"
 },
 "Bone Dancer": {
 "clauses": 4,
@@ -11333,7 +11333,7 @@
 },
 "Bone Devourer": {
 "clauses": 5,
-"fp": "ae78fe1879352caf"
+"fp": "110d45e9e26976e6"
 },
 "Bone Dragon": {
 "clauses": 3,
@@ -11457,7 +11457,7 @@
 },
 "Boneyard Mycodrax": {
 "clauses": 2,
-"fp": "cacfe7459441d3cd"
+"fp": "dd0c33220863c75f"
 },
 "Boneyard Parley": {
 "clauses": 3,
@@ -11469,7 +11469,7 @@
 },
 "Boneyard Wurm": {
 "clauses": 1,
-"fp": "bd84d96984584eea"
+"fp": "d254afb123609681"
 },
 "Bonfire of the Damned": {
 "clauses": 2,
@@ -11569,7 +11569,7 @@
 },
 "Boon of the Spirit Realm": {
 "clauses": 3,
-"fp": "7a7c4dc849e1f0e0"
+"fp": "4f562769a6ebe3ae"
 },
 "Boon of the Wish-Giver": {
 "clauses": 2,
@@ -12057,7 +12057,7 @@
 },
 "Brain in a Jar": {
 "clauses": 5,
-"fp": "467d9edfbc186895"
+"fp": "78c3e49c078e9365"
 },
 "Brainbite": {
 "clauses": 4,
@@ -12085,7 +12085,7 @@
 },
 "Brainwash": {
 "clauses": 2,
-"fp": "633b862223448077"
+"fp": "69bcb0665ef83cd0"
 },
 "Brallin, Skyshark Rider": {
 "clauses": 5,
@@ -12217,7 +12217,7 @@
 },
 "Braulios of Pheres Band": {
 "clauses": 4,
-"fp": "1ee79fb951be531a"
+"fp": "6395cffe3e60fb2d"
 },
 "Bravado": {
 "clauses": 2,
@@ -12369,7 +12369,7 @@
 },
 "Breaker of Creation": {
 "clauses": 4,
-"fp": "e429b1605b9ffb69"
+"fp": "5ff413ef7f4dd0e6"
 },
 "Breaking Point": {
 "clauses": 4,
@@ -12913,7 +12913,7 @@
 },
 "Bronzehide Lion": {
 "clauses": 5,
-"fp": "993adf2872dc1d4e"
+"fp": "034caa8f368c1671"
 },
 "Bronzeplate Boar": {
 "clauses": 3,
@@ -12993,7 +12993,7 @@
 },
 "Broodstar": {
 "clauses": 3,
-"fp": "f1fe365ecffa32a0"
+"fp": "bcaed1e2183cd588"
 },
 "Broodwarden": {
 "clauses": 1,
@@ -13149,7 +13149,7 @@
 },
 "Bubble Snare": {
 "clauses": 6,
-"fp": "3bd61051238e09ad"
+"fp": "36f16f8a4c9049d2"
 },
 "Bubbling Beebles": {
 "clauses": 1,
@@ -13309,7 +13309,7 @@
 },
 "Burden of Proof": {
 "clauses": 4,
-"fp": "e9a6c25159016dc4"
+"fp": "5c737e5c95ecfd91"
 },
 "Burdened Aerialist": {
 "clauses": 4,
@@ -13533,7 +13533,7 @@
 },
 "Burrowguard Mentor": {
 "clauses": 2,
-"fp": "37373d5919abff79"
+"fp": "020c24b23d791f54"
 },
 "Burrowing": {
 "clauses": 2,
@@ -13993,7 +13993,7 @@
 },
 "Call for Unity": {
 "clauses": 4,
-"fp": "5b7f6f4592c85e8f"
+"fp": "81b66d06f14a51d1"
 },
 "Call from the Grave": {
 "clauses": 2,
@@ -14073,7 +14073,7 @@
 },
 "Call to Serve": {
 "clauses": 2,
-"fp": "af970535ce1cd4d7"
+"fp": "cca772079bcf89ee"
 },
 "Call to the Feast": {
 "clauses": 1,
@@ -14109,7 +14109,7 @@
 },
 "Caller of the Hunt": {
 "clauses": 3,
-"fp": "a885004c9218c46b"
+"fp": "6ed438f7698a992f"
 },
 "Caller of the Pack": {
 "clauses": 2,
@@ -14533,7 +14533,7 @@
 },
 "Captain Vargus Wrath": {
 "clauses": 2,
-"fp": "cc413e3dd09b8e95"
+"fp": "7816dd806795bae6"
 },
 "Captain of Umbar": {
 "clauses": 3,
@@ -14601,7 +14601,7 @@
 },
 "Capture Sphere": {
 "clauses": 5,
-"fp": "9954b1168a925135"
+"fp": "11f56a849aeb5c76"
 },
 "Capture of Jingzhou": {
 "clauses": 1,
@@ -14989,7 +14989,7 @@
 },
 "Castaway's Despair": {
 "clauses": 4,
-"fp": "d55298a74705bc14"
+"fp": "75165c02c49a6df4"
 },
 "Castigate": {
 "clauses": 3,
@@ -15241,7 +15241,7 @@
 },
 "Caustic Bronco": {
 "clauses": 6,
-"fp": "83cfb3623446593d"
+"fp": "749f2e0f1a565856"
 },
 "Caustic Caterpillar": {
 "clauses": 2,
@@ -15701,7 +15701,7 @@
 },
 "Cephalid Vandal": {
 "clauses": 3,
-"fp": "b7a777738872937f"
+"fp": "b6363c074b4a2cd6"
 },
 "Cephalopod Sentry": {
 "clauses": 2,
@@ -15869,7 +15869,7 @@
 },
 "Chainsaw": {
 "clauses": 6,
-"fp": "64ceef39e06ee23b"
+"fp": "e4803d8d19d69670"
 },
 "Chainweb Aracnir": {
 "clauses": 6,
@@ -15893,7 +15893,7 @@
 },
 "Chalice of the Void": {
 "clauses": 3,
-"fp": "e501643d611d6d05"
+"fp": "491ffb04af7030c6"
 },
 "Chalk Outline": {
 "clauses": 3,
@@ -15925,7 +15925,7 @@
 },
 "Chameleon Spirit": {
 "clauses": 3,
-"fp": "6bfb290c0b369942"
+"fp": "6c9b99cbc6a3b4bb"
 },
 "Chameleon, Master of Disguise": {
 "clauses": 2,
@@ -16529,7 +16529,7 @@
 },
 "Charmed Sleep": {
 "clauses": 4,
-"fp": "d55298a74705bc14"
+"fp": "75165c02c49a6df4"
 },
 "Charmed Stray": {
 "clauses": 3,
@@ -16585,7 +16585,7 @@
 },
 "Chasm Skulker": {
 "clauses": 4,
-"fp": "25654dbdf3248dc7"
+"fp": "ae26f79fa4b13399"
 },
 "Chastise": {
 "clauses": 2,
@@ -16833,7 +16833,7 @@
 },
 "Chitterspitter": {
 "clauses": 7,
-"fp": "2767e10c25cb16f9"
+"fp": "fa0913b42cd15d9e"
 },
 "Chivalric Alliance": {
 "clauses": 4,
@@ -16973,7 +16973,7 @@
 },
 "Chromatic Armor": {
 "clauses": 9,
-"fp": "6de8a140a3eeff6e"
+"fp": "72690d8481f90107"
 },
 "Chromatic Lantern": {
 "clauses": 4,
@@ -17497,7 +17497,7 @@
 },
 "Claustrophobia": {
 "clauses": 4,
-"fp": "d55298a74705bc14"
+"fp": "75165c02c49a6df4"
 },
 "Clavileño, First of the Blessed": {
 "clauses": 4,
@@ -17593,7 +17593,7 @@
 },
 "Clearwater Goblet": {
 "clauses": 3,
-"fp": "3d70620f63600fcd"
+"fp": "c16751ff816873c3"
 },
 "Cleaver Blow": {
 "clauses": 4,
@@ -18037,7 +18037,7 @@
 },
 "Clutch of Undeath": {
 "clauses": 3,
-"fp": "171f332d3f125f32"
+"fp": "711a3f0858dbda26"
 },
 "Clutch of the Undercity": {
 "clauses": 3,
@@ -18197,7 +18197,7 @@
 },
 "Coerced to Kill": {
 "clauses": 3,
-"fp": "94aa501f73e6aae3"
+"fp": "82d47798eacd9462"
 },
 "Coercive Impetus": {
 "clauses": 5,
@@ -18501,7 +18501,7 @@
 },
 "Coma Veil": {
 "clauses": 2,
-"fp": "1e7873c735a8ca52"
+"fp": "42f95be4469dc28c"
 },
 "Combat Calligrapher": {
 "clauses": 4,
@@ -18637,7 +18637,7 @@
 },
 "Commander's Insignia": {
 "clauses": 1,
-"fp": "97951b340b6a3a2a"
+"fp": "1e7fe54f0598ded0"
 },
 "Commander's Plate": {
 "clauses": 3,
@@ -18693,7 +18693,7 @@
 },
 "Communal Brewing": {
 "clauses": 6,
-"fp": "9f7a21d6b29d3499"
+"fp": "a3b99c3f4b723ef9"
 },
 "Commune with Beavers": {
 "clauses": 4,
@@ -18949,7 +18949,7 @@
 },
 "Confession Dial": {
 "clauses": 5,
-"fp": "888458cb3d266444"
+"fp": "f7225fd21dfa34d1"
 },
 "Confessor": {
 "clauses": 2,
@@ -19205,7 +19205,7 @@
 },
 "Consuming Aberration": {
 "clauses": 4,
-"fp": "2ecc8b1aeae1b687"
+"fp": "df6f793e3de6d734"
 },
 "Consuming Aetherborn": {
 "clauses": 2,
@@ -19285,7 +19285,7 @@
 },
 "Containment Membrane": {
 "clauses": 3,
-"fp": "a9c1cd288cf97c67"
+"fp": "2225bd4429e18e0b"
 },
 "Containment Priest": {
 "clauses": 2,
@@ -19293,7 +19293,7 @@
 },
 "Containment Protocol": {
 "clauses": 4,
-"fp": "d55298a74705bc14"
+"fp": "75165c02c49a6df4"
 },
 "Contaminant Grafter": {
 "clauses": 7,
@@ -19401,7 +19401,7 @@
 },
 "Controlled Instincts": {
 "clauses": 2,
-"fp": "b52f6f18c748b304"
+"fp": "aa4fe924eac5e333"
 },
 "Controvert": {
 "clauses": 2,
@@ -20113,7 +20113,7 @@
 },
 "Cover of Winter": {
 "clauses": 5,
-"fp": "6f7019afdf8f066e"
+"fp": "5ccd82848a2acf81"
 },
 "Covert Operative": {
 "clauses": 1,
@@ -20161,7 +20161,7 @@
 },
 "Cowed by Wisdom": {
 "clauses": 2,
-"fp": "1456ee5acf0d0dba"
+"fp": "5f690130bf4f2390"
 },
 "Cower in Fear": {
 "clauses": 1,
@@ -20249,7 +20249,7 @@
 },
 "Cradle Clearcutter": {
 "clauses": 3,
-"fp": "aac82572ea51040c"
+"fp": "e940ca667d0ed376"
 },
 "Cradle Guard": {
 "clauses": 2,
@@ -20793,7 +20793,7 @@
 },
 "Crowd of Cinders": {
 "clauses": 2,
-"fp": "2bfa73b552211ba7"
+"fp": "70c34bcd8e662f50"
 },
 "Crowd of True Believers": {
 "clauses": 3,
@@ -20809,15 +20809,15 @@
 },
 "Crowded Crypt": {
 "clauses": 6,
-"fp": "562f132ba143f615"
+"fp": "67b30e21c4689ee1"
 },
 "Crown of Ascension": {
 "clauses": 4,
-"fp": "b465ef675b6f9f89"
+"fp": "bc3763b93e6ab2b3"
 },
 "Crown of Awe": {
 "clauses": 4,
-"fp": "9fca485dcb5e5742"
+"fp": "7d44d7579045ba45"
 },
 "Crown of Convergence": {
 "clauses": 5,
@@ -20837,7 +20837,7 @@
 },
 "Crown of Fury": {
 "clauses": 5,
-"fp": "ca21da1c8d1a43f4"
+"fp": "dcf23e5360b66eeb"
 },
 "Crown of Gondor": {
 "clauses": 6,
@@ -20849,11 +20849,11 @@
 },
 "Crown of Suspicion": {
 "clauses": 4,
-"fp": "9a67742dfbf70524"
+"fp": "92637036280f8bd4"
 },
 "Crown of Vigor": {
 "clauses": 4,
-"fp": "2f213bae02c1f58e"
+"fp": "9df97e5533dd57dc"
 },
 "Crown of the Ages": {
 "clauses": 2,
@@ -20989,7 +20989,7 @@
 },
 "Crusader of Odric": {
 "clauses": 1,
-"fp": "debc46f5dc0aafea"
+"fp": "ea50f2a28c1990be"
 },
 "Crusading Knight": {
 "clauses": 2,
@@ -21317,7 +21317,7 @@
 },
 "Culling Dais": {
 "clauses": 4,
-"fp": "a249ded63f851f1b"
+"fp": "462a18300b6bbe8e"
 },
 "Culling Drone": {
 "clauses": 2,
@@ -21385,7 +21385,7 @@
 },
 "Cultivator Colossus": {
 "clauses": 6,
-"fp": "536a8a91b5d41370"
+"fp": "f9bbd84a64cebfc3"
 },
 "Cultivator Drone": {
 "clauses": 4,
@@ -21557,7 +21557,7 @@
 },
 "Curse of Bloodletting": {
 "clauses": 2,
-"fp": "6c3abe19fbedc31b"
+"fp": "1ea7e0532bb3b90f"
 },
 "Curse of Bounty": {
 "clauses": 4,
@@ -21661,7 +21661,7 @@
 },
 "Curse of Vengeance": {
 "clauses": 6,
-"fp": "c01b6f394826601c"
+"fp": "3e5c93de271078a4"
 },
 "Curse of Verbosity": {
 "clauses": 4,
@@ -21925,7 +21925,7 @@
 },
 "Cyclops Gladiator": {
 "clauses": 4,
-"fp": "75abadcec84f1567"
+"fp": "ed41953bcae87dc0"
 },
 "Cyclops Superconductor": {
 "clauses": 7,
@@ -22277,7 +22277,7 @@
 },
 "Dargo, the Shipwrecker": {
 "clauses": 4,
-"fp": "c96b4f1f4e3ed814"
+"fp": "a750e174cc58b137"
 },
 "Darien, King of Kjeldor": {
 "clauses": 2,
@@ -22593,7 +22593,7 @@
 },
 "Darksteel Juggernaut": {
 "clauses": 3,
-"fp": "88adf5367061835a"
+"fp": "e3b9e21179f713d8"
 },
 "Darksteel Monolith": {
 "clauses": 2,
@@ -22601,7 +22601,7 @@
 },
 "Darksteel Mutation": {
 "clauses": 2,
-"fp": "de655ceb57e13a7c"
+"fp": "d830512b946278e8"
 },
 "Darksteel Myr": {
 "clauses": 1,
@@ -22729,7 +22729,7 @@
 },
 "Dauntless Dourbark": {
 "clauses": 2,
-"fp": "7883d62fe0c680f1"
+"fp": "06b08fe7ed6f41d3"
 },
 "Dauntless Escort": {
 "clauses": 2,
@@ -23353,7 +23353,7 @@
 },
 "Death's Approach": {
 "clauses": 2,
-"fp": "649c364b7f6dac15"
+"fp": "108580d257e9e2a1"
 },
 "Death's Caress": {
 "clauses": 3,
@@ -23393,7 +23393,7 @@
 },
 "Death-Rattle Oni": {
 "clauses": 4,
-"fp": "3b13b26c24ecb5ae"
+"fp": "7985752a72141d8f"
 },
 "Deathbellow Raider": {
 "clauses": 3,
@@ -23737,7 +23737,7 @@
 },
 "Deem Inferior": {
 "clauses": 2,
-"fp": "28314af315650f8e"
+"fp": "77fdd18e0cd2b5ab"
 },
 "Deem Worthy": {
 "clauses": 4,
@@ -24117,7 +24117,7 @@
 },
 "Dehydration": {
 "clauses": 2,
-"fp": "d6a18691a18f385c"
+"fp": "a0a100a7ce8912c3"
 },
 "Deicide": {
 "clauses": 5,
@@ -24361,7 +24361,7 @@
 },
 "Demonic Embrace": {
 "clauses": 3,
-"fp": "d96d76560aca1429"
+"fp": "d712915530f0b8a1"
 },
 "Demonic Gifts": {
 "clauses": 2,
@@ -24421,7 +24421,7 @@
 },
 "Demotion": {
 "clauses": 2,
-"fp": "4b25e8d930c16f66"
+"fp": "a30719ab9866b7d0"
 },
 "Demystify": {
 "clauses": 1,
@@ -24621,7 +24621,7 @@
 },
 "Desdemona, Freedom's Edge": {
 "clauses": 4,
-"fp": "6aba4956d0341660"
+"fp": "0ff8d58b6eff329c"
 },
 "Desecrate Reality": {
 "clauses": 3,
@@ -24705,7 +24705,7 @@
 },
 "Desert's Hold": {
 "clauses": 5,
-"fp": "dc993e6b0afe4e49"
+"fp": "1c8673164ee45d74"
 },
 "Deserted Beach": {
 "clauses": 3,
@@ -24913,7 +24913,7 @@
 },
 "Detention Vortex": {
 "clauses": 5,
-"fp": "dc79d967f2ecb7ac"
+"fp": "6a1137bc4a51da29"
 },
 "Determined Iteration": {
 "clauses": 5,
@@ -24921,7 +24921,7 @@
 },
 "Detritivore": {
 "clauses": 5,
-"fp": "64dab54b8277a748"
+"fp": "cd16ccff84a10a20"
 },
 "Deus of Calamity": {
 "clauses": 3,
@@ -25513,7 +25513,7 @@
 },
 "Diregraf Rebirth": {
 "clauses": 3,
-"fp": "2ed5c6d7adc582e2"
+"fp": "d86f416f8758093b"
 },
 "Diregraf Scavenger": {
 "clauses": 5,
@@ -25665,7 +25665,7 @@
 },
 "Discordant Dirge": {
 "clauses": 6,
-"fp": "336c4a5a170c0f58"
+"fp": "30e55b3202fe5d70"
 },
 "Discordant Piper": {
 "clauses": 2,
@@ -25673,7 +25673,7 @@
 },
 "Discordant Spirit": {
 "clauses": 5,
-"fp": "663fd26673459721"
+"fp": "9ea1f98fb96802af"
 },
 "Discover the Impossible": {
 "clauses": 6,
@@ -25989,7 +25989,7 @@
 },
 "Disturbing Conversion": {
 "clauses": 5,
-"fp": "6d7bcd04221762d0"
+"fp": "99265d2261e35882"
 },
 "Disturbing Mirth": {
 "clauses": 6,
@@ -26569,7 +26569,7 @@
 },
 "Door of Destinies": {
 "clauses": 5,
-"fp": "4b3d31f0206aa0a2"
+"fp": "bc03bf73a0b9c444"
 },
 "Door to Nothingness": {
 "clauses": 3,
@@ -26677,7 +26677,7 @@
 },
 "Doubtless One": {
 "clauses": 3,
-"fp": "7a20e7b919387549"
+"fp": "e34722882c3fffc9"
 },
 "Dour Port-Mage": {
 "clauses": 4,
@@ -27137,7 +27137,7 @@
 },
 "Dragonsguard Elite": {
 "clauses": 4,
-"fp": "faeee1033be996d4"
+"fp": "e8ff54d7ee344f44"
 },
 "Dragonshift": {
 "clauses": 4,
@@ -27249,7 +27249,7 @@
 },
 "Dramatic Accusation": {
 "clauses": 6,
-"fp": "2a57554d5c11be91"
+"fp": "04505fcd799d14fd"
 },
 "Dramatic Entrance": {
 "clauses": 1,
@@ -27909,7 +27909,7 @@
 },
 "Drove of Elves": {
 "clauses": 2,
-"fp": "1fa0d29c8de55787"
+"fp": "e75def531d7ef5da"
 },
 "Drover Grizzly": {
 "clauses": 3,
@@ -28141,7 +28141,7 @@
 },
 "Dub": {
 "clauses": 2,
-"fp": "b6383399d9e791b5"
+"fp": "e39503d92aa83f58"
 },
 "Dubious Challenge": {
 "clauses": 6,
@@ -28229,7 +28229,7 @@
 },
 "Duggan, Private Detective": {
 "clauses": 6,
-"fp": "ca62c407253abd83"
+"fp": "4a5221070911c473"
 },
 "Duke Ulder Ravengard": {
 "clauses": 2,
@@ -28309,7 +28309,7 @@
 },
 "Dungrove Elder": {
 "clauses": 2,
-"fp": "68d3c820fc2cb25d"
+"fp": "819147db2ec2c8ca"
 },
 "Dunland Crebain": {
 "clauses": 3,
@@ -28341,7 +28341,7 @@
 },
 "Durkwood Tracker": {
 "clauses": 4,
-"fp": "5f7e121f625fdbd5"
+"fp": "151423d8981ee986"
 },
 "Durnan of the Yawning Portal": {
 "clauses": 7,
@@ -29029,7 +29029,7 @@
 },
 "Echo Storm": {
 "clauses": 4,
-"fp": "15dbe68c0fe84f37"
+"fp": "d07e2afbbb18515b"
 },
 "Echo Tracer": {
 "clauses": 3,
@@ -29669,7 +29669,7 @@
 },
 "Elementalist's Palette": {
 "clauses": 7,
-"fp": "ce82bf87e7492c2b"
+"fp": "96da0e3e54199be5"
 },
 "Elena, Turk Recruit": {
 "clauses": 4,
@@ -29685,7 +29685,7 @@
 },
 "Elenda, Saint of Dusk": {
 "clauses": 4,
-"fp": "89148a6651b7747d"
+"fp": "62d5dc9a8dbd8b04"
 },
 "Elenda, the Dusk Rose": {
 "clauses": 5,
@@ -29957,7 +29957,7 @@
 },
 "Eluge, the Shoreless Sea": {
 "clauses": 5,
-"fp": "9881e30a93fe8878"
+"fp": "f920043589a9c02a"
 },
 "Elusive Krasis": {
 "clauses": 2,
@@ -30493,7 +30493,7 @@
 },
 "Empowered Autogenerator": {
 "clauses": 4,
-"fp": "8869533a2e8f20ff"
+"fp": "8deef7b164e9f382"
 },
 "Empress Galina": {
 "clauses": 2,
@@ -30545,7 +30545,7 @@
 },
 "Empyrial Storm": {
 "clauses": 3,
-"fp": "a3f1686e8ae1423e"
+"fp": "13d77468e930c344"
 },
 "Emrakul's Evangel": {
 "clauses": 2,
@@ -30589,7 +30589,7 @@
 },
 "Encase in Ice": {
 "clauses": 5,
-"fp": "e7dc330af42195f7"
+"fp": "49248b95b2ed9321"
 },
 "Enchanted Being": {
 "clauses": 1,
@@ -30645,7 +30645,7 @@
 },
 "Encrust": {
 "clauses": 2,
-"fp": "4f71865cfb7dd0ba"
+"fp": "844a4ae581881140"
 },
 "Encumbered Reejerey": {
 "clauses": 3,
@@ -30729,7 +30729,7 @@
 },
 "Endless Scream": {
 "clauses": 3,
-"fp": "956b2c9e7846a54c"
+"fp": "00b158d804e61330"
 },
 "Endless Swarm": {
 "clauses": 2,
@@ -30873,7 +30873,7 @@
 },
 "Engineered Explosives": {
 "clauses": 3,
-"fp": "165bb228f8dc011b"
+"fp": "118a30a640974862"
 },
 "Engineered Might": {
 "clauses": 5,
@@ -31005,7 +31005,7 @@
 },
 "Enslave": {
 "clauses": 4,
-"fp": "3b77b18d047927d0"
+"fp": "652e133e3936cd06"
 },
 "Enslaved Dwarf": {
 "clauses": 3,
@@ -31033,7 +31033,7 @@
 },
 "Ensoul Artifact": {
 "clauses": 2,
-"fp": "59c43311c376bb1f"
+"fp": "eab9f75dc7f03244"
 },
 "Ensouled Scimitar": {
 "clauses": 4,
@@ -31057,7 +31057,7 @@
 },
 "Entangling Vines": {
 "clauses": 2,
-"fp": "4cf6a94cd1ffea6b"
+"fp": "fb2d9ba5319ea385"
 },
 "Enter the Avatar State": {
 "clauses": 2,
@@ -31153,7 +31153,7 @@
 },
 "Entropic Specter": {
 "clauses": 6,
-"fp": "3be596c76e5f0c21"
+"fp": "da788932c2523883"
 },
 "Envelop": {
 "clauses": 1,
@@ -31297,7 +31297,7 @@
 },
 "Eradicator Valkyrie": {
 "clauses": 3,
-"fp": "ea8166ceddd30375"
+"fp": "e245907ba34b1a7e"
 },
 "Erase": {
 "clauses": 1,
@@ -31805,11 +31805,11 @@
 },
 "Eternity Snare": {
 "clauses": 4,
-"fp": "75c3e02ed41d5dff"
+"fp": "c6876232da4f816d"
 },
 "Eternity Vessel": {
 "clauses": 3,
-"fp": "dd66ae85186bf38e"
+"fp": "d92cd6632faa8cbb"
 },
 "Ether": {
 "clauses": 5,
@@ -32041,7 +32041,7 @@
 },
 "Everflowing Chalice": {
 "clauses": 4,
-"fp": "0863fac54c63834b"
+"fp": "849c1ab3014c6082"
 },
 "Everglades": {
 "clauses": 5,
@@ -32573,7 +32573,7 @@
 },
 "Explosive Singularity": {
 "clauses": 3,
-"fp": "2b7ce4ea1aef600f"
+"fp": "26579b9ea3d5e27b"
 },
 "Explosive Vegetation": {
 "clauses": 3,
@@ -32609,7 +32609,7 @@
 },
 "Expropriate": {
 "clauses": 4,
-"fp": "4614425650cd6895"
+"fp": "c1b6d61db3bfa152"
 },
 "Exquisite Archangel": {
 "clauses": 2,
@@ -33093,7 +33093,7 @@
 },
 "Faerie Swarm": {
 "clauses": 2,
-"fp": "1d5cfcf22a7ac8d0"
+"fp": "153578b135bf94b0"
 },
 "Faerie Tauntings": {
 "clauses": 2,
@@ -33729,7 +33729,7 @@
 },
 "Fated Firepower": {
 "clauses": 3,
-"fp": "4659aca08194d1c9"
+"fp": "67975614b43f89bf"
 },
 "Fated Infatuation": {
 "clauses": 3,
@@ -33857,7 +33857,7 @@
 },
 "Favorable Destiny": {
 "clauses": 3,
-"fp": "b985a5ac9af9c9c6"
+"fp": "da691a3e24510ac7"
 },
 "Favorable Winds": {
 "clauses": 1,
@@ -35377,7 +35377,7 @@
 },
 "First Responder": {
 "clauses": 4,
-"fp": "9ab7d4ba897c822a"
+"fp": "1af127f6f9c8fcf9"
 },
 "First Response": {
 "clauses": 3,
@@ -36037,7 +36037,7 @@
 },
 "Flickerform": {
 "clauses": 7,
-"fp": "06d9790ca1e49c3e"
+"fp": "0cf23fac0aec6b5e"
 },
 "Flickering Spirit": {
 "clauses": 4,
@@ -36133,7 +36133,7 @@
 },
 "Flood the Engine": {
 "clauses": 4,
-"fp": "d6ab67e12804751e"
+"fp": "4aa54fef96de6957"
 },
 "Floodbringer": {
 "clauses": 3,
@@ -36189,7 +36189,7 @@
 },
 "Flora Colossus": {
 "clauses": 2,
-"fp": "b07ebbb22ee5a68a"
+"fp": "5856121fba12e3d2"
 },
 "Floral Evoker": {
 "clauses": 4,
@@ -36561,7 +36561,7 @@
 },
 "Font of Magic": {
 "clauses": 1,
-"fp": "ecbd9253fe4629ea"
+"fp": "468e82e51ca8bb04"
 },
 "Font of Mythos": {
 "clauses": 2,
@@ -36897,7 +36897,7 @@
 },
 "Forgotten Ancient": {
 "clauses": 4,
-"fp": "cea199873c0e2ccf"
+"fp": "60e6829d43783eea"
 },
 "Forgotten Cave": {
 "clauses": 4,
@@ -37593,7 +37593,7 @@
 },
 "Froghemoth": {
 "clauses": 6,
-"fp": "c991b76e93969e3f"
+"fp": "b47b4074ce8df7e2"
 },
 "Frogify": {
 "clauses": 2,
@@ -37801,7 +37801,7 @@
 },
 "Frozen Solid": {
 "clauses": 4,
-"fp": "0347b7a8c6fbe032"
+"fp": "0a006358945c8998"
 },
 "Frozen in Ice": {
 "clauses": 4,
@@ -37921,7 +37921,7 @@
 },
 "Fungal Behemoth": {
 "clauses": 5,
-"fp": "f113fc8938ce3c91"
+"fp": "89dca58259fce0b3"
 },
 "Fungal Colossus": {
 "clauses": 1,
@@ -38085,7 +38085,7 @@
 },
 "Fury Storm": {
 "clauses": 5,
-"fp": "033077af59f509ca"
+"fp": "9b88df028822ea19"
 },
 "Fury of the Horde": {
 "clauses": 3,
@@ -38229,7 +38229,7 @@
 },
 "Gaea's Liege": {
 "clauses": 6,
-"fp": "9b3c4472227fad34"
+"fp": "fd9db0afb4888cf3"
 },
 "Gaea's Might": {
 "clauses": 1,
@@ -38637,7 +38637,7 @@
 },
 "Garruk's Harbinger": {
 "clauses": 6,
-"fp": "7287098ae7788b85"
+"fp": "cf583c6675579a7a"
 },
 "Garruk's Horde": {
 "clauses": 3,
@@ -38849,11 +38849,11 @@
 },
 "Gauntlets of Light": {
 "clauses": 4,
-"fp": "38128e63a9614c87"
+"fp": "bcd43e762d39e83d"
 },
 "Gavel of the Righteous": {
 "clauses": 6,
-"fp": "083269b007136c97"
+"fp": "97a159f5a5d8d6d6"
 },
 "Gavi, Nest Warden": {
 "clauses": 3,
@@ -38957,7 +38957,7 @@
 },
 "Geist-Honored Monk": {
 "clauses": 4,
-"fp": "4a2ecf6594c5baf6"
+"fp": "87cda70c2758490f"
 },
 "Geistblast": {
 "clauses": 4,
@@ -38997,7 +38997,7 @@
 },
 "Gelid Shackles": {
 "clauses": 4,
-"fp": "a1cda58e19a2b080"
+"fp": "3e05d24b2731102a"
 },
 "Gem of Becoming": {
 "clauses": 5,
@@ -39013,7 +39013,7 @@
 },
 "Gemini Engine": {
 "clauses": 4,
-"fp": "933ea34315e552d1"
+"fp": "df944fe4a5c2ea52"
 },
 "Gempalm Avenger": {
 "clauses": 4,
@@ -39065,7 +39065,7 @@
 },
 "General Ferrous Rokiric": {
 "clauses": 3,
-"fp": "4461b698b246ebf4"
+"fp": "6c9eb9fe1b18032a"
 },
 "General Jarkeld": {
 "clauses": 5,
@@ -39157,7 +39157,7 @@
 },
 "Genesis Storm": {
 "clauses": 5,
-"fp": "384d2e33ee859409"
+"fp": "642e92e40dd69cc6"
 },
 "Genesis Ultimatum": {
 "clauses": 3,
@@ -39197,11 +39197,11 @@
 },
 "Genju of the Fens": {
 "clauses": 5,
-"fp": "e71da538aab79de9"
+"fp": "1ceb5758e90fdd6f"
 },
 "Genju of the Fields": {
 "clauses": 5,
-"fp": "df63725f44062b99"
+"fp": "5e22a67174c27610"
 },
 "Genju of the Realm": {
 "clauses": 6,
@@ -39241,7 +39241,7 @@
 },
 "Geometric Nexus": {
 "clauses": 5,
-"fp": "76df9129a63e87c7"
+"fp": "ee27f786a15183f2"
 },
 "Geosurge": {
 "clauses": 2,
@@ -39673,7 +39673,7 @@
 },
 "Ghostly Wings": {
 "clauses": 4,
-"fp": "9d0ec23a87680c6c"
+"fp": "bd677b819c84034b"
 },
 "Ghosts of the Innocent": {
 "clauses": 1,
@@ -39709,7 +39709,7 @@
 },
 "Ghoulflesh": {
 "clauses": 2,
-"fp": "c398b09587f08963"
+"fp": "ae16d1597cd27f81"
 },
 "Ghoulish Impetus": {
 "clauses": 5,
@@ -39749,7 +39749,7 @@
 },
 "Giant Albatross": {
 "clauses": 6,
-"fp": "2b671e3118ddf9f3"
+"fp": "0fa7c56d8f214b5a"
 },
 "Giant Ambush Beetle": {
 "clauses": 3,
@@ -39997,7 +39997,7 @@
 },
 "Gift of Fangs": {
 "clauses": 3,
-"fp": "7cdf2148eba1d9f1"
+"fp": "bc024162a9f6d822"
 },
 "Gift of Granite": {
 "clauses": 3,
@@ -40341,7 +40341,7 @@
 },
 "Glacial Plating": {
 "clauses": 3,
-"fp": "680f78c50ddcdab8"
+"fp": "967f7ebd44e8f3c6"
 },
 "Glacial Ray": {
 "clauses": 2,
@@ -40605,7 +40605,7 @@
 },
 "Glimmerdust Nap": {
 "clauses": 2,
-"fp": "4cf6a94cd1ffea6b"
+"fp": "fb2d9ba5319ea385"
 },
 "Glimmering Angel": {
 "clauses": 3,
@@ -40801,7 +40801,7 @@
 },
 "Glittering Stockpile": {
 "clauses": 5,
-"fp": "31ab71a16f23bca2"
+"fp": "3ca162271241c23f"
 },
 "Glittering Wish": {
 "clauses": 3,
@@ -40981,7 +40981,7 @@
 },
 "Gluttonous Hellkite": {
 "clauses": 5,
-"fp": "5b8f24a6a9e0cdd1"
+"fp": "5f9a240229306df0"
 },
 "Gluttonous Slime": {
 "clauses": 2,
@@ -41001,7 +41001,7 @@
 },
 "Glyph Elemental": {
 "clauses": 4,
-"fp": "f917d2d7b5bae0e7"
+"fp": "1113016e76a9e91d"
 },
 "Glyph Keeper": {
 "clauses": 4,
@@ -41701,7 +41701,7 @@
 },
 "Goblin Tinkerer": {
 "clauses": 3,
-"fp": "6a722fef3aba0c22"
+"fp": "c6e64d0ea6344849"
 },
 "Goblin Tomb Raider": {
 "clauses": 2,
@@ -41937,7 +41937,7 @@
 },
 "Golden Urn": {
 "clauses": 4,
-"fp": "b13337cfcf10ad2c"
+"fp": "1b64e5b46f60a583"
 },
 "Golden Wish": {
 "clauses": 3,
@@ -42269,7 +42269,7 @@
 },
 "Gorex, the Tombshell": {
 "clauses": 6,
-"fp": "87d5aeea0f1101c0"
+"fp": "efbf9d16f14d235d"
 },
 "Gorger Wurm": {
 "clauses": 1,
@@ -43125,7 +43125,7 @@
 },
 "Greensleeves, Maro-Sorcerer": {
 "clauses": 4,
-"fp": "5474edb092a9878f"
+"fp": "9c0457560ee9fcd1"
 },
 "Greenwarden of Murasa": {
 "clauses": 6,
@@ -43205,7 +43205,7 @@
 },
 "Grey Host Reinforcements": {
 "clauses": 4,
-"fp": "0714cf676428d41a"
+"fp": "7c29101af53001fc"
 },
 "Grey Knight Paragon": {
 "clauses": 5,
@@ -43409,7 +43409,7 @@
 },
 "Grime Gorger": {
 "clauses": 4,
-"fp": "36a143ecc8c37ee8"
+"fp": "7dcadb513f6efeff"
 },
 "Grimgrin, Corpse-Born": {
 "clauses": 7,
@@ -43517,7 +43517,7 @@
 },
 "Gristleback": {
 "clauses": 3,
-"fp": "bce003ce55addd8a"
+"fp": "d2915f3e907db1e3"
 },
 "Grixis Battlemage": {
 "clauses": 5,
@@ -43553,7 +43553,7 @@
 },
 "Grizzly Ghoul": {
 "clauses": 2,
-"fp": "c08ff280b6f5cd79"
+"fp": "1e1689990a25a0f7"
 },
 "Groffskithur": {
 "clauses": 2,
@@ -44313,7 +44313,7 @@
 },
 "Gyre Sage": {
 "clauses": 3,
-"fp": "06ebf310d9bf2af8"
+"fp": "256c35b401424962"
 },
 "Gyruda, Doom of Depths": {
 "clauses": 4,
@@ -44773,7 +44773,7 @@
 },
 "Hangarback Walker": {
 "clauses": 5,
-"fp": "d7c24da6d561684a"
+"fp": "e333ce2de07e149f"
 },
 "Hanged Executioner": {
 "clauses": 5,
@@ -44993,7 +44993,7 @@
 },
 "Harmonious Grovestrider": {
 "clauses": 2,
-"fp": "b7574549f9d8a0ed"
+"fp": "57ac37e0bd4bae45"
 },
 "Harmonize": {
 "clauses": 1,
@@ -45205,7 +45205,7 @@
 },
 "Hatut Zeraze Strike Force": {
 "clauses": 4,
-"fp": "b198885e0b4b1cca"
+"fp": "60a8c528b1ffecb7"
 },
 "Haughty Djinn": {
 "clauses": 3,
@@ -45785,7 +45785,7 @@
 },
 "Heavenly Blademaster": {
 "clauses": 4,
-"fp": "cd12900525deab25"
+"fp": "c9de39530d8d8e00"
 },
 "Heavenly Qilin": {
 "clauses": 3,
@@ -45889,7 +45889,7 @@
 },
 "Heedless One": {
 "clauses": 2,
-"fp": "763037b2fb4917c1"
+"fp": "bfd3965febe3bb84"
 },
 "Hei Bai, Forest Guardian": {
 "clauses": 6,
@@ -46213,7 +46213,7 @@
 },
 "Henzie \"Toolbox\" Torre": {
 "clauses": 3,
-"fp": "a5d36f77c6475f48"
+"fp": "b3beb812374770c0"
 },
 "Herald of Amity": {
 "clauses": 7,
@@ -46277,7 +46277,7 @@
 },
 "Herald of War": {
 "clauses": 4,
-"fp": "a8052b17547ae518"
+"fp": "36b6187776b92555"
 },
 "Herald of the Dreadhorde": {
 "clauses": 2,
@@ -46497,7 +46497,7 @@
 },
 "Heroic Defiance": {
 "clauses": 2,
-"fp": "0cd125e91344a082"
+"fp": "553c2c03a647432b"
 },
 "Heroic Feast": {
 "clauses": 5,
@@ -46617,7 +46617,7 @@
 },
 "Hibernation's End": {
 "clauses": 5,
-"fp": "5ac14b7ebfe198d1"
+"fp": "f4bb7d1dcd55efb5"
 },
 "Hickory Woodlot": {
 "clauses": 5,
@@ -46765,7 +46765,7 @@
 },
 "Hierophant Bio-Titan": {
 "clauses": 4,
-"fp": "30c426d31084d2b3"
+"fp": "01834438244857e4"
 },
 "Hierophant's Chalice": {
 "clauses": 4,
@@ -47117,7 +47117,7 @@
 },
 "Hoarder's Overflow": {
 "clauses": 5,
-"fp": "d3c02f832d77dd85"
+"fp": "9cc1dc0cd431aebd"
 },
 "Hoarding Broodlord": {
 "clauses": 8,
@@ -47141,7 +47141,7 @@
 },
 "Hobble": {
 "clauses": 5,
-"fp": "446e3f29bdbb6e99"
+"fp": "ce7f1ab19fe0465b"
 },
 "Hobblefiend": {
 "clauses": 3,
@@ -47193,7 +47193,7 @@
 },
 "Hold for Questioning": {
 "clauses": 5,
-"fp": "b78e06bedc2457ba"
+"fp": "a5d0a72b5d667cda"
 },
 "Hold for Ransom": {
 "clauses": 4,
@@ -47229,7 +47229,7 @@
 },
 "Hollow One": {
 "clauses": 2,
-"fp": "6d7ae7399ddb2663"
+"fp": "b2a8ec7f966e49cd"
 },
 "Hollow Specter": {
 "clauses": 6,
@@ -47377,7 +47377,7 @@
 },
 "Honest Work": {
 "clauses": 5,
-"fp": "3ff5cbd74cce60c5"
+"fp": "950f57135612b67f"
 },
 "Honey Mammoth": {
 "clauses": 2,
@@ -47561,7 +47561,7 @@
 },
 "Horde of Boggarts": {
 "clauses": 2,
-"fp": "9227adfc8b4f953c"
+"fp": "e47b46748d7980e3"
 },
 "Horde of Notions": {
 "clauses": 5,
@@ -48073,7 +48073,7 @@
 },
 "Hulking Metamorph": {
 "clauses": 2,
-"fp": "ed9be8334f8e149a"
+"fp": "a5e671c78c6823b7"
 },
 "Hulking Ogre": {
 "clauses": 1,
@@ -48369,7 +48369,7 @@
 },
 "Huntmaster Liger": {
 "clauses": 3,
-"fp": "b14323155ba23edd"
+"fp": "3cce6550acfa9242"
 },
 "Hurkyl's Final Meditation": {
 "clauses": 3,
@@ -48633,7 +48633,7 @@
 },
 "Icatian Moneychanger": {
 "clauses": 8,
-"fp": "818c12757ad062d4"
+"fp": "d908a2c86e6e3f7f"
 },
 "Icatian Priest": {
 "clauses": 2,
@@ -48649,7 +48649,7 @@
 },
 "Ice Cage": {
 "clauses": 4,
-"fp": "9f3529b3dc68c606"
+"fp": "89e1e28b18e91805"
 },
 "Ice Cave": {
 "clauses": 4,
@@ -48673,7 +48673,7 @@
 },
 "Ice Over": {
 "clauses": 2,
-"fp": "1e7873c735a8ca52"
+"fp": "42f95be4469dc28c"
 },
 "Ice Tunnel": {
 "clauses": 1,
@@ -49173,7 +49173,7 @@
 },
 "Imminent Doom": {
 "clauses": 4,
-"fp": "b08f82afecd685e0"
+"fp": "967240a6a51e93fa"
 },
 "Immobilizer Eldrazi": {
 "clauses": 3,
@@ -49181,7 +49181,7 @@
 },
 "Immobilizing Ink": {
 "clauses": 4,
-"fp": "b96240165905bf2f"
+"fp": "603510f94e10168c"
 },
 "Immolating Glare": {
 "clauses": 1,
@@ -49529,7 +49529,7 @@
 },
 "In Residence": {
 "clauses": 11,
-"fp": "bf3e3bba826d363b"
+"fp": "52181437933fb3b2"
 },
 "In Search of Greatness": {
 "clauses": 4,
@@ -49769,7 +49769,7 @@
 },
 "Indomitable Might": {
 "clauses": 4,
-"fp": "41db85b353895066"
+"fp": "6904d0652ddfa6cf"
 },
 "Indomitable Will": {
 "clauses": 3,
@@ -49785,7 +49785,7 @@
 },
 "Indrik Umbra": {
 "clauses": 3,
-"fp": "1c264d175ac597ab"
+"fp": "3ced9af61c52436f"
 },
 "Induce Despair": {
 "clauses": 3,
@@ -49817,7 +49817,7 @@
 },
 "Inertia Bubble": {
 "clauses": 2,
-"fp": "186d42cc9309712d"
+"fp": "264f22726c02147b"
 },
 "Inescapable Blaze": {
 "clauses": 2,
@@ -50057,7 +50057,7 @@
 },
 "Infinite Hourglass": {
 "clauses": 6,
-"fp": "61b57c9440a339a7"
+"fp": "f6f4bc37f9c73500"
 },
 "Infinite Obliteration": {
 "clauses": 4,
@@ -50221,7 +50221,7 @@
 },
 "Inner Demon": {
 "clauses": 4,
-"fp": "cf8543c7412eed25"
+"fp": "5bed8104f4619bf8"
 },
 "Inner Demons Gangsters": {
 "clauses": 4,
@@ -50449,7 +50449,7 @@
 },
 "Inspired Fire": {
 "clauses": 2,
-"fp": "1359eeeaba7e2b1b"
+"fp": "949adede63555c79"
 },
 "Inspired Idea": {
 "clauses": 2,
@@ -50745,7 +50745,7 @@
 },
 "Intrepid Adversary": {
 "clauses": 6,
-"fp": "a1f63046857a4361"
+"fp": "979b15f6b11a8fd1"
 },
 "Intrepid Hero": {
 "clauses": 2,
@@ -51557,7 +51557,7 @@
 },
 "Ixidron": {
 "clauses": 2,
-"fp": "7329e50577ee235b"
+"fp": "c74e590eeef4e809"
 },
 "Iymrith, Desert Doom": {
 "clauses": 6,
@@ -51765,7 +51765,7 @@
 },
 "Jacked Rabbit": {
 "clauses": 3,
-"fp": "458fb0d07901f9a1"
+"fp": "636610681f1c7c1c"
 },
 "Jackhammer": {
 "clauses": 2,
@@ -51861,7 +51861,7 @@
 },
 "Jagged-Scar Archers": {
 "clauses": 3,
-"fp": "ff0c1e6acb553f58"
+"fp": "496ab39f3d12799d"
 },
 "Jagwasp Swarm": {
 "clauses": 1,
@@ -52117,7 +52117,7 @@
 },
 "Jeska, Thrice Reborn": {
 "clauses": 7,
-"fp": "45d2592451f03342"
+"fp": "ad257c63852ae2ee"
 },
 "Jeska, Warrior Adept": {
 "clauses": 3,
@@ -52349,7 +52349,7 @@
 },
 "Jirina Kudro": {
 "clauses": 3,
-"fp": "9e16fa531097c3ca"
+"fp": "9d8985f665d8b161"
 },
 "Jirina, Dauntless General": {
 "clauses": 4,
@@ -52521,7 +52521,7 @@
 },
 "Joraga Warcaller": {
 "clauses": 3,
-"fp": "d8cf05c6ff4dfbf7"
+"fp": "06bd4d511a255e6f"
 },
 "Jori En, Ruin Diver": {
 "clauses": 2,
@@ -52865,7 +52865,7 @@
 },
 "Jyoti, Moag Ancient": {
 "clauses": 4,
-"fp": "42dcf7285dc90984"
+"fp": "651e8afcfd8c3673"
 },
 "Jötun Grunt": {
 "clauses": 1,
@@ -52961,7 +52961,7 @@
 },
 "Kagemaro, First to Suffer": {
 "clauses": 3,
-"fp": "aa20a171abdcd988"
+"fp": "78749c3a41ff9ede"
 },
 "Kagha, Shadow Archdruid": {
 "clauses": 4,
@@ -53069,7 +53069,7 @@
 },
 "Kalonian Twingrove": {
 "clauses": 3,
-"fp": "328484939e67f9fb"
+"fp": "b646e7605629e8fe"
 },
 "Kamahl's Desire": {
 "clauses": 3,
@@ -53377,7 +53377,7 @@
 },
 "Karn, Legacy Reforged": {
 "clauses": 5,
-"fp": "7a50bee34b471285"
+"fp": "8d849e23bc7485f6"
 },
 "Karn, Living Legacy": {
 "clauses": 8,
@@ -53437,7 +53437,7 @@
 },
 "Karplusan Yeti": {
 "clauses": 3,
-"fp": "dad2355efe47bc56"
+"fp": "d8ad5cee01d00e75"
 },
 "Karrthus, Tyrant of Jund": {
 "clauses": 6,
@@ -54013,7 +54013,7 @@
 },
 "Kemba's Legion": {
 "clauses": 2,
-"fp": "bcd8dd03bf2e31e4"
+"fp": "1d007bf1a4145345"
 },
 "Kemba's Skyguard": {
 "clauses": 3,
@@ -54685,7 +54685,7 @@
 },
 "Kithkin Rabble": {
 "clauses": 2,
-"fp": "a617e16645f22a4b"
+"fp": "7f545c85a5964d38"
 },
 "Kithkin Shielddare": {
 "clauses": 2,
@@ -54761,7 +54761,7 @@
 },
 "Kiyomaro, First to Stand": {
 "clauses": 6,
-"fp": "6e1a39dfd3d0d493"
+"fp": "eca3a1d22122d8eb"
 },
 "Kjeldoran Escort": {
 "clauses": 1,
@@ -54905,7 +54905,7 @@
 },
 "Knight of Grace": {
 "clauses": 3,
-"fp": "5579daa432dcde17"
+"fp": "59199db1dce98f4a"
 },
 "Knight of Infamy": {
 "clauses": 2,
@@ -54917,7 +54917,7 @@
 },
 "Knight of Malice": {
 "clauses": 3,
-"fp": "4d9fb2355a72755f"
+"fp": "41d3a890e7799f77"
 },
 "Knight of Meadowgrain": {
 "clauses": 2,
@@ -55001,7 +55001,7 @@
 },
 "Knight-Errant of Eos": {
 "clauses": 6,
-"fp": "8866f0c2230a846a"
+"fp": "bb84b0287afc0d0c"
 },
 "Knighted Myr": {
 "clauses": 4,
@@ -55089,7 +55089,7 @@
 },
 "Kodama of the Center Tree": {
 "clauses": 2,
-"fp": "2b80e2d8548d8968"
+"fp": "4746e482e0987562"
 },
 "Kodama of the East Tree": {
 "clauses": 5,
@@ -55309,7 +55309,7 @@
 },
 "Korlash, Heir to Blackblade": {
 "clauses": 6,
-"fp": "36239699b6391134"
+"fp": "836d2a3f7c7da90f"
 },
 "Korlessa, Scale Singer": {
 "clauses": 2,
@@ -55449,7 +55449,7 @@
 },
 "Kraken of the Straits": {
 "clauses": 1,
-"fp": "17091c8b8a48e1b9"
+"fp": "ac5f0fd5b74bce88"
 },
 "Kraken's Eye": {
 "clauses": 2,
@@ -55509,7 +55509,7 @@
 },
 "Krasis Incubation": {
 "clauses": 4,
-"fp": "50a735604c59c31a"
+"fp": "27c6744016ac02d7"
 },
 "Kratos, God of War": {
 "clauses": 4,
@@ -55705,7 +55705,7 @@
 },
 "Krovikan Mist": {
 "clauses": 2,
-"fp": "92203f45cc9c8c29"
+"fp": "4d740b762bb84340"
 },
 "Krovikan Plague": {
 "clauses": 8,
@@ -56417,7 +56417,7 @@
 },
 "Lattice Library": {
 "clauses": 4,
-"fp": "65ea6f5fed6fa539"
+"fp": "9f49c5404d9f0027"
 },
 "Lattice-Blade Mantis": {
 "clauses": 5,
@@ -56589,7 +56589,7 @@
 },
 "Lawmage's Binding": {
 "clauses": 3,
-"fp": "3f8c7e28a130363a"
+"fp": "7e334ad10781a9d0"
 },
 "Lay Bare": {
 "clauses": 2,
@@ -56685,7 +56685,7 @@
 },
 "Leaden Fists": {
 "clauses": 3,
-"fp": "188e42fe6fabe55c"
+"fp": "7e0f47fdacf0daf7"
 },
 "Leaden Myr": {
 "clauses": 2,
@@ -56805,7 +56805,7 @@
 },
 "Ledev Champion": {
 "clauses": 5,
-"fp": "7f45fface1294ce2"
+"fp": "4d1e62bcb7a5209f"
 },
 "Ledev Guardian": {
 "clauses": 1,
@@ -57373,7 +57373,7 @@
 },
 "Licia, Sanguine Tribune": {
 "clauses": 5,
-"fp": "0fc73fea63bcabe6"
+"fp": "668ecc1d1b8bde83"
 },
 "Lictor": {
 "clauses": 4,
@@ -58041,7 +58041,7 @@
 },
 "Lion Sash": {
 "clauses": 6,
-"fp": "0dce381bf8f10b1a"
+"fp": "53c5729ef731791e"
 },
 "Lion Umbra": {
 "clauses": 3,
@@ -58189,7 +58189,7 @@
 },
 "Living Inferno": {
 "clauses": 3,
-"fp": "4776561f4da09b5c"
+"fp": "700e6c7ddcc60725"
 },
 "Living Laser": {
 "clauses": 6,
@@ -58213,7 +58213,7 @@
 },
 "Living Lore": {
 "clauses": 7,
-"fp": "46cb207bc5f0716b"
+"fp": "2802b947f78c92f9"
 },
 "Living Phone": {
 "clauses": 5,
@@ -58457,7 +58457,7 @@
 },
 "Locked in the Cemetery": {
 "clauses": 5,
-"fp": "e4838b844105aa1a"
+"fp": "d586d375ad483fae"
 },
 "Locket of Yesterdays": {
 "clauses": 1,
@@ -58877,7 +58877,7 @@
 },
 "Lost Isle Calling": {
 "clauses": 7,
-"fp": "d0c04fcc2994459d"
+"fp": "04f79430332554af"
 },
 "Lost Jitte": {
 "clauses": 7,
@@ -58913,7 +58913,7 @@
 },
 "Lost in Thought": {
 "clauses": 3,
-"fp": "5831098df63ac4b8"
+"fp": "ab0117902fdb7835"
 },
 "Lost in a Labyrinth": {
 "clauses": 2,
@@ -58965,7 +58965,7 @@
 },
 "Lotus Blossom": {
 "clauses": 4,
-"fp": "caa5c3b06c70e9f1"
+"fp": "d9ba1d7ceefdc462"
 },
 "Lotus Cobra": {
 "clauses": 2,
@@ -59345,7 +59345,7 @@
 },
 "Lumra, Bellow of the Woods": {
 "clauses": 6,
-"fp": "d9d45c2fc4ccd252"
+"fp": "1bdeca4857954754"
 },
 "Lunar Avenger": {
 "clauses": 3,
@@ -59665,7 +59665,7 @@
 },
 "Mace of the Valiant": {
 "clauses": 4,
-"fp": "30fb3ff1396583ae"
+"fp": "02082bca22ac20e6"
 },
 "Macetail Hystrodon": {
 "clauses": 2,
@@ -60273,7 +60273,7 @@
 },
 "Majestic Myriarch": {
 "clauses": 4,
-"fp": "468efd94d9868eed"
+"fp": "c8baf468341c4821"
 },
 "Major Teroh": {
 "clauses": 3,
@@ -60413,7 +60413,7 @@
 },
 "Malanthrope": {
 "clauses": 4,
-"fp": "e91bf6d13440fb1a"
+"fp": "df7b0391f5be1a30"
 },
 "Malboro": {
 "clauses": 4,
@@ -60441,7 +60441,7 @@
 },
 "Malefic Scythe": {
 "clauses": 5,
-"fp": "6e657961b1d1edb3"
+"fp": "42a58b368ddf9490"
 },
 "Malevolent Awakening": {
 "clauses": 2,
@@ -60473,7 +60473,7 @@
 },
 "Malfunction": {
 "clauses": 4,
-"fp": "7e9f5d24db90bb21"
+"fp": "3f3b1fe9fdfb485d"
 },
 "Malicious Advice": {
 "clauses": 2,
@@ -60497,11 +60497,11 @@
 },
 "Malignant Growth": {
 "clauses": 6,
-"fp": "5218383e348941db"
+"fp": "405138be94a8d8aa"
 },
 "Malignus": {
 "clauses": 2,
-"fp": "1ca3ad093bd33b70"
+"fp": "74ef9a7b12fdd803"
 },
 "Malik, Grim Manipulator": {
 "clauses": 5,
@@ -60845,7 +60845,7 @@
 },
 "Mantle of the Ancients": {
 "clauses": 4,
-"fp": "4de2ecb945f77c61"
+"fp": "d5ec6a0be3b50209"
 },
 "Mantle of the Wolf": {
 "clauses": 4,
@@ -60941,7 +60941,7 @@
 },
 "Maraxus of Keld": {
 "clauses": 1,
-"fp": "209f012e65d25f64"
+"fp": "fd088c038c456fba"
 },
 "Marble Chalice": {
 "clauses": 2,
@@ -60977,11 +60977,11 @@
 },
 "March of Burgeoning Life": {
 "clauses": 6,
-"fp": "d23622baebc83bf5"
+"fp": "c625d199fb823b59"
 },
 "March of Otherworldly Light": {
 "clauses": 3,
-"fp": "c78c93b5c5313092"
+"fp": "5e3b2a062633165a"
 },
 "March of Progress": {
 "clauses": 3,
@@ -60989,7 +60989,7 @@
 },
 "March of Reckless Joy": {
 "clauses": 4,
-"fp": "9843f211c72127f3"
+"fp": "3aa43d446d5f820b"
 },
 "March of Souls": {
 "clauses": 3,
@@ -60997,11 +60997,11 @@
 },
 "March of Swirling Mist": {
 "clauses": 3,
-"fp": "e4f1dac3b54a90d8"
+"fp": "77b43c264b410b4f"
 },
 "March of Wretched Sorrow": {
 "clauses": 3,
-"fp": "3a43f628487728b0"
+"fp": "c01da8aa1a79a62b"
 },
 "March of the Canonized": {
 "clauses": 5,
@@ -61277,7 +61277,7 @@
 },
 "Maro": {
 "clauses": 1,
-"fp": "086b851721c50d84"
+"fp": "cc35719092e2cbe3"
 },
 "Marrow Bats": {
 "clauses": 3,
@@ -61625,7 +61625,7 @@
 },
 "Master Biomancer": {
 "clauses": 1,
-"fp": "eddc336473c484d4"
+"fp": "b305007ec7547e57"
 },
 "Master Chef": {
 "clauses": 1,
@@ -61697,7 +61697,7 @@
 },
 "Master of Etherium": {
 "clauses": 2,
-"fp": "2f270a56ea757fcf"
+"fp": "b0dfc073bd959ee0"
 },
 "Master of Pearls": {
 "clauses": 3,
@@ -61781,11 +61781,11 @@
 },
 "Masumaro, First to Live": {
 "clauses": 1,
-"fp": "a1639beab2f62503"
+"fp": "e107ba113a413b15"
 },
 "Matca Rioters": {
 "clauses": 1,
-"fp": "812f2bf3507db307"
+"fp": "1b18902e623ccd89"
 },
 "Match the Odds": {
 "clauses": 2,
@@ -62161,7 +62161,7 @@
 },
 "Melancholy": {
 "clauses": 6,
-"fp": "f61f168d5e3c69ba"
+"fp": "a3738697dee7c944"
 },
 "Melded Moxite": {
 "clauses": 6,
@@ -62185,7 +62185,7 @@
 },
 "Melek, Reforged Researcher": {
 "clauses": 2,
-"fp": "437003f6a3cfa496"
+"fp": "bb09c8a9f1c59a5b"
 },
 "Melesse Spirit": {
 "clauses": 1,
@@ -62697,7 +62697,7 @@
 },
 "Merseine": {
 "clauses": 6,
-"fp": "6b5c1cf66c9ef8f3"
+"fp": "417006ce2080661f"
 },
 "Mesa Cavalier": {
 "clauses": 3,
@@ -62737,7 +62737,7 @@
 },
 "Mesmerizing Dose": {
 "clauses": 5,
-"fp": "dca01c3cc0f8b51d"
+"fp": "3a73fe8b90a1b54e"
 },
 "Messenger Drake": {
 "clauses": 3,
@@ -63029,7 +63029,7 @@
 },
 "Midnight Oil": {
 "clauses": 6,
-"fp": "7d9ea49d61b0df32"
+"fp": "f510d474715ff63d"
 },
 "Midnight Pathlighter": {
 "clauses": 3,
@@ -63061,7 +63061,7 @@
 },
 "Midsummer Revel": {
 "clauses": 4,
-"fp": "505deaddbd363a06"
+"fp": "a5fab3bad57e1ca6"
 },
 "Midvast Protector": {
 "clauses": 2,
@@ -63125,7 +63125,7 @@
 },
 "Mightstone's Animation": {
 "clauses": 4,
-"fp": "5887d23571db3067"
+"fp": "0284cd57ec8e216d"
 },
 "Mighty Emergence": {
 "clauses": 2,
@@ -63425,7 +63425,7 @@
 },
 "Mind Unbound": {
 "clauses": 3,
-"fp": "322b7c22da590080"
+"fp": "531d090f5155bb73"
 },
 "Mind Warp": {
 "clauses": 3,
@@ -63561,7 +63561,7 @@
 },
 "Mindsplice Apparatus": {
 "clauses": 4,
-"fp": "bcaa428fe94fa6e1"
+"fp": "18ed668e9cc33346"
 },
 "Mindspring Merfolk": {
 "clauses": 3,
@@ -63665,7 +63665,7 @@
 },
 "Minion of the Wastes": {
 "clauses": 3,
-"fp": "e4293bb5770c5d10"
+"fp": "6035e608e412d0b7"
 },
 "Minion's Return": {
 "clauses": 4,
@@ -64777,7 +64777,7 @@
 },
 "Molimo, Maro-Sorcerer": {
 "clauses": 2,
-"fp": "ed31cc0e9d18a42c"
+"fp": "997225849b48060b"
 },
 "Molly Hayes, Runaway": {
 "clauses": 4,
@@ -64893,7 +64893,7 @@
 },
 "Molten-Core Maestro": {
 "clauses": 5,
-"fp": "756d4616ed290169"
+"fp": "e2cfad83637af1bd"
 },
 "Molten-Tail Masticore": {
 "clauses": 6,
@@ -64961,7 +64961,7 @@
 },
 "Momentum": {
 "clauses": 4,
-"fp": "c172327be9893a88"
+"fp": "3f0e7dc7713ee831"
 },
 "Momentum Breaker": {
 "clauses": 6,
@@ -65141,7 +65141,7 @@
 },
 "Monstrous War-Leech": {
 "clauses": 4,
-"fp": "a81fcd3c79b25069"
+"fp": "f986f78678044a26"
 },
 "Monument to Endurance": {
 "clauses": 5,
@@ -65625,7 +65625,7 @@
 },
 "Mossborn Hydra": {
 "clauses": 4,
-"fp": "85d1819f8620a400"
+"fp": "415770bd08581f01"
 },
 "Mossbridge Troll": {
 "clauses": 4,
@@ -66245,7 +66245,7 @@
 },
 "Mwonvuli Ooze": {
 "clauses": 2,
-"fp": "099cb3a792f74ce5"
+"fp": "8cbf049e5f617a8a"
 },
 "Mycoid Shepherd": {
 "clauses": 2,
@@ -66257,7 +66257,7 @@
 },
 "Mycoloth": {
 "clauses": 3,
-"fp": "5fa2f3b984a2da5a"
+"fp": "915174215614a63b"
 },
 "Myconid Spore Tender": {
 "clauses": 2,
@@ -66561,7 +66561,7 @@
 },
 "Mystic Restraints": {
 "clauses": 5,
-"fp": "9954b1168a925135"
+"fp": "11f56a849aeb5c76"
 },
 "Mystic Retrieval": {
 "clauses": 2,
@@ -66629,7 +66629,7 @@
 },
 "Myth Unbound": {
 "clauses": 3,
-"fp": "bbc5a5c9afd41446"
+"fp": "db9d2866495fe925"
 },
 "Mythic Proportions": {
 "clauses": 2,
@@ -66733,7 +66733,7 @@
 },
 "Nahiri's Binding": {
 "clauses": 2,
-"fp": "0a1dc40ec02a2c58"
+"fp": "490c4f31915fa6bf"
 },
 "Nahiri's Lithoforming": {
 "clauses": 4,
@@ -66829,11 +66829,11 @@
 },
 "Nameless One": {
 "clauses": 2,
-"fp": "e7483116d789175c"
+"fp": "709900be38a33ba2"
 },
 "Nameless Race": {
 "clauses": 4,
-"fp": "fe443bc27931f820"
+"fp": "0bc7191331c73d85"
 },
 "Namor the Sub-Mariner": {
 "clauses": 4,
@@ -67325,7 +67325,7 @@
 },
 "Necromancer's Magemark": {
 "clauses": 3,
-"fp": "5552281e476249b4"
+"fp": "42bdfce8e9b9b37f"
 },
 "Necromancer's Stockpile": {
 "clauses": 4,
@@ -67377,7 +67377,7 @@
 },
 "Necroplasm": {
 "clauses": 5,
-"fp": "51da24bc068d1c29"
+"fp": "35a3bdf7373181b8"
 },
 "Necropolis": {
 "clauses": 3,
@@ -67713,7 +67713,7 @@
 },
 "Netherborn Altar": {
 "clauses": 3,
-"fp": "67598b97ed5c30bf"
+"fp": "347b3e4692366c2a"
 },
 "Netherborn Phalanx": {
 "clauses": 3,
@@ -68165,7 +68165,7 @@
 },
 "Nightmare": {
 "clauses": 2,
-"fp": "1214c0c0759f7563"
+"fp": "d0791ed43762c20f"
 },
 "Nightmare Incursion": {
 "clauses": 3,
@@ -68641,7 +68641,7 @@
 },
 "Niv-Mizzet, Guildpact": {
 "clauses": 3,
-"fp": "c828efaa7822409f"
+"fp": "e7280ab461d65c29"
 },
 "Niv-Mizzet, Parun": {
 "clauses": 6,
@@ -68649,7 +68649,7 @@
 },
 "Niv-Mizzet, Supreme": {
 "clauses": 2,
-"fp": "7076017f7159875c"
+"fp": "75b6c85787d1dddf"
 },
 "Niv-Mizzet, Visionary": {
 "clauses": 4,
@@ -69205,7 +69205,7 @@
 },
 "Numbing Dose": {
 "clauses": 4,
-"fp": "e26462bb9c10cb6b"
+"fp": "dd9489223556b7c4"
 },
 "Numot, the Devastator": {
 "clauses": 5,
@@ -69289,7 +69289,7 @@
 },
 "Nylea's Presence": {
 "clauses": 4,
-"fp": "bb356487a2bf05c2"
+"fp": "9fbe2bcf9bcaad19"
 },
 "Nylea, God of the Hunt": {
 "clauses": 6,
@@ -69313,7 +69313,7 @@
 },
 "Nyx Infusion": {
 "clauses": 3,
-"fp": "dba21e0e0ca4ac38"
+"fp": "fb24bd2d476d94dc"
 },
 "Nyx Lotus": {
 "clauses": 4,
@@ -69345,7 +69345,7 @@
 },
 "Nyxborn Hydra": {
 "clauses": 5,
-"fp": "d4b9153ce4534aa1"
+"fp": "9c8fd3a1a92c9500"
 },
 "Nyxborn Rollicker": {
 "clauses": 2,
@@ -70097,7 +70097,7 @@
 },
 "Old Man Willow": {
 "clauses": 5,
-"fp": "867dd78d960e4bc8"
+"fp": "25538dc2d1e63ae1"
 },
 "Old One Eye": {
 "clauses": 8,
@@ -70109,7 +70109,7 @@
 },
 "Old Stickfingers": {
 "clauses": 5,
-"fp": "4b2fcb1d5906bcbd"
+"fp": "eb168d29d3889d7f"
 },
 "Old-Growth Dryads": {
 "clauses": 4,
@@ -70413,7 +70413,7 @@
 },
 "One Thousand Lashes": {
 "clauses": 4,
-"fp": "97afafabaaf4b288"
+"fp": "7b2cf7cc3d573531"
 },
 "One With the Wind": {
 "clauses": 2,
@@ -70553,7 +70553,7 @@
 },
 "Opal Palace": {
 "clauses": 6,
-"fp": "ee596529885fc920"
+"fp": "9941e6bb7c08d389"
 },
 "Opal Titan": {
 "clauses": 3,
@@ -70569,7 +70569,7 @@
 },
 "Opaline Bracers": {
 "clauses": 3,
-"fp": "a4f03949191865d6"
+"fp": "74e74acfda5e144f"
 },
 "Opaline Sliver": {
 "clauses": 1,
@@ -70657,7 +70657,7 @@
 },
 "Oppressive Rays": {
 "clauses": 3,
-"fp": "efd26585a4dea968"
+"fp": "90562bfdc4f2772e"
 },
 "Oppressive Will": {
 "clauses": 1,
@@ -71089,7 +71089,7 @@
 },
 "Orochi Hatchery": {
 "clauses": 3,
-"fp": "f4f1650efeba5c8f"
+"fp": "6f80779a29aa69e7"
 },
 "Orochi Leafcaller": {
 "clauses": 2,
@@ -71121,7 +71121,7 @@
 },
 "Orphans of the Wheat": {
 "clauses": 3,
-"fp": "667e9587dcef2968"
+"fp": "1154b75cbb3dbab0"
 },
 "Orthion, Hero of Lavabrink": {
 "clauses": 12,
@@ -71333,7 +71333,7 @@
 },
 "Out of Time": {
 "clauses": 5,
-"fp": "e73d02e45b7147b5"
+"fp": "9c5c5bf03d553672"
 },
 "Out of the Tombs": {
 "clauses": 6,
@@ -71445,7 +71445,7 @@
 },
 "Overbeing of Myth": {
 "clauses": 3,
-"fp": "1bfcb1be51183953"
+"fp": "1920fe3c4f5a40ee"
 },
 "Overblaze": {
 "clauses": 2,
@@ -71785,7 +71785,7 @@
 },
 "Pack Rat": {
 "clauses": 3,
-"fp": "c3a505af7bca7079"
+"fp": "80fb3b5de56540df"
 },
 "Pack's Betrayal": {
 "clauses": 5,
@@ -71853,7 +71853,7 @@
 },
 "Pain for All": {
 "clauses": 5,
-"fp": "be5184da6edeb8ef"
+"fp": "e4b6d5acc2d23208"
 },
 "Pain's Reward": {
 "clauses": 5,
@@ -72133,7 +72133,7 @@
 },
 "Paradox Zone": {
 "clauses": 5,
-"fp": "cb3312bed566b542"
+"fp": "f68674e7402cb3c1"
 },
 "Paradoxical Outcome": {
 "clauses": 2,
@@ -72201,7 +72201,7 @@
 },
 "Paralyzing Grasp": {
 "clauses": 2,
-"fp": "d6a18691a18f385c"
+"fp": "a0a100a7ce8912c3"
 },
 "Paramecia Coloniex": {
 "clauses": 6,
@@ -72249,7 +72249,7 @@
 },
 "Parasitic Implant": {
 "clauses": 3,
-"fp": "3e03b0ee0c364a90"
+"fp": "e22d3c6b36eb6286"
 },
 "Parasitic Strix": {
 "clauses": 4,
@@ -73197,7 +73197,7 @@
 },
 "Petrify": {
 "clauses": 2,
-"fp": "37c4a0f668567a3e"
+"fp": "394b799741ccdafe"
 },
 "Petrifying Meddler": {
 "clauses": 5,
@@ -73341,7 +73341,7 @@
 },
 "Phantom Wings": {
 "clauses": 4,
-"fp": "08287aa3a134fbff"
+"fp": "3ecc656882fcf920"
 },
 "Phantom Wurm": {
 "clauses": 4,
@@ -73565,11 +73565,11 @@
 },
 "Phyrexian Etchings": {
 "clauses": 5,
-"fp": "17996b133ad7bfd1"
+"fp": "8e2183852c62a167"
 },
 "Phyrexian Fleshgorger": {
 "clauses": 4,
-"fp": "91d2bdbb138d0e33"
+"fp": "bb5547eeb90da1ca"
 },
 "Phyrexian Furnace": {
 "clauses": 5,
@@ -73593,7 +73593,7 @@
 },
 "Phyrexian Hydra": {
 "clauses": 4,
-"fp": "831eaebe3b3d901d"
+"fp": "4716c3b5594b2224"
 },
 "Phyrexian Infiltrator": {
 "clauses": 2,
@@ -74273,7 +74273,7 @@
 },
 "Plague Rats": {
 "clauses": 1,
-"fp": "878dcb79d49fde42"
+"fp": "94e91b437f0f7db3"
 },
 "Plague Reaver": {
 "clauses": 6,
@@ -74369,7 +74369,7 @@
 },
 "Planar Disruption": {
 "clauses": 2,
-"fp": "f11480a4775a8bc9"
+"fp": "c05632a8337e9a4a"
 },
 "Planar Engineering": {
 "clauses": 4,
@@ -74433,7 +74433,7 @@
 },
 "Planeswalkerificate": {
 "clauses": 10,
-"fp": "5bd1df7653bd668c"
+"fp": "d9f2e3280e79e64a"
 },
 "Planetarium of Wan Shi Tong": {
 "clauses": 6,
@@ -74589,7 +74589,7 @@
 },
 "Plumb the Forbidden": {
 "clauses": 5,
-"fp": "30483cc1c06c2bdc"
+"fp": "b00641e88ef34345"
 },
 "Plumecreed Escort": {
 "clauses": 4,
@@ -74601,7 +74601,7 @@
 },
 "Plumes of Peace": {
 "clauses": 4,
-"fp": "321f56b535ef8d6d"
+"fp": "e96f28ce7832cca0"
 },
 "Plumeveil": {
 "clauses": 3,
@@ -75013,7 +75013,7 @@
 },
 "Powder Keg": {
 "clauses": 4,
-"fp": "692ba4b82c4fe920"
+"fp": "f853b1ada295d26e"
 },
 "Power Armor": {
 "clauses": 2,
@@ -75221,7 +75221,7 @@
 },
 "Predator's Gambit": {
 "clauses": 3,
-"fp": "961f4e3f5e39a36d"
+"fp": "e22bc3789e170e47"
 },
 "Predator's Howl": {
 "clauses": 2,
@@ -75269,7 +75269,7 @@
 },
 "Predatory Urge": {
 "clauses": 4,
-"fp": "d4d85cdd3f4750e3"
+"fp": "d6a941defa21200d"
 },
 "Predatory Wurm": {
 "clauses": 2,
@@ -75685,7 +75685,7 @@
 },
 "Primordial Hydra": {
 "clauses": 4,
-"fp": "ac2c36d2f440049d"
+"fp": "0c1aa0a6c0fbbd30"
 },
 "Primordial Mist": {
 "clauses": 4,
@@ -75829,11 +75829,11 @@
 },
 "Prison Sentence": {
 "clauses": 4,
-"fp": "458616141b6842dd"
+"fp": "cefbd2f60e80e2fb"
 },
 "Prison Term": {
 "clauses": 4,
-"fp": "b42ea39aa3fe3235"
+"fp": "c46b651c2bd0cd9d"
 },
 "Prisoner's Dilemma": {
 "clauses": 8,
@@ -75857,7 +75857,7 @@
 },
 "Private Research": {
 "clauses": 5,
-"fp": "60dc3776ef78173c"
+"fp": "61bb5dfee3235abe"
 },
 "Privileged Position": {
 "clauses": 1,
@@ -76397,7 +76397,7 @@
 },
 "Psychic Overload": {
 "clauses": 5,
-"fp": "ee7b59c81d644edf"
+"fp": "af4b6ee74d7a29aa"
 },
 "Psychic Paper": {
 "clauses": 4,
@@ -76469,7 +76469,7 @@
 },
 "Psychosis Crawler": {
 "clauses": 3,
-"fp": "4835291b3f3f1da5"
+"fp": "2f37e7adc4c1994a"
 },
 "Psychotic Episode": {
 "clauses": 4,
@@ -77241,7 +77241,7 @@
 },
 "Queen Allenal of Ruadach": {
 "clauses": 2,
-"fp": "130a5121c0d7a5e4"
+"fp": "51609343451e4bfb"
 },
 "Queen Brahne": {
 "clauses": 3,
@@ -78033,7 +78033,7 @@
 },
 "Rainveil Rejuvenator": {
 "clauses": 4,
-"fp": "e6946c05767b2c64"
+"fp": "15524912572768f7"
 },
 "Raise Dead": {
 "clauses": 1,
@@ -78429,7 +78429,7 @@
 },
 "Rampaging Aetherhood": {
 "clauses": 6,
-"fp": "36add3723b13eef3"
+"fp": "4fd5e9e65334daac"
 },
 "Rampaging Baloths": {
 "clauses": 3,
@@ -78805,7 +78805,7 @@
 },
 "Ratchet Bomb": {
 "clauses": 4,
-"fp": "9585dd02f402be6e"
+"fp": "dc3ecaf1ae819dd6"
 },
 "Rath's Edge": {
 "clauses": 4,
@@ -78993,7 +78993,7 @@
 },
 "Ravenous Gigantotherium": {
 "clauses": 4,
-"fp": "91afa45099fb5ac1"
+"fp": "a37bf4dfaaed748d"
 },
 "Ravenous Harpy": {
 "clauses": 3,
@@ -79037,7 +79037,7 @@
 },
 "Ravenous Slime": {
 "clauses": 2,
-"fp": "123865987279e9cc"
+"fp": "01df279db85ffc07"
 },
 "Ravenous Squirrel": {
 "clauses": 5,
@@ -79109,7 +79109,7 @@
 },
 "Ray of Frost": {
 "clauses": 8,
-"fp": "5468bcc8610a319c"
+"fp": "0466da59e9abbdef"
 },
 "Ray of Revelation": {
 "clauses": 2,
@@ -79305,7 +79305,7 @@
 },
 "Reality Acid": {
 "clauses": 4,
-"fp": "332d30ea43270308"
+"fp": "7efda449a3ed059a"
 },
 "Reality Heist": {
 "clauses": 5,
@@ -79429,7 +79429,7 @@
 },
 "Reaper's Scythe": {
 "clauses": 5,
-"fp": "42d4cbec4ad2b45a"
+"fp": "5d3cbd0b1283527c"
 },
 "Reaper's Talisman": {
 "clauses": 5,
@@ -79629,7 +79629,7 @@
 },
 "Reckless One": {
 "clauses": 2,
-"fp": "881cd6977f0c37c1"
+"fp": "11f8c4850311a161"
 },
 "Reckless Pangolin": {
 "clauses": 2,
@@ -80049,7 +80049,7 @@
 },
 "Regal Bunnicorn": {
 "clauses": 1,
-"fp": "7640072312e4c395"
+"fp": "39257f7f7b252e40"
 },
 "Regal Caracal": {
 "clauses": 3,
@@ -81293,7 +81293,7 @@
 },
 "Revenant": {
 "clauses": 2,
-"fp": "d1968eef9a3cb650"
+"fp": "be2e68d791e6a4bc"
 },
 "Revenant Patriarch": {
 "clauses": 4,
@@ -81653,7 +81653,7 @@
 },
 "Ribtruss Roaster": {
 "clauses": 4,
-"fp": "0a41312708a6103e"
+"fp": "e15f882d17bb3c01"
 },
 "Rick Jones, Destined Sidekick": {
 "clauses": 3,
@@ -81801,7 +81801,7 @@
 },
 "Righteous Authority": {
 "clauses": 4,
-"fp": "9342e114f2af50ca"
+"fp": "df45a0059677299a"
 },
 "Righteous Blow": {
 "clauses": 1,
@@ -81881,7 +81881,7 @@
 },
 "Rimefeather Owl": {
 "clauses": 5,
-"fp": "f51613bd538bc3a1"
+"fp": "f934250209291776"
 },
 "Rimefire Torque": {
 "clauses": 8,
@@ -81961,7 +81961,7 @@
 },
 "Ringing Strike Mastery": {
 "clauses": 6,
-"fp": "c1602fbdeffa6f45"
+"fp": "78d0cfaccdd41998"
 },
 "Rings of Brighthearth": {
 "clauses": 6,
@@ -82101,7 +82101,7 @@
 },
 "Riptide Replicator": {
 "clauses": 5,
-"fp": "6edb84a5d131f634"
+"fp": "490c5d8b828d9db3"
 },
 "Riptide Shapeshifter": {
 "clauses": 5,
@@ -82869,7 +82869,7 @@
 },
 "Roiling Horror": {
 "clauses": 5,
-"fp": "9c0b2e00000b89e8"
+"fp": "b6224d672a38bf9d"
 },
 "Roiling Regrowth": {
 "clauses": 4,
@@ -83113,7 +83113,7 @@
 },
 "Roots": {
 "clauses": 4,
-"fp": "5078134d112b4bf5"
+"fp": "bf23bb2959def460"
 },
 "Roots of Life": {
 "clauses": 4,
@@ -83261,7 +83261,7 @@
 },
 "Rotating Fireplace": {
 "clauses": 6,
-"fp": "398164c825040ce4"
+"fp": "b9e442e0fda5e096"
 },
 "Rotcrown Ghoul": {
 "clauses": 2,
@@ -83273,7 +83273,7 @@
 },
 "Rotisserie Elemental": {
 "clauses": 7,
-"fp": "a6dfc470ca2085c2"
+"fp": "85a51ada69df2823"
 },
 "Rotlung Reanimator": {
 "clauses": 2,
@@ -83289,7 +83289,7 @@
 },
 "Rottenmouth Viper": {
 "clauses": 5,
-"fp": "883ee934433a7a0b"
+"fp": "cec48c939c14d4f0"
 },
 "Rotting Giant": {
 "clauses": 2,
@@ -83397,7 +83397,7 @@
 },
 "Rowdy Research": {
 "clauses": 2,
-"fp": "bdcf2d1daac642b5"
+"fp": "8ad93583df592573"
 },
 "Rowdy Snowballers": {
 "clauses": 3,
@@ -83493,7 +83493,7 @@
 },
 "Rubblehulk": {
 "clauses": 3,
-"fp": "202eb57281cdfb76"
+"fp": "5672a25e9badb75a"
 },
 "Rubinia Soulsinger": {
 "clauses": 3,
@@ -83889,7 +83889,7 @@
 },
 "Runner's Bane": {
 "clauses": 4,
-"fp": "b70adad903fa24a7"
+"fp": "68a13f3f547e10bd"
 },
 "Rupture": {
 "clauses": 2,
@@ -84029,7 +84029,7 @@
 },
 "Rusting Golem": {
 "clauses": 2,
-"fp": "3fcfe24111c5ce03"
+"fp": "6c2119efe73573c4"
 },
 "Rustler Rampage": {
 "clauses": 4,
@@ -84997,7 +84997,7 @@
 },
 "Sandman, Shifting Scoundrel": {
 "clauses": 4,
-"fp": "5612b1a6a808264b"
+"fp": "c0307bf5bafd4652"
 },
 "Sands of Delirium": {
 "clauses": 2,
@@ -85505,7 +85505,7 @@
 },
 "Sautekh Immortal": {
 "clauses": 2,
-"fp": "852378d17c6baaef"
+"fp": "3f7286ba42c3c3a9"
 },
 "Savaen Elves": {
 "clauses": 2,
@@ -86173,7 +86173,7 @@
 },
 "Scion of the Wild": {
 "clauses": 1,
-"fp": "de54921e534e2403"
+"fp": "c2d94316650aedf9"
 },
 "Scolding Administrator": {
 "clauses": 6,
@@ -86337,7 +86337,7 @@
 },
 "Scourge of Skola Vale": {
 "clauses": 4,
-"fp": "23c137f461a9f4c8"
+"fp": "f24ec1b4b0f4658c"
 },
 "Scourge of Valkas": {
 "clauses": 5,
@@ -86349,7 +86349,7 @@
 },
 "Scourge of the Skyclaves": {
 "clauses": 5,
-"fp": "a5a7066dfdd5763a"
+"fp": "973b9cc28780fab2"
 },
 "Scourge of the Throne": {
 "clauses": 6,
@@ -86821,7 +86821,7 @@
 },
 "Sea Legs": {
 "clauses": 4,
-"fp": "74574662c091a307"
+"fp": "ee61d980be534667"
 },
 "Sea Scryer": {
 "clauses": 4,
@@ -87217,7 +87217,7 @@
 },
 "Secure Detention": {
 "clauses": 4,
-"fp": "ee4573f75f4052e6"
+"fp": "8988ef49c4dcad4b"
 },
 "Secure the Scene": {
 "clauses": 2,
@@ -87677,7 +87677,7 @@
 },
 "Selfless Exorcist": {
 "clauses": 3,
-"fp": "dd700e1b80ac3bfa"
+"fp": "cf0d241bc6393dbd"
 },
 "Selfless Police Captain": {
 "clauses": 3,
@@ -87957,7 +87957,7 @@
 },
 "Seraph of the Masses": {
 "clauses": 3,
-"fp": "a804c14a48605784"
+"fp": "a916c48c1374e178"
 },
 "Seraph of the Scales": {
 "clauses": 6,
@@ -88045,7 +88045,7 @@
 },
 "Serpent of the Endless Sea": {
 "clauses": 2,
-"fp": "cc5f540b636dbc8a"
+"fp": "bd7133790533edbd"
 },
 "Serpent of the Pass": {
 "clauses": 3,
@@ -88101,7 +88101,7 @@
 },
 "Serra Avatar": {
 "clauses": 3,
-"fp": "8dc1b342f0f30490"
+"fp": "4e1e3a30a0cab09e"
 },
 "Serra Avenger": {
 "clauses": 3,
@@ -88145,7 +88145,7 @@
 },
 "Serra's Boon": {
 "clauses": 3,
-"fp": "14372128398649f3"
+"fp": "7bc15cfbcc94e33b"
 },
 "Serra's Embrace": {
 "clauses": 2,
@@ -88377,7 +88377,7 @@
 },
 "Sewer Nemesis": {
 "clauses": 5,
-"fp": "4eecb574eb7c13dc"
+"fp": "42de2a4780c13d99"
 },
 "Sewer Rats": {
 "clauses": 3,
@@ -88777,7 +88777,7 @@
 },
 "Shape of the Wiitigo": {
 "clauses": 6,
-"fp": "0be14a362eeec54e"
+"fp": "33b835c4f23a1617"
 },
 "Shape the Sands": {
 "clauses": 2,
@@ -88957,7 +88957,7 @@
 },
 "Shattered Ego": {
 "clauses": 4,
-"fp": "895d0f69b9c254a1"
+"fp": "5b20c0d36263a8de"
 },
 "Shattered Landscape": {
 "clauses": 7,
@@ -89901,7 +89901,7 @@
 },
 "Shrine of Boundless Growth": {
 "clauses": 4,
-"fp": "0c32ee052bea8ac0"
+"fp": "78e86a5993c44133"
 },
 "Shrine of Burning Rage": {
 "clauses": 4,
@@ -89913,11 +89913,11 @@
 },
 "Shrine of Loyal Legions": {
 "clauses": 4,
-"fp": "4b08b304052dde53"
+"fp": "57f72d02744a7ab6"
 },
 "Shrine of Piercing Vision": {
 "clauses": 5,
-"fp": "87704d0cf3edfaa4"
+"fp": "ac8a81edbb72f1a9"
 },
 "Shrine of the Forsaken Gods": {
 "clauses": 6,
@@ -90113,7 +90113,7 @@
 },
 "Siege Striker": {
 "clauses": 4,
-"fp": "50c75a8c9b7ee2d7"
+"fp": "02bf19a0acceceb7"
 },
 "Siege Veteran": {
 "clauses": 4,
@@ -90189,7 +90189,7 @@
 },
 "Sigarda's Splendor": {
 "clauses": 6,
-"fp": "534806d7c5ea1707"
+"fp": "3e0192550f717079"
 },
 "Sigarda's Summons": {
 "clauses": 1,
@@ -90269,7 +90269,7 @@
 },
 "Sigil of Distinction": {
 "clauses": 3,
-"fp": "34fa6936b14c913c"
+"fp": "88d319f744488827"
 },
 "Sigil of Myrkul": {
 "clauses": 5,
@@ -90713,7 +90713,7 @@
 },
 "Silverwing Squadron": {
 "clauses": 5,
-"fp": "32e4909945f7f68e"
+"fp": "9de56aedd5953c1d"
 },
 "Silvos, Rogue Elemental": {
 "clauses": 3,
@@ -90857,7 +90857,7 @@
 },
 "Singing Bell Strike": {
 "clauses": 6,
-"fp": "b87f98fc38171d03"
+"fp": "ceeb86af424dba9d"
 },
 "Single Combat": {
 "clauses": 3,
@@ -90925,7 +90925,7 @@
 },
 "Sinking Feeling": {
 "clauses": 4,
-"fp": "32584d94470f3824"
+"fp": "0979dd12d030315c"
 },
 "Sins of the Past": {
 "clauses": 3,
@@ -91037,7 +91037,7 @@
 },
 "Sisterhood of Karn": {
 "clauses": 3,
-"fp": "d64fc8326ef13417"
+"fp": "b3a75f1dc6890bd8"
 },
 "Sisters of Stone Death": {
 "clauses": 6,
@@ -91473,7 +91473,7 @@
 },
 "Skull Storm": {
 "clauses": 4,
-"fp": "3ad3626c8125559a"
+"fp": "26504e2fa1dc7c98"
 },
 "Skull of Orm": {
 "clauses": 2,
@@ -91897,7 +91897,7 @@
 },
 "Skyshroud War Beast": {
 "clauses": 4,
-"fp": "6f35ec5749ef6a1d"
+"fp": "a8c70fee477d30b0"
 },
 "Skyskipper Duo": {
 "clauses": 5,
@@ -92133,11 +92133,11 @@
 },
 "Sleep Magic": {
 "clauses": 6,
-"fp": "19cde786ae86b1bb"
+"fp": "1f972718e412c209"
 },
 "Sleep Paralysis": {
 "clauses": 4,
-"fp": "d55298a74705bc14"
+"fp": "75165c02c49a6df4"
 },
 "Sleep of the Dead": {
 "clauses": 4,
@@ -92145,7 +92145,7 @@
 },
 "Sleep with the Fishes": {
 "clauses": 4,
-"fp": "fd81074a67d44670"
+"fp": "155c6305b62b7ae1"
 },
 "Sleep-Cursed Faerie": {
 "clauses": 4,
@@ -92169,7 +92169,7 @@
 },
 "Sleeping Potion": {
 "clauses": 6,
-"fp": "c5ea718177910bd9"
+"fp": "4aa1601c9d03fbfc"
 },
 "Sleight of Hand": {
 "clauses": 2,
@@ -92705,7 +92705,7 @@
 },
 "Snap Judgment": {
 "clauses": 2,
-"fp": "39be938fbdd7d9cc"
+"fp": "7b4432e9ae65d5ec"
 },
 "Snapback": {
 "clauses": 2,
@@ -92829,7 +92829,7 @@
 },
 "Snow Devil": {
 "clauses": 3,
-"fp": "3908828315004c10"
+"fp": "fc025c5eafaab91d"
 },
 "Snow Hound": {
 "clauses": 2,
@@ -92893,7 +92893,7 @@
 },
 "So Shiny": {
 "clauses": 6,
-"fp": "0edd010eca020a42"
+"fp": "05712729a0c92e67"
 },
 "So Tiny": {
 "clauses": 4,
@@ -93053,7 +93053,7 @@
 },
 "Solarion": {
 "clauses": 3,
-"fp": "ce34b3481a01700a"
+"fp": "84b1eff43530d7d3"
 },
 "Sold Out": {
 "clauses": 3,
@@ -93369,7 +93369,7 @@
 },
 "Soramaro, First to Dream": {
 "clauses": 4,
-"fp": "0b5264365a73470d"
+"fp": "cf602af0fb5b0e70"
 },
 "Soratami Cloud Chariot": {
 "clauses": 4,
@@ -93673,7 +93673,7 @@
 },
 "Soul of Eternity": {
 "clauses": 2,
-"fp": "ec57ef36b72f6163"
+"fp": "5816bcbc55431320"
 },
 "Soul of Innistrad": {
 "clauses": 5,
@@ -93797,7 +93797,7 @@
 },
 "Soulcatchers' Aerie": {
 "clauses": 3,
-"fp": "4d851c193d20b841"
+"fp": "1fbc67f4cb543f46"
 },
 "Soulcoil Viper": {
 "clauses": 3,
@@ -93837,7 +93837,7 @@
 },
 "Soulless One": {
 "clauses": 1,
-"fp": "30757a721440b8e8"
+"fp": "933dfd8a090527ad"
 },
 "Soulless Revival": {
 "clauses": 2,
@@ -94285,7 +94285,7 @@
 },
 "Spectral Cloak": {
 "clauses": 2,
-"fp": "6a0b037e225bad80"
+"fp": "b00dac7ab829ffc5"
 },
 "Spectral Deluge": {
 "clauses": 2,
@@ -94329,7 +94329,7 @@
 },
 "Spectral Prison": {
 "clauses": 4,
-"fp": "4139307780ce9e68"
+"fp": "ca9ddef2aec0a23c"
 },
 "Spectral Procession": {
 "clauses": 1,
@@ -94653,7 +94653,7 @@
 },
 "Sphinx of the Guildpact": {
 "clauses": 3,
-"fp": "fcd76084d04b5836"
+"fp": "fcd73c9e383155a2"
 },
 "Sphinx of the Revelation": {
 "clauses": 6,
@@ -95417,7 +95417,7 @@
 },
 "Splinterfright": {
 "clauses": 4,
-"fp": "b04e4537f786abb4"
+"fp": "b11a06820aabff17"
 },
 "Splintering Wind": {
 "clauses": 4,
@@ -95553,7 +95553,7 @@
 },
 "Sporeweb Weaver": {
 "clauses": 4,
-"fp": "0980b6edfc180185"
+"fp": "756eebf21558d955"
 },
 "Sporocyst": {
 "clauses": 6,
@@ -95849,7 +95849,7 @@
 },
 "Squelching Leeches": {
 "clauses": 1,
-"fp": "de1d9edbf9f03758"
+"fp": "749471e459f77048"
 },
 "Squire's Devotion": {
 "clauses": 4,
@@ -96261,7 +96261,7 @@
 },
 "Starlight Snare": {
 "clauses": 4,
-"fp": "d55298a74705bc14"
+"fp": "75165c02c49a6df4"
 },
 "Starling, Aerial Ally": {
 "clauses": 3,
@@ -96369,11 +96369,11 @@
 },
 "Stasis Cell": {
 "clauses": 4,
-"fp": "1b9da9a2a94de276"
+"fp": "46373eb73b6234c5"
 },
 "Stasis Cocoon": {
 "clauses": 2,
-"fp": "eea1a1baccd647d2"
+"fp": "9e605d33960b2061"
 },
 "Stasis Field": {
 "clauses": 3,
@@ -96437,7 +96437,7 @@
 },
 "Stay Hidden, Stay Silent": {
 "clauses": 8,
-"fp": "8ed2e5bf0055e35c"
+"fp": "8e05ec2abae4f0f7"
 },
 "Steadfast Armasaur": {
 "clauses": 3,
@@ -97273,7 +97273,7 @@
 },
 "Stop Cold": {
 "clauses": 5,
-"fp": "2bd00f15484ec83a"
+"fp": "f11c087eccb6caa0"
 },
 "Storage Matrix": {
 "clauses": 3,
@@ -97553,7 +97553,7 @@
 },
 "Stormwild Capridor": {
 "clauses": 4,
-"fp": "09dfbe3996538d3a"
+"fp": "67af2f8b41cabbd3"
 },
 "Stormwing Dragon": {
 "clauses": 4,
@@ -97913,7 +97913,7 @@
 },
 "Strong Back": {
 "clauses": 4,
-"fp": "e02e60b9b28a078f"
+"fp": "ecacc852205f32a9"
 },
 "Strong, the Brutish Thespian": {
 "clauses": 5,
@@ -98009,7 +98009,7 @@
 },
 "Stuck in Summoner's Sanctum": {
 "clauses": 5,
-"fp": "b0e712d2f346e5fb"
+"fp": "0f5e0a656093312a"
 },
 "Student of Ojutai": {
 "clauses": 2,
@@ -98029,7 +98029,7 @@
 },
 "Study Hall": {
 "clauses": 6,
-"fp": "779e298dfaa6fdec"
+"fp": "26369d94f789bb16"
 },
 "Study the Classics": {
 "clauses": 3,
@@ -98061,7 +98061,7 @@
 },
 "Stunning Strike": {
 "clauses": 6,
-"fp": "dcd8e7cce61bf27f"
+"fp": "378ccc4c2d2770d8"
 },
 "Stunt Double": {
 "clauses": 2,
@@ -98081,7 +98081,7 @@
 },
 "Sturmgeist": {
 "clauses": 4,
-"fp": "3c4872ae5c32450d"
+"fp": "eb5b9c8b3f2d1974"
 },
 "Stymied Hopes": {
 "clauses": 2,
@@ -98449,7 +98449,7 @@
 },
 "Summon: Esper Valigarmanda": {
 "clauses": 5,
-"fp": "5b73a01cb0bac23f"
+"fp": "6e8e7ca46ebc573e"
 },
 "Summon: Fat Chocobo": {
 "clauses": 2,
@@ -98561,7 +98561,7 @@
 },
 "Sun Clasp": {
 "clauses": 4,
-"fp": "ebc7259831faacde"
+"fp": "32143120abd06cf1"
 },
 "Sun Droplet": {
 "clauses": 6,
@@ -99009,7 +99009,7 @@
 },
 "Super-Soldier Serum": {
 "clauses": 4,
-"fp": "2397996c082550e2"
+"fp": "b0ad526388c6af97"
 },
 "Superior Foes of Spider-Man": {
 "clauses": 5,
@@ -99069,7 +99069,7 @@
 },
 "Suppression Bonds": {
 "clauses": 2,
-"fp": "820aeca86aa35fbf"
+"fp": "30db1b10a1eab0f2"
 },
 "Suppression Field": {
 "clauses": 1,
@@ -99429,7 +99429,7 @@
 },
 "Swampbenders": {
 "clauses": 2,
-"fp": "cd7122f8b748bd27"
+"fp": "35b915da860ef55d"
 },
 "Swampsnare Trap": {
 "clauses": 3,
@@ -99593,7 +99593,7 @@
 },
 "Swift Reconfiguration": {
 "clauses": 3,
-"fp": "72310243fcf4eeb6"
+"fp": "2434c6f4cff01961"
 },
 "Swift Response": {
 "clauses": 1,
@@ -100141,7 +100141,7 @@
 },
 "Séance Board": {
 "clauses": 6,
-"fp": "4b8e63953f6fdc60"
+"fp": "390489faf8d52cc9"
 },
 "T'Chaka, Venerable King": {
 "clauses": 6,
@@ -100217,7 +100217,7 @@
 },
 "Tahngarth's Rage": {
 "clauses": 3,
-"fp": "d7a8edf8eb13c6de"
+"fp": "de208b0bb712a847"
 },
 "Tahngarth, First Mate": {
 "clauses": 7,
@@ -100545,7 +100545,7 @@
 },
 "Tall as a Beanstalk": {
 "clauses": 2,
-"fp": "690e09e74b4f07d9"
+"fp": "98f7d2e9f5ab2978"
 },
 "Tallowisp": {
 "clauses": 5,
@@ -100625,7 +100625,7 @@
 },
 "Tamiyo's Compleation": {
 "clauses": 7,
-"fp": "462da2501f86dad7"
+"fp": "8d1447e7eb289f63"
 },
 "Tamiyo's Epiphany": {
 "clauses": 2,
@@ -100701,7 +100701,7 @@
 },
 "Tangle Kelp": {
 "clauses": 4,
-"fp": "cc926a2839790b24"
+"fp": "4e81aab86383602b"
 },
 "Tangle Mantis": {
 "clauses": 1,
@@ -100717,7 +100717,7 @@
 },
 "Tangle Wire": {
 "clauses": 3,
-"fp": "2b144db6d4face45"
+"fp": "4fbd4c2a791d1840"
 },
 "Tanglebloom": {
 "clauses": 2,
@@ -101901,7 +101901,7 @@
 },
 "Termagant Swarm": {
 "clauses": 3,
-"fp": "155220fc67e76f58"
+"fp": "7a2d90645d925578"
 },
 "Terminal Agony": {
 "clauses": 2,
@@ -102025,11 +102025,11 @@
 },
 "Territorial Kavu": {
 "clauses": 7,
-"fp": "ccbb8b78485af2a0"
+"fp": "9271ed926dce921a"
 },
 "Territorial Maro": {
 "clauses": 1,
-"fp": "6b402c4ec0b1a2ec"
+"fp": "7f0cc4955c87aff6"
 },
 "Territorial Roc": {
 "clauses": 1,
@@ -102229,7 +102229,7 @@
 },
 "Tezzeret's Touch": {
 "clauses": 4,
-"fp": "bbc638bb520d8247"
+"fp": "6922d75abea699ec"
 },
 "Tezzeret, Agent of Bolas": {
 "clauses": 9,
@@ -102457,7 +102457,7 @@
 },
 "The Balrog, Durin's Bane": {
 "clauses": 5,
-"fp": "7cbb1976ada87a13"
+"fp": "de9c0cd4c5e5ddb1"
 },
 "The Balrog, Flame of Udûn": {
 "clauses": 3,
@@ -103045,7 +103045,7 @@
 },
 "The Mary Janes": {
 "clauses": 2,
-"fp": "f46882a4676ac730"
+"fp": "efdc08e83d503a31"
 },
 "The Masamune": {
 "clauses": 4,
@@ -103053,7 +103053,7 @@
 },
 "The Master of Keys": {
 "clauses": 6,
-"fp": "3c192fe0500e9492"
+"fp": "10f79b3e6eb2ec8e"
 },
 "The Master of Lake-town": {
 "clauses": 5,
@@ -103157,7 +103157,7 @@
 },
 "The Mycotyrant": {
 "clauses": 4,
-"fp": "c91b0978977ebd7d"
+"fp": "3f229d3e6f479333"
 },
 "The Necrobloom": {
 "clauses": 5,
@@ -103361,7 +103361,7 @@
 },
 "The Sound of Drums": {
 "clauses": 5,
-"fp": "cd9f43c6fbded4ba"
+"fp": "c50a73ed6fa4791a"
 },
 "The Spear of Bashenga": {
 "clauses": 7,
@@ -103409,7 +103409,7 @@
 },
 "The Swarmlord": {
 "clauses": 3,
-"fp": "d46db6c6a84ee911"
+"fp": "60da31f3a83b8ed8"
 },
 "The Swarmweaver": {
 "clauses": 3,
@@ -103481,7 +103481,7 @@
 },
 "The Triumph of Anax": {
 "clauses": 3,
-"fp": "5af82f653f83b927"
+"fp": "4aed6306ffbbf935"
 },
 "The Twelfth Doctor": {
 "clauses": 3,
@@ -103705,7 +103705,7 @@
 },
 "Thief of Blood": {
 "clauses": 3,
-"fp": "057ab7c3cfdaf383"
+"fp": "31e2642d9bd875ab"
 },
 "Thief of Existence": {
 "clauses": 5,
@@ -103793,7 +103793,7 @@
 },
 "Thirst": {
 "clauses": 6,
-"fp": "f4ffd2d1c90c10d3"
+"fp": "05a0d9fbb8577aef"
 },
 "Thirst for Discovery": {
 "clauses": 2,
@@ -104089,7 +104089,7 @@
 },
 "Thought Sponge": {
 "clauses": 4,
-"fp": "cc8c16b4ec6fc429"
+"fp": "55ad8ccdad2e46a4"
 },
 "Thought Vessel": {
 "clauses": 3,
@@ -104693,7 +104693,7 @@
 },
 "Thunderclap Drake": {
 "clauses": 6,
-"fp": "c0b620ccbf24e3a9"
+"fp": "39a43c5118ced6c8"
 },
 "Thunderclap Wyvern": {
 "clauses": 3,
@@ -105037,7 +105037,7 @@
 },
 "Tidewalker": {
 "clauses": 3,
-"fp": "c7c6b67cd0cc0f6e"
+"fp": "2a03bf8fa7ed9785"
 },
 "Tidewater Minion": {
 "clauses": 5,
@@ -105405,7 +105405,7 @@
 },
 "Tishana, Voice of Thunder": {
 "clauses": 4,
-"fp": "0f66329edf0499d0"
+"fp": "c5cf56255a4d854b"
 },
 "Titan Forge": {
 "clauses": 4,
@@ -105461,7 +105461,7 @@
 },
 "Titania, Gaea Incarnate": {
 "clauses": 11,
-"fp": "d5edab4f05b1b45a"
+"fp": "03b9521c51c8f7c1"
 },
 "Titania, Nature's Force": {
 "clauses": 5,
@@ -105893,7 +105893,7 @@
 },
 "Topiary Lecturer": {
 "clauses": 3,
-"fp": "ed06d884ffec1ed9"
+"fp": "785525d302c38100"
 },
 "Topiary Panther": {
 "clauses": 2,
@@ -105977,7 +105977,7 @@
 },
 "Torgaar, Famine Incarnate": {
 "clauses": 4,
-"fp": "61656fded099741e"
+"fp": "9d28101b118a6a33"
 },
 "Torgal, A Fine Hound": {
 "clauses": 4,
@@ -106365,7 +106365,7 @@
 },
 "Tractor Beam": {
 "clauses": 5,
-"fp": "083231af9d17d2a5"
+"fp": "35829910b241dccd"
 },
 "Trade Caravan": {
 "clauses": 5,
@@ -106633,7 +106633,7 @@
 },
 "Transmogrifying Licid": {
 "clauses": 6,
-"fp": "fb78c28fed642642"
+"fp": "ef656bfc3b07fc74"
 },
 "Transmogrifying Wand": {
 "clauses": 5,
@@ -106693,7 +106693,7 @@
 },
 "Trapped in the Tower": {
 "clauses": 2,
-"fp": "e73d53d6afcb5d54"
+"fp": "cc6b374c473f1b35"
 },
 "Traproot Kami": {
 "clauses": 3,
@@ -106757,7 +106757,7 @@
 },
 "Traveling Plague": {
 "clauses": 6,
-"fp": "8d7c0a7ee895a309"
+"fp": "a593028d0755168b"
 },
 "Traverse Eternity": {
 "clauses": 1,
@@ -106793,7 +106793,7 @@
 },
 "Treacherous Link": {
 "clauses": 2,
-"fp": "1943c89a8333637a"
+"fp": "0bb66888d312d3cc"
 },
 "Treacherous Pit-Dweller": {
 "clauses": 3,
@@ -106917,7 +106917,7 @@
 },
 "Treefolk Umbra": {
 "clauses": 3,
-"fp": "0aa9030c6a736037"
+"fp": "5ac0f12ef318b76d"
 },
 "Treeguard Duo": {
 "clauses": 3,
@@ -106993,7 +106993,7 @@
 },
 "Trench Gorger": {
 "clauses": 7,
-"fp": "93bba1b3c20d930b"
+"fp": "0efe69df90696a7c"
 },
 "Trench Stalker": {
 "clauses": 2,
@@ -108017,7 +108017,7 @@
 },
 "Twitching Doll": {
 "clauses": 6,
-"fp": "5ff4ec802648c3bc"
+"fp": "b561bd07f862d48f"
 },
 "Two by Four": {
 "clauses": 3,
@@ -108265,7 +108265,7 @@
 },
 "Uktabi Wildcats": {
 "clauses": 3,
-"fp": "e15859870decc969"
+"fp": "1491b1ac6df48b98"
 },
 "Ukud Cobra": {
 "clauses": 1,
@@ -108405,7 +108405,7 @@
 },
 "Ulvenwald Hydra": {
 "clauses": 6,
-"fp": "73e99b2d406c5fcf"
+"fp": "becf478e64ee30f1"
 },
 "Ulvenwald Mysteries": {
 "clauses": 4,
@@ -108445,7 +108445,7 @@
 },
 "Umbra Stalker": {
 "clauses": 1,
-"fp": "d2f7260e9052f0ed"
+"fp": "bfb03ee4557b7716"
 },
 "Umbral Collar Zealot": {
 "clauses": 2,
@@ -108481,7 +108481,7 @@
 },
 "Unable to Scream": {
 "clauses": 4,
-"fp": "26a786c1946f059a"
+"fp": "c96be3d0cb2a52e6"
 },
 "Unagi's Spray": {
 "clauses": 4,
@@ -108829,7 +108829,7 @@
 },
 "Underworld Breach": {
 "clauses": 4,
-"fp": "65598a8254f5c3bd"
+"fp": "c72c0eccdd70d471"
 },
 "Underworld Cerberus": {
 "clauses": 4,
@@ -109113,7 +109113,7 @@
 },
 "Unlicensed Hearse": {
 "clauses": 4,
-"fp": "59824b4e1d0ce6e7"
+"fp": "d224ab8042b0c13e"
 },
 "Unlikely Aid": {
 "clauses": 2,
@@ -109221,7 +109221,7 @@
 },
 "Unquenchable Thirst": {
 "clauses": 5,
-"fp": "caf9613bca2fb006"
+"fp": "a60236122c57df00"
 },
 "Unquestioned Authority": {
 "clauses": 4,
@@ -109413,7 +109413,7 @@
 },
 "Unwilling Vessel": {
 "clauses": 5,
-"fp": "0ece619c65c4d0ca"
+"fp": "36a513255022236b"
 },
 "Unwind": {
 "clauses": 2,
@@ -109497,7 +109497,7 @@
 },
 "Urabrask's Forge": {
 "clauses": 5,
-"fp": "0c1f8f3eb3e2fd73"
+"fp": "bffffd1149386666"
 },
 "Urabrask, Heretic Praetor": {
 "clauses": 7,
@@ -109937,7 +109937,7 @@
 },
 "Valgavoth, Harrower of Souls": {
 "clauses": 5,
-"fp": "4dba5fb9c87982cf"
+"fp": "d79a323efb065790"
 },
 "Valgavoth, Terror Eater": {
 "clauses": 7,
@@ -110233,7 +110233,7 @@
 },
 "Vanguard of the Restless": {
 "clauses": 6,
-"fp": "8c9fdc923414e37d"
+"fp": "b0b99d5eeeca04d5"
 },
 "Vanguard of the Rose": {
 "clauses": 3,
@@ -110361,7 +110361,7 @@
 },
 "Vastwood Hydra": {
 "clauses": 3,
-"fp": "f585e334e1aa90ab"
+"fp": "ffafab774d5ecc42"
 },
 "Vastwood Surge": {
 "clauses": 6,
@@ -110621,7 +110621,7 @@
 },
 "Vein Drinker": {
 "clauses": 6,
-"fp": "2b4c812cdda0d942"
+"fp": "18016fbce1f7a9d4"
 },
 "Vein Ripper": {
 "clauses": 4,
@@ -110665,7 +110665,7 @@
 },
 "Venarian Gold": {
 "clauses": 7,
-"fp": "8b0b1f10ae9038e3"
+"fp": "534a1926f21df7cf"
 },
 "Vendetta": {
 "clauses": 3,
@@ -111165,7 +111165,7 @@
 },
 "Veteran Warleader": {
 "clauses": 3,
-"fp": "edfab30941d3ce2b"
+"fp": "4704544579a6a1d3"
 },
 "Veteran of the Depths": {
 "clauses": 2,
@@ -111221,7 +111221,7 @@
 },
 "Vexing Puzzlebox": {
 "clauses": 9,
-"fp": "057002821fccb192"
+"fp": "3658c2e2d7ae3db8"
 },
 "Vexing Radgull": {
 "clauses": 5,
@@ -111749,7 +111749,7 @@
 },
 "Viper's Kiss": {
 "clauses": 2,
-"fp": "11dc7f789316811f"
+"fp": "da164f9076d0d51b"
 },
 "Viper, Cruel Conspirator": {
 "clauses": 4,
@@ -111789,7 +111789,7 @@
 },
 "Viridian Joiner": {
 "clauses": 2,
-"fp": "2214e26adec70de8"
+"fp": "1cc523ff5fa7ae83"
 },
 "Viridian Longbow": {
 "clauses": 3,
@@ -112445,7 +112445,7 @@
 },
 "Volatile Stormdrake": {
 "clauses": 6,
-"fp": "40beca5be3e8ca77"
+"fp": "b929e1fdbcd40887"
 },
 "Volatile Wanderglyph": {
 "clauses": 4,
@@ -112673,7 +112673,7 @@
 },
 "Voracious Hydra": {
 "clauses": 6,
-"fp": "41d3f77dcd00d6ed"
+"fp": "45733d24e6533cda"
 },
 "Voracious Null": {
 "clauses": 3,
@@ -113109,7 +113109,7 @@
 },
 "Walking Archive": {
 "clauses": 6,
-"fp": "2e7c13bd6a215455"
+"fp": "7ed201084488e8ab"
 },
 "Walking Atlas": {
 "clauses": 2,
@@ -113753,7 +113753,7 @@
 },
 "Warden of the Grove": {
 "clauses": 4,
-"fp": "ff916fba3c62d2fd"
+"fp": "d5b33f0b5443b0a4"
 },
 "Warden of the Inner Sky": {
 "clauses": 6,
@@ -114193,7 +114193,7 @@
 },
 "Waterknot": {
 "clauses": 4,
-"fp": "d55298a74705bc14"
+"fp": "75165c02c49a6df4"
 },
 "Waterlogged Grove": {
 "clauses": 4,
@@ -114233,7 +114233,7 @@
 },
 "Watery Grasp": {
 "clauses": 4,
-"fp": "41e9947b5cc75e3a"
+"fp": "08ead063983fe590"
 },
 "Watery Grave": {
 "clauses": 3,
@@ -114261,7 +114261,7 @@
 },
 "Wave of Terror": {
 "clauses": 4,
-"fp": "38ea72293072b08d"
+"fp": "80db2e36b54e6558"
 },
 "Wave of Vitriol": {
 "clauses": 3,
@@ -114321,7 +114321,7 @@
 },
 "Wayfaring Temple": {
 "clauses": 3,
-"fp": "188fa384c2b9ae6e"
+"fp": "9f4a28dc3a3dee89"
 },
 "Waylay": {
 "clauses": 3,
@@ -114369,7 +114369,7 @@
 },
 "Weakstone's Subjugation": {
 "clauses": 6,
-"fp": "ab75f763e9e5857a"
+"fp": "ac547f2f1c69ce7c"
 },
 "Weapon Rack": {
 "clauses": 4,
@@ -114877,7 +114877,7 @@
 },
 "Whiptongue Hydra": {
 "clauses": 4,
-"fp": "59cfbd2d12ba2e29"
+"fp": "9bef92a2e87f58c6"
 },
 "Whir of Invention": {
 "clauses": 4,
@@ -115177,7 +115177,7 @@
 },
 "Wickersmith's Tools": {
 "clauses": 6,
-"fp": "1b4d96ab6fa5e663"
+"fp": "175020d14fcc0fd5"
 },
 "Widespread Brutality": {
 "clauses": 2,
@@ -115933,7 +115933,7 @@
 },
 "Winter's Rest": {
 "clauses": 5,
-"fp": "7ddd889dbd31580d"
+"fp": "f44d1af87f605b21"
 },
 "Winter, Cursed Rider": {
 "clauses": 4,
@@ -116169,11 +116169,11 @@
 },
 "Witchstalker Frenzy": {
 "clauses": 2,
-"fp": "a48b571c04343868"
+"fp": "c5ee3f91588fcb6a"
 },
 "With Great Power . . .": {
 "clauses": 3,
-"fp": "960ac5fc7087fd97"
+"fp": "50aeb69d2daac7e7"
 },
 "Withdraw": {
 "clauses": 2,
@@ -116229,7 +116229,7 @@
 },
 "Withering Hex": {
 "clauses": 4,
-"fp": "deacefe0f878d766"
+"fp": "d9095d17be6db14c"
 },
 "Withering Torment": {
 "clauses": 2,
@@ -116477,7 +116477,7 @@
 },
 "Woodcaller Automaton": {
 "clauses": 6,
-"fp": "7a8806ad8409106a"
+"fp": "4ea600f107233edf"
 },
 "Woodcloaker": {
 "clauses": 3,
@@ -118165,7 +118165,7 @@
 },
 "Zoetic Glyph": {
 "clauses": 4,
-"fp": "38c36bb6a70213ca"
+"fp": "b63f06db9f3d3709"
 },
 "Zof Shade": {
 "clauses": 2,
