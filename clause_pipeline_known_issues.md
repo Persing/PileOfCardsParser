@@ -2520,3 +2520,57 @@ extraction correctness, and must never substitute for the Phase 5
 accuracy number when reporting pipeline health. Only Phase 5 hand-
 grading (or a second independent encoder, i.e. Tier D) can catch
 wrong-but-present output; `confidence` structurally cannot.
+
+## Group J fix landed -- "another"'s sequential-multi-target misattribution
+
+Continued cleaning up the paused session's remaining-findings list
+(Incremental Growth's `excludes` misattribution) rather than mining the
+Tier-D sweep's unchecked clusters #4-25 for new findings.
+
+**Root cause.** `_excludes`'s bare-"another" rule fires on ANY "another"
+in the text (except "another player"), designed for the self-exclusion
+idiom ("another creature YOU CONTROL" -- excluding the source
+permanent from its own trigger/target filter, Genku). But "another"
+also appears as an ORDINAL in multi-target spells/effects enumerating
+distinct objects that have nothing to do with self-exclusion:
+"target creature, ANOTHER target creature, a third target creature"
+(Incremental Growth); "Target creature fights ANOTHER target creature"
+(Domri Rade, Pit Fight, and 9 more "fights" cards); "Move a +1/+1
+counter from target creature onto ANOTHER target creature" (Bioshift,
+Fate Transfer); "replacing all instances of one color word with
+ANOTHER" (8 text-changing cards). None of these have a "self" concept
+to exclude in the first place -- they're a SPELL's own multi-target
+relationship, the same class of gap already logged as the multi-target
+restriction-conflation limitation (Fire and Brimstone, Chandra
+Pyromaster, Skulduggery).
+
+**RESOLVED.** Checked at clause granularity before fixing (not just
+raw corpus text): 37 clauses have an earlier same-clause `"target
+<noun>"` before the "another" match -- every one confirmed a genuine
+second/third-target relationship, no counterexample where an earlier
+same-clause target still meant real self-exclusion. Added that check
+to `_excludes`: when "another" follows an earlier `"target <noun>"` in
+the same clause, return `None` instead of `'SELF'`. Deliberately did
+NOT invent a replacement tag for the "distinct from an already-named
+target" relationship -- no established schema field represents it (same
+class of gap as the restriction-conflation limitation), so this emits
+nothing rather than something new and unreviewed. As a side effect,
+also fixes "another player" phrased as `"another target player"`
+(Cruel Entertainment) -- the original guard's adjacency check
+(`\banother player\b`) never matched when "target" sits between the two
+words, an unnoticed blind spot in the same rule.
+
+**Verified:** all 6 gold validators at documented baseline (135/148
+tag_extractor unchanged, 147/148 type_classifier, 52/52
+numeral_extractor, 31/31 clause_splitter, 28/29 structural_linker, 0
+gold-schema problems), 0 crashes / 101,709 clauses, A3=28/A4=24/A5=33/
+A6=371 unchanged, B1-B3 clean. 63 cards changed in the snapshot diff
+(65 clause-level tag diffs, more than the 37 originally found -- the
+same-clause-earlier-target check generalizes correctly to "fights",
+counter-moving, damage-redirect, and text-replacement templates the
+narrower `"another target \w+"` search hadn't specifically counted) --
+**every single diff individually reviewed**: always exactly `excludes:
+SELF` removed, nothing else moved, and every underlying card confirmed
+a genuine two-different-object relationship. `sample_accuracy_400.jsonl`'s
+originating record (Incremental Growth, idx392) re-verified in place:
+346/400 -> 347/400 = 86.8%.

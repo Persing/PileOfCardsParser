@@ -1256,7 +1256,29 @@ def _excludes(text):
     # "another PERMANENT/CREATURE" in a trigger's own filter (Genku:
     # "another nontoken permanent you control"). Discerning Financier's
     # "Choose another player" must not get excludes=SELF.
-    if re.search(r'\banother\b', text, re.IGNORECASE) and not re.search(r'\banother player\b', text, re.IGNORECASE):
+    m = re.search(r'\banother\b', text, re.IGNORECASE)
+    if m and not re.search(r'\banother player\b', text, re.IGNORECASE):
+        # An earlier "target <noun>" in the SAME clause means "another" is
+        # ORDINAL -- distinguishing this target from one ALREADY named in a
+        # multi-target spell/effect (Incremental Growth: "target creature,
+        # ANOTHER target creature, a third target creature"; Domri Rade:
+        # "Target creature you control fights ANOTHER target creature";
+        # Cruel Entertainment: "Choose target player and ANOTHER target
+        # player" -- also catches the "another player" guard's own blind
+        # spot, since "target" sits between the two words there) -- not the
+        # self-exclusion idiom this rule exists for (a permanent excluding
+        # ITSELF from its own trigger/target filter). Checked at clause
+        # granularity: 37 corpus clauses have an earlier same-clause
+        # "target <noun>" before "another", every one confirmed a genuine
+        # second/third target relationship, not self-exclusion -- no
+        # counterexample. No replacement tag invented for this relationship
+        # (the schema has no per-target distinctness field, same class of
+        # gap as the multi-target restriction-conflation limitation already
+        # logged) -- just correctly emitting nothing rather than something
+        # actively misleading.
+        before = text[:m.start()]
+        if re.search(r'\btarget \w+', before, re.IGNORECASE):
+            return None
         return 'SELF'
     # Plural "other creatures"/"other permanents" (no leading "an") is the
     # same SELF-exclusion semantic, just pluralized (Kylox: "sacrifice any
