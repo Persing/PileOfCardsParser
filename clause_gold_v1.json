@@ -2009,7 +2009,8 @@
               "type": "ACTION",
               "tags": {
                 "target_scope": "TARGET",
-                "target_type": "CREATURE"
+                "target_type": "CREATURE",
+                "zone": "HAND"
               },
               "values": [
                 {

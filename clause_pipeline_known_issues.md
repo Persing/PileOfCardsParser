@@ -1635,3 +1635,53 @@ both the same-clause-pronoun bug (#15, a 4th instance: "them" bound to
 qualifier "with +1/+1 counters on them" (identifying which creatures the
 restriction applies to) as if the clause were granting a stat buff, which
 it isn't.
+
+### Group A fixes landed -- #28, #31, and a previously-unreachable EXILE zone value
+
+**#28 RESOLVED.** `_ZONE_MAP`'s regexes now tolerate plurals
+(`graveyards?`, `hands?`, `librar(?:y|ies)`, `battlefields?`, `command
+zones?`) instead of matching only the exact singular noun.
+
+**#31 RESOLVED.** Added `_ZONE_DESTINATION`, checked before the old
+fixed-order fallback scan: it looks for a zone word introduced by a
+`to`/`onto`/`into` preposition and, when more than one such match exists
+in the same clause, takes the LAST one -- an earlier "into X" is often
+part of a restrictive relative clause describing the object's own
+history ("a creature card put INTO A GRAVEYARD this way"), while the
+clause's own destination ("to the BATTLEFIELD") sits at the main verb,
+later in the sentence. Falls back to the original first-match-anywhere
+scan when no destination preposition is present (plain "in your
+graveyard" zone-membership clauses are unaffected).
+
+**New, unrelated to Phase 5 grading: `zone: EXILE` was declared
+vocabulary (`clause_vocabulary.py`) but had NO entry in `_ZONE_MAP` at
+all -- completely unreachable.** Found while touching this code, not
+from a graded record. Added a narrow pattern restricted to `from
+exile`/`in exile`/`to exile`/`into exile`/`onto exile` (confirmed via
+corpus grep these are the ONLY real-text shapes the zone-noun "exile"
+appears in, 187+89 instances) rather than a bare `\bexile\b`, which
+would have catastrophically false-positived on the vastly more common
+ACTION verb ("Exile target creature").
+
+**One gold entry updated as part of this fix, not a new annotation
+decision:** Inscription of Insight's "Return up to two target creatures
+to their owners' hands" had no `zone` tag in gold, with no annotator
+note explaining why -- almost certainly an accidental artifact of the
+old singular-only regex (gold was authored by matching whatever the code
+produced) rather than a deliberate call. `zone` has no owner sub-field
+by design already (documented gap), so "hands" being plural because of
+multiple possible owners doesn't change that the zone TYPE is HAND.
+Updated gold to `zone: HAND`, re-verified 135/148 (91.2%) unchanged.
+
+**Verified:** all 6 gold validators at documented baseline
+(clause_splitter F1 1.000, numeral_extractor 100%, type_classifier
+99.3%, tag_extractor 91.2%, structural_linker 96.6%, gold schema 0
+problems), 0 crashes / 101,709 clauses, A1 PASS, A2 PASS, A3=28, A4=24,
+A5=44, A6=371 sigs/731 clauses (all unchanged), B1/B2/B3 PASS. Corpus-wide
+zone distribution shifted as expected on an 8,000-card sample: GRAVEYARD
+752->450 (mis-attributed reanimation/return effects corrected away),
+BATTLEFIELD 334->550 and HAND 663->849 (recovered destinations),
+LIBRARY 877->834, EXILE 0->15 (newly reachable). 1,755 cards changed in
+the snapshot diff; spot-checked several (Greasefang Okiba Boss, Puppeteer
+Clique, Dragon Fangs, Road of Return) and all matched the intended fix
+classes exactly. Snapshot regenerated and re-verified clean.

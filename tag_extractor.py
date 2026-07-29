@@ -109,12 +109,33 @@ _PHASE_MAP = [
 ]
 
 _ZONE_MAP = [
-    (re.compile(r'\blibrary\b', re.I), 'LIBRARY'),
-    (re.compile(r'\bgraveyard\b', re.I), 'GRAVEYARD'),
-    (re.compile(r'\bhand\b', re.I), 'HAND'),
-    (re.compile(r'\bbattlefield\b', re.I), 'BATTLEFIELD'),
-    (re.compile(r'\bcommand zone\b', re.I), 'COMMAND'),
+    (re.compile(r'\blibrar(?:y|ies)\b', re.I), 'LIBRARY'),
+    (re.compile(r'\bgraveyards?\b', re.I), 'GRAVEYARD'),
+    (re.compile(r'\bhands?\b', re.I), 'HAND'),
+    (re.compile(r'\bbattlefields?\b', re.I), 'BATTLEFIELD'),
+    (re.compile(r'\bcommand zones?\b', re.I), 'COMMAND'),
+    # 'exile' as a NOUN (the zone) is only unambiguous in these two
+    # prepositional shapes ('from exile'/'in exile', checked directly
+    # against the corpus) -- a bare \bexile\b would catastrophically
+    # false-positive on the vastly more common ACTION verb ('Exile
+    # target creature'), so this stays narrow unlike every other entry
+    # here, which matches the zone noun on its own.
+    (re.compile(r'\b(?:from|in) exile\b', re.I), 'EXILE'),
 ]
+
+# A destination preposition ('to the X'/'onto X'/'into X') names the
+# clause's real target zone; some OTHER zone word present elsewhere is
+# usually just an incidental descriptor, not where the object is going
+# (Zero Point Ballad: "...put into a GRAVEYARD this way to the
+# BATTLEFIELD..." is a reanimation effect whose destination is the
+# battlefield, "graveyard" only identifies WHICH card). Checked before
+# the fixed-order fallback scan below so it always wins when both are
+# present. 'exile' is included here (unlike _ZONE_MAP's narrow
+# from/in-only pattern) because 'to/into/onto exile' is unambiguously
+# the zone, never the verb.
+_ZONE_DESTINATION = re.compile(
+    r"\b(?:to|onto|into)\b[^.]{0,30}?\b(librar(?:y|ies)|graveyards?|hands?|battlefields?|command zones?|exile)\b",
+    re.IGNORECASE)
 
 # noun -> target_type. Longer/more specific phrases first so 'creature
 # token' doesn't get caught by a bare 'token' before 'creature' can match,
@@ -892,6 +913,19 @@ def _zone(text):
     # duration idiom, not a zone the clause moves something to/from (Day of
     # the Doctor: "for as long as this Saga remains on the battlefield").
     text = re.sub(r'\bremains on the battlefield\b', '', text, flags=re.IGNORECASE)
+    # LAST destination match wins, not first -- an earlier "into X" can be
+    # part of a restrictive relative clause describing the object's own
+    # history ("a creature card put INTO A GRAVEYARD this way"), while the
+    # clause's own destination ("to the BATTLEFIELD") comes later, at the
+    # main verb (Zero Point Ballad).
+    dest_matches = list(_ZONE_DESTINATION.finditer(text))
+    if dest_matches:
+        word = dest_matches[-1].group(1).lower()
+        if word == 'exile':
+            return 'EXILE'
+        for pat, val in _ZONE_MAP:
+            if pat.search(word):
+                return val
     for pat, val in _ZONE_MAP:
         if pat.search(text):
             return val
