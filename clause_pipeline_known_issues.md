@@ -2670,3 +2670,45 @@ A6=371 unchanged, B1-B3 clean. 61 cards changed in the snapshot diff
 always exactly `bound: EXACT` -> `UP_TO` on the matched number, nothing
 else moved. `sample_accuracy_400.jsonl`'s originating record (Outland
 Colossus, idx366) re-verified in place: 348/400 -> 349/400 = 87.2%.
+
+## Group M fix landed -- "double the number of X counters" losing its real semantics
+
+Continued the remaining-findings list (Voracious Hydra's `values`).
+
+**Root cause.** "Double the number of +1/+1 counters on this creature"
+has no leading quantifier word (a/an/X/that many/a number of/NUM)
+before "+1/+1 counters" -- "double the number of" is a MULTIPLIER
+phrase, not a quantity phrase -- so it matched none of the
+counter-specific rules and fell through to the generic bare +N/+M delta
+rule, producing `power_delta=1, toughness_delta=1`. Actively wrong: that
+represents a one-time +1/+1 stat grant, a completely different effect
+from doubling an existing, variable counter count.
+
+**RESOLVED.** Checked all 53 corpus instances of "double the
+number/amount of ... counter(s)" before writing anything -- every one
+is this exact counter-doubling idiom (mostly +1/+1 counters, plus
+"time counters", "growth counters", and "each kind of counter" -- a
+multi-type variant with no single counter-type name to extract, given
+the same `counter_count` role since no established vocabulary
+distinguishes "a specific counter type" from "every counter type
+collectively"). Only "double" is ever used in the corpus (no "triple"/
+"quadruple"), so the multiplier isn't speculatively generalized past
+what's actually observed. Added a new SCALED-value rule (role=
+`counter_count`, multiplier=2) that runs before the counter-quantifier
+loop and the +N/+M delta rule, so it claims the `+1/+1` literal first
+and neither of those rules gets a chance to mis-extract it.
+
+**Verified:** all 6 gold validators at documented baseline (52/52
+numeral_extractor unaffected, 135/148 tag_extractor, 147/148
+type_classifier, 31/31 clause_splitter, 28/29 structural_linker, 0
+gold-schema problems), 0 crashes / 101,709 clauses, A3=28/A4=24/A5=33/
+A6=371 unchanged, B1-B3 clean. 49 cards changed in the snapshot diff
+(50 value-level diffs) -- **every single diff individually reviewed**:
+always the wrong power_delta/toughness_delta pair replaced by the
+correct SCALED counter_count value, with any OTHER unrelated value in
+the same clause (Zimone's "up to two target creatures" count, Fangs of
+Kalonia's separate counter_count literal, Omnivorous Flytrap's
+graveyard-count threshold, Lily Bowen's power threshold) correctly
+preserved untouched alongside it. `sample_accuracy_400.jsonl`'s
+originating record (Voracious Hydra, idx367) re-verified in place:
+349/400 -> 350/400 = 87.5%.

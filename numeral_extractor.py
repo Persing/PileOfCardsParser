@@ -219,6 +219,32 @@ def extract_values(text: str, kind_hint: str = None) -> list:
         values.append(_scaled(role, mult, m.group(0)))
         mask(m.span())
 
+    # SCALED: 'double the number/amount of <counter-type> counters' --
+    # doubles an EXISTING, variable counter count, not a one-time delta
+    # (Voracious Hydra: 'Double the number of +1/+1 counters on this
+    # creature' was falling through to the generic bare +N/+M delta rule,
+    # producing power_delta=1/toughness_delta=1 -- actively wrong, implying
+    # a one-time +1/+1 grant rather than doubling whatever count is already
+    # there). Must run before the counter-quantifier loop and the +N/+M
+    # delta rule below, both of which would otherwise consume the literal
+    # '+1/+1' inside this phrase first. 'each kind of counter' (Aetheric
+    # Amplifier, Vorel of the Hull Clade) has no single counter-type name to
+    # extract, so it's handled as the same role (no established vocabulary
+    # distinguishes "some specific counter type" from "every counter type
+    # collectively" -- both are just 'counter_count'). Checked all 53
+    # corpus instances of 'double the number/amount of' before writing
+    # this: every one is this exact counter-doubling idiom, only "double"
+    # ever observed (no "triple"/"quadruple" in the corpus, so not
+    # speculatively generalized past the multiplier actually seen).
+    m = re.search(
+        r'\bdouble the (?:number|amount) of\s+(?:each kind of\s+counter|([+\-−]?\d+/[+\-−]?\d+|[a-z]+)\s+counters?)\b',
+        masked, re.IGNORECASE)
+    if m:
+        ctype = (m.group(1) or '').lower()
+        role = 'shield_counter_count' if ctype == 'shield' else 'counter_count'
+        values.append(_scaled(role, 2, m.group(0)))
+        mask(m.span())
+
     # N <counter-type> counter(s) -- 'a shield counter', 'two +1/+1 counters',
     # 'X +1/+1 counters'. MUST run before the bare +N/+M delta rule below, or
     # the '+1/+1' inside 'a +1/+1 counter' gets consumed there first and this
