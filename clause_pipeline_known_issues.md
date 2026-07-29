@@ -1937,3 +1937,126 @@ confidence). The remaining 3 flips (50, 130, 135) were pre-existing
 findings from an earlier part of this multi-session effort (the
 type_classifier/`_EQUIP_SUBTYPE_LINE`/card-name-as-object fixes),
 confirmed here as a side effect of the same re-run, not new work.
+
+### Phase 5 COMPLETE: all 400 records graded, final 73.8% -> 83.0%
+
+Finished hand-grading records 210-399 (190 records, three batches),
+completing the full 400-record random sample. Final result:
+**332/400 = 83.0% (95% CI [79.0%, 86.4%])**, up from the pre-fix-group
+73.8%. All records were re-graded against CURRENT (post-fix-group)
+pipeline output -- `pipeline_tags`/`pipeline_values` for 210-399 were
+refreshed via a fresh `process_card` pass before grading (9 of 190
+changed vs. the original sweep-time capture; none of them were graded
+before, so no re-verification bookkeeping was needed there, unlike
+0-209).
+
+**This final push surfaced several NEW high-value findings beyond the
+four fix groups already landed, none yet fixed:**
+
+**Comma-name self-reference bug (CONFIRMED, 2 corpus instances found:
+Kumena Tyrant of Orazca, Marath Will of the Wild).** Any card whose
+LEGAL NAME contains a comma ("Name, Title") but whose oracle text
+self-references by the shortened form (MTG's own mandatory templating
+convention) fails every self-reference check in `tag_extractor.py` --
+the card-name-as-subject/object SELF detection requires an exact prefix
+match against the FULL `card_name` string, and `clause_pipeline.py`'s
+own name-masking only fires when the full name appears verbatim in the
+oracle text, which it never does for these cards. Verified directly:
+passing the short name manually produces the correct SELF tag; the
+full legal name does not. **~2,632 of 29,601 corpus cards (~9%) have a
+comma in their name** -- this plausibly affects every one of them
+whenever their oracle text self-references by the short form, which is
+a load-bearing MTG rule, not an edge case. Likely the single highest-
+value unfixed finding from this whole session.
+
+**The "this X" SELF-check and bare-"each" ALL-check blacklist approach
+is structurally the wrong shape, not missing one more exclusion.**
+Across this session's grading, SIX distinct non-object nouns needed
+adding to the "this X" exclusion tuple one at a time (turn, way, phase,
+ability, combat, and now **game**, found at idx376 -- "this game" in
+Genesis Storm), and FIVE distinct shapes of bare "each" needed excluding
+from the ALL-rule (each turn, each of their turns, "X are each Y",
+"hexproof from each color", plus the ones already fixed). Every new
+grading batch found at least one more. Recommend restructuring both as
+ALLOWlists (only fire when the matched noun is a genuine game-object
+class -- creature/artifact/permanent/card/spell/player/enchantment/
+etc.) instead of continuing to patch a growing blacklist of temporal/
+abstract/meta nouns that will never be exhaustively enumerated this way.
+
+**VALUE-computation-tail leaks (#30's bug class) confirmed spreading
+to `_zone`, not just `_target_scope`/`_restriction`.** Two fresh
+instances found this batch: Doubtless One's "equal to the number of
+Clerics ON THE BATTLEFIELD" (zone=BATTLEFIELD spuriously derived from
+the VALUE tail) and Genesis Storm's "cast your commander FROM THE
+COMMAND ZONE this game" (zone=COMMAND, same class). Also one instance
+hitting the PRIMARY "this X" SELF check itself: Banner of Kinship's
+"Creatures you control...get +1/+1 for each fellowship counter ON THIS
+ARTIFACT" produces the badly wrong target_scope=SELF (should be ALL)
+because "this artifact" in the VALUE tail matches the this-X rule
+BEFORE the ALL-rule ever gets a chance to fire on "creatures you
+control". #30's original fix only covered `_target_scope`'s ALL-rule
+and two `_restriction` rules -- this gap spans at least 4 call sites now
+(`_target_scope`'s SELF path, `_target_scope`'s ALL path, `_restriction`
+x2, `_zone`), all with the same untreated root cause.
+
+**`_infer_role` is scoped to the whole clause, not to each individual
+number -- confirmed as a real, not just theoretical, source of wrong
+values, twice.** Ranger of Eos's "up to TWO creature cards with mana
+value 1 OR LESS" tags the count '2' as `mv_threshold` (should be
+`count`) purely because "mana value" appears anywhere in the clause.
+Worse, Gastal Thrillseeker's "deals 1 DAMAGE to target opponent and you
+gain 1 LIFE" tags BOTH numbers `role=damage`, actively mislabeling the
+life-gain value. `_infer_role`'s keyword-priority lookup runs once per
+clause and is applied uniformly to every LITERAL match found, rather
+than being scoped to each number's own local text window (the way the
+already-existing #11 fix scoped `_infer_role` for the bare-number
+fallback specifically, but the module's docstring already flagged "4
+other call sites, each has a gold case relying on whole-clause scope" --
+this generalizes that warning from theoretical to two confirmed corpus
+bugs).
+
+**`modality: MUST` is declared vocabulary with ZERO emissions across
+the entire 101,709-clause corpus -- completely unreachable, same class
+as the EXILE zone gap fixed earlier this session.** Jurin's "must be
+blocked if able" is the concrete example; `_restriction_kind` only
+recognizes "can't"/"cannot" and "only...can", nothing for "must".
+
+**Smaller, single/double-instance findings, not chased further:**
+"Enchanted X...it/its" same-clause self-reference (3 confirmed
+instances: Encrust, Mesmerizing Dose, Clutch of Undeath -- same bug
+class as the already-fixed card-name/target-X/this-X shapes, just for
+the very common Aura "Enchanted creature" idiom, never covered); the
+card-name-as-subject SELF check has no "X deals...to Y" agent-vs-patient
+exclusion (Nine-Fingers Keene, parallel gap to the already-fixed generic
+"this X" version); bare "other X" (plural) not recognized by `_excludes`
+alongside "another X" (singular) (Kylox); compound "X and Y you control"
+not matching the ALL-scope regex (Sorin, Vengeful Bloodlord) though a
+DIFFERENT rule (`_BARE_PLURAL_MASS`) does handle some compound subjects
+(Caterwauling Boggart); "more than N" not recognized by `_local_bound`
+(Outland Colossus); "double the number of X counters" falling through
+to a badly-wrong generic bare-P/T-delta match instead of any
+SCALED/COUNT representation (Voracious Hydra); compound multi-target
+clauses where a single `restriction` field can't represent two
+differently-restricted targets (Fire and Brimstone, Chandra Pyromaster,
+Skulduggery -- 3 instances, a real schema-shape limitation not a bug
+per se); "another" in `_excludes` likely misattributed on a
+multi-target SPELL where it means inter-target distinctness rather than
+self-exclusion (Incremental Growth); a 3rd confirmed instance of the
+nested-quoted-granted-ability clause-splitting defect (Compulsory Rest,
+already tracked); bare plural subject with no "all"/"each"/"you
+control" qualifier not triggering ALL (The Second Doctor's "Players
+have no maximum hand size"); a Class-card level-tier header ("Level 2")
+getting a spurious `count` value from its own tier number.
+
+**How to apply:** none of this session's newly-surfaced findings (as
+opposed to the four already-fixed groups) have been fixed yet. Given
+the volume, recommend prioritizing by scale when picking this back up:
+the comma-name bug (~9% of the corpus) and the this-X/each blacklist
+restructure (6+5 confirmed shapes and still growing) look like the
+highest-leverage next targets, followed by the `_infer_role` per-number
+scoping fix (confirmed wrong on two different role pairs already) and
+extending #30's VALUE-tail exclusion to `_zone` and the this-X SELF
+path. `sample_accuracy_400.jsonl` is now fully graded (400/400) with a
+`grade.notes` rationale on every record -- read it directly for the
+complete list of individually-flagged findings, this summary only
+covers the ones judged generalizable enough to name here.
