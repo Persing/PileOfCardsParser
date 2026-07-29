@@ -2368,3 +2368,70 @@ by transition type before trusting a "gold passed, crash sweep clean"
 result -- gold's 52 clauses and a handful of manually-checked examples
 would have missed both the 266-instance and the ~40-instance regressions
 here.
+
+## Group I fix landed -- "Level N" tier-header spurious `count` value
+
+Picked the next item off the same remaining-findings list by corpus
+leverage: cross-checked the candidates (`_infer_role`'s `"more than N"`
+bound gap, `"double the number of X counters"`, the bare-plural-subject
+ALL gap, the Class-card `"Level N"` header, the sequential-multi-target
+`"another"` misattribution) against both the full 29,601-card corpus
+and the actual 6,000-unit sample used in the Tier-D LLM-oracle sweep
+(`validate_corpus_llmoracle.build_sample(4000, 2000)`, deterministic via
+its seeded RNG). The `"Level N"` header was the clear leader on both
+measures -- 60 full-corpus cards, and the single most-repeated unit in
+the entire 6k sample (`'Level 2'`, n=68) -- with a root cause fully
+understood before touching any code.
+
+**Root cause, confirmed by direct inspection.** Class-enchantment
+ability lines like `"{3}{U}: Level 2"` split correctly into a COST
+clause (`{3}{U}`) plus a leftover ACTION clause whose entire text is
+just `"Level 2"` -- a level-TIER IDENTIFIER, not an effect. The generic
+bare-number LITERAL fallback (the same code path Group H just touched)
+had no way to know that, so it tagged the leftover `"2"` a plain
+`count` value. The identical root cause also hit `"When this Class
+becomes level 2"` TRIGGER clauses (the `2` there is which level was
+reached, not a quantity), and Level-Up creatures' `"LEVEL N-M"`/`"LEVEL
+N+"` tier headers (Zulaport Enforcer's `"LEVEL 1-2"` got BOTH `count=1`
+AND `count=2`).
+
+**RESOLVED.** Checked every one of the 131 corpus occurrences of
+`"level <digit>"` before touching anything (per this project's
+standing corpus-check-before-fixing discipline) -- all 131 are one of
+these same two mechanics, none is a real quantity anywhere in the
+corpus. Added a mask for `\blevel\s+\d+(?:\s*[-–—]\s*\d+)?\+?` in
+`numeral_extractor.extract_values`, alongside the existing
+quote-substring and mana-brace masks, so the generic fallback never
+sees these digits as extractable content. Deliberately did NOT touch
+`clause_splitter.py`'s clause-shape (leaving `"Level 2"` as its own
+ACTION clause with empty tags) -- the documented finding was specifically
+about the spurious VALUE, and the empty-tags-and-values clause is
+already handled correctly downstream (confidence honestly reports
+UNCLASSIFIED for it, same as any other no-signal clause).
+
+**Verified:** all 6 gold validators at documented baseline (52/52
+numeral_extractor unaffected, 135/148 tag_extractor, 147/148
+type_classifier, 31/31 clause_splitter, 28/29 structural_linker, 0
+gold-schema problems), 0 crashes / 101,709 clauses, A3=28/A4=24/A5=33/
+A6=371 unchanged, B1-B3 clean. 60 cards changed in the snapshot diff --
+**every single one individually confirmed**: 52 clause-level `values`
+diffs, every one a level-tier value correctly emptied to `[]`, plus 68
+`confidence` fields flipping `RULE` -> `UNCLASSIFIED` as the honest,
+expected downstream consequence (a clause with no surviving tags AND no
+surviving values correctly reports nothing-learned, per this pipeline's
+own existing confidence rule) -- no OTHER field moved on any of the 60
+cards. `sample_accuracy_400.jsonl`'s originating record (Fortune
+Teller's Talent, idx361, the exact card that first surfaced this
+finding) re-verified in place: 345/400 -> 346/400.
+
+**Side note, not caused by this fix, worth not conflating:** measuring
+the corpus-wide RULE/UNCLASSIFIED split while verifying this landed at
+98.05%/1.95%, well above this doc's much older "95.1%/4.9%" note from
+early in the project (`## Second pass -- confidence, review queue,
+cross-oracle` above) -- that gap is the CUMULATIVE effect of every
+fix landed since that note was written, not this session's doing. This
+fix alone moves the split the other way by a hair (RULE -68 clauses,
+~0.07%), trading a fractionally lower coverage number for 68 clauses
+that now honestly report nothing-learned instead of silently reporting
+a wrong value under a passing `RULE` badge -- the right trade per this
+project's stated priority (rigor over raw gap-count/coverage progress).

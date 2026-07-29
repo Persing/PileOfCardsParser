@@ -152,6 +152,20 @@ def extract_values(text: str, kind_hint: str = None) -> list:
     # are unaffected.
     masked = re.sub(r'\{[^}]*\}', lambda m: ' ' * len(m.group(0)), masked)
 
+    # "Level N" / "LEVEL N-M" / "LEVEL N+" is a Class-ability or Level-Up
+    # creature TIER IDENTIFIER, never a real extractable quantity. Checked
+    # every corpus occurrence of "level <digit>" (131 across 60 cards): every
+    # single one is either a Class card's own bare "{cost}: Level N"
+    # ability-name line (left over after the cost splits off) or its
+    # "becomes level N" trigger, or a Level Up creature's "LEVEL N-M"/
+    # "LEVEL N+" tier header -- none is a real quantity. Masked so the
+    # generic fallback below doesn't turn a level number into a spurious
+    # `count` value (Stormchaser's Talent's bare "Level 2" clause getting
+    # count=2; Zulaport Enforcer's "LEVEL 1-2" tier header getting BOTH
+    # count=1 and count=2).
+    masked = re.sub(r'\blevel\s+\d+(?:\s*[-–—]\s*\d+)?\+?',
+                     lambda m: ' ' * len(m.group(0)), masked, flags=re.IGNORECASE)
+
     def mask(span):
         nonlocal masked
         s, e = span

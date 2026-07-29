@@ -861,7 +861,7 @@
 },
 "Advanced Reconstruction": {
 "clauses": 11,
-"fp": "eabc4689313af1ac"
+"fp": "359f33c169abb1e9"
 },
 "Advanced Stitchwing": {
 "clauses": 3,
@@ -2165,7 +2165,7 @@
 },
 "Alchemist's Talent": {
 "clauses": 11,
-"fp": "6368cb6a46feca93"
+"fp": "25ed491c9ba8f03e"
 },
 "Alchemist's Vial": {
 "clauses": 4,
@@ -5157,7 +5157,7 @@
 },
 "Artificer Class": {
 "clauses": 10,
-"fp": "f6af668f1ec77f9e"
+"fp": "a9637790e158d238"
 },
 "Artificer's Assistant": {
 "clauses": 3,
@@ -5205,7 +5205,7 @@
 },
 "Artist's Talent": {
 "clauses": 10,
-"fp": "8aeb84728c3e8aba"
+"fp": "1c63b4fa5ac4e721"
 },
 "Artistic Process": {
 "clauses": 5,
@@ -7269,7 +7269,7 @@
 },
 "Bandit's Talent": {
 "clauses": 11,
-"fp": "6845c8997bf03511"
+"fp": "6604fb4190ee22dc"
 },
 "Bane Alley Broker": {
 "clauses": 6,
@@ -7453,7 +7453,7 @@
 },
 "Barbarian Class": {
 "clauses": 9,
-"fp": "cea0305c2bb31c3e"
+"fp": "838cd02913aa6429"
 },
 "Barbarian General": {
 "clauses": 1,
@@ -7529,7 +7529,7 @@
 },
 "Bard Class": {
 "clauses": 10,
-"fp": "cd874fd4ba99beb5"
+"fp": "b901404a3c6809bb"
 },
 "Bard the Bowman": {
 "clauses": 4,
@@ -8361,7 +8361,7 @@
 },
 "Beastbreaker of Bala Ged": {
 "clauses": 6,
-"fp": "a310c54a3ba70fc2"
+"fp": "94918a1676e0a7a5"
 },
 "Beastcaller Savant": {
 "clauses": 4,
@@ -9485,7 +9485,7 @@
 },
 "Blacksmith's Talent": {
 "clauses": 9,
-"fp": "f47bb83950c5f91d"
+"fp": "cb2a84979680eee8"
 },
 "Blacksnag Buzzard": {
 "clauses": 3,
@@ -12657,7 +12657,7 @@
 },
 "Brimstone Mage": {
 "clauses": 9,
-"fp": "294e6adc91ec891f"
+"fp": "3b492c61115b86a0"
 },
 "Brimstone Roundup": {
 "clauses": 5,
@@ -13193,7 +13193,7 @@
 },
 "Builder's Talent": {
 "clauses": 11,
-"fp": "744572ac940df2ec"
+"fp": "27b6264a6933b324"
 },
 "Built Bear": {
 "clauses": 12,
@@ -14629,7 +14629,7 @@
 },
 "Caravan Escort": {
 "clauses": 6,
-"fp": "8503798c8e95bf63"
+"fp": "a43d816a5521f311"
 },
 "Caravan Hurda": {
 "clauses": 1,
@@ -14677,7 +14677,7 @@
 },
 "Caretaker's Talent": {
 "clauses": 10,
-"fp": "6a57061d9f083dc7"
+"fp": "38a94daf10f373a6"
 },
 "Cargo Ship": {
 "clauses": 6,
@@ -17641,7 +17641,7 @@
 },
 "Cleric Class": {
 "clauses": 10,
-"fp": "f0f6f7e2f2ab9534"
+"fp": "379716ffa0af60fa"
 },
 "Cleric of Chill Depths": {
 "clauses": 2,
@@ -19465,7 +19465,7 @@
 },
 "Cool but Rude": {
 "clauses": 15,
-"fp": "ee59760b3dc7234d"
+"fp": "111d6fe5392afd0d"
 },
 "Cooped Up": {
 "clauses": 4,
@@ -19589,7 +19589,7 @@
 },
 "Coralhelm Commander": {
 "clauses": 8,
-"fp": "acee3926b47ba2de"
+"fp": "cca5af0c9648cf00"
 },
 "Coralhelm Guide": {
 "clauses": 2,
@@ -26281,7 +26281,7 @@
 },
 "Does Machines": {
 "clauses": 14,
-"fp": "fb1a5251038849f7"
+"fp": "0823fe5c857a1f31"
 },
 "Dog Umbra": {
 "clauses": 5,
@@ -28013,7 +28013,7 @@
 },
 "Druid Class": {
 "clauses": 9,
-"fp": "36cb23c0a02bf433"
+"fp": "d5e1ca3946837538"
 },
 "Druid Lyrist": {
 "clauses": 2,
@@ -29025,7 +29025,7 @@
 },
 "Echo Mage": {
 "clauses": 11,
-"fp": "15d3ccd0def384b9"
+"fp": "d47694babf494b80"
 },
 "Echo Storm": {
 "clauses": 4,
@@ -30621,7 +30621,7 @@
 },
 "Enclave Cryptologist": {
 "clauses": 10,
-"fp": "e3d8e007fe79b370"
+"fp": "cb662676e234f382"
 },
 "Enclave Elite": {
 "clauses": 3,
@@ -34809,7 +34809,7 @@
 },
 "Fighter Class": {
 "clauses": 12,
-"fp": "ee10c3bde9ee4106"
+"fp": "2dd8d92893f0cd97"
 },
 "Fighting Chance": {
 "clauses": 3,
@@ -35401,7 +35401,7 @@
 },
 "Fisher's Talent": {
 "clauses": 11,
-"fp": "3ad5bb1d3d27ce61"
+"fp": "ebbe60c0a4d06b7d"
 },
 "Fishing Gear": {
 "clauses": 7,
@@ -37073,7 +37073,7 @@
 },
 "Fortune Teller's Talent": {
 "clauses": 8,
-"fp": "239bf9d825b8c13a"
+"fp": "738bb34326733754"
 },
 "Fortune Thief": {
 "clauses": 2,
@@ -42357,7 +42357,7 @@
 },
 "Gossip's Talent": {
 "clauses": 11,
-"fp": "d2948f71ab35806d"
+"fp": "4ca34619736d0106"
 },
 "Gosta Dirk": {
 "clauses": 2,
@@ -42373,7 +42373,7 @@
 },
 "Gourmand's Talent": {
 "clauses": 10,
-"fp": "e9667b0560ec087b"
+"fp": "9e9efe72d1426ff7"
 },
 "Govern the Guildless": {
 "clauses": 3,
@@ -44253,7 +44253,7 @@
 },
 "Guul Draz Assassin": {
 "clauses": 9,
-"fp": "e70aa8e24a85ce31"
+"fp": "9e62583e10de8e6b"
 },
 "Guul Draz Mucklord": {
 "clauses": 2,
@@ -44397,7 +44397,7 @@
 },
 "Hada Spy Patrol": {
 "clauses": 8,
-"fp": "4df469b646339f1e"
+"fp": "ccc5e6ba6087f808"
 },
 "Hag Hedge-Mage": {
 "clauses": 6,
@@ -44505,7 +44505,7 @@
 },
 "Halimar Wavewatch": {
 "clauses": 6,
-"fp": "2fa2ebac28fe8bc7"
+"fp": "d2941e635f37b894"
 },
 "Haliya, Ascendant Cadet": {
 "clauses": 4,
@@ -45881,7 +45881,7 @@
 },
 "Hedron-Field Purists": {
 "clauses": 9,
-"fp": "abf044984972d02f"
+"fp": "2d4adfbc5410e15a"
 },
 "Heed the Mists": {
 "clauses": 2,
@@ -46577,7 +46577,7 @@
 },
 "Hexdrinker": {
 "clauses": 7,
-"fp": "2170b7f987640a03"
+"fp": "195992ad310edcc1"
 },
 "Hexgold Halberd": {
 "clauses": 3,
@@ -48329,7 +48329,7 @@
 },
 "Hunter's Talent": {
 "clauses": 12,
-"fp": "9b33ed307943eeaa"
+"fp": "7fdfb343ee48892f"
 },
 "Hunters' Feast": {
 "clauses": 1,
@@ -48949,7 +48949,7 @@
 },
 "Ikiral Outrider": {
 "clauses": 7,
-"fp": "0c453ded7c974484"
+"fp": "abcbe59ab85909a7"
 },
 "Ikra Shidiqi, the Usurper": {
 "clauses": 4,
@@ -50257,7 +50257,7 @@
 },
 "Innkeeper's Talent": {
 "clauses": 8,
-"fp": "48e0b79c2f46d280"
+"fp": "4501b81895eba2f4"
 },
 "Innocence Kami": {
 "clauses": 4,
@@ -50633,7 +50633,7 @@
 },
 "Intermediate Chirography": {
 "clauses": 11,
-"fp": "8a80ac12306c03d3"
+"fp": "149a023b1765213f"
 },
 "Interplanar Beacon": {
 "clauses": 7,
@@ -52513,7 +52513,7 @@
 },
 "Joraga Treespeaker": {
 "clauses": 9,
-"fp": "54885cc50d657ae1"
+"fp": "efca1da0e0459fbc"
 },
 "Joraga Visionary": {
 "clauses": 2,
@@ -52913,7 +52913,7 @@
 },
 "Kabira Vindicator": {
 "clauses": 7,
-"fp": "6a519e977d4ea5b5"
+"fp": "76e01485db0b0409"
 },
 "Kaboom!": {
 "clauses": 2,
@@ -53309,7 +53309,7 @@
 },
 "Kargan Dragonlord": {
 "clauses": 10,
-"fp": "270979d3b0b36c00"
+"fp": "d5569402769ed896"
 },
 "Kargan Dragonrider": {
 "clauses": 2,
@@ -53721,7 +53721,7 @@
 },
 "Kazandu Tuskcaller": {
 "clauses": 9,
-"fp": "231e8997c0bfc56d"
+"fp": "1b0c09014e328ce2"
 },
 "Kazarov, Sengir Pureblood": {
 "clauses": 5,
@@ -54877,7 +54877,7 @@
 },
 "Knight of Cliffhaven": {
 "clauses": 8,
-"fp": "a703374351051fef"
+"fp": "a086cd40ef8cb975"
 },
 "Knight of Dawn": {
 "clauses": 3,
@@ -56693,7 +56693,7 @@
 },
 "Leader's Talent": {
 "clauses": 11,
-"fp": "122a109d9882ca69"
+"fp": "ff9c6446eb79779a"
 },
 "Leader, Super-Genius": {
 "clauses": 3,
@@ -57613,7 +57613,7 @@
 },
 "Lighthouse Chronologist": {
 "clauses": 8,
-"fp": "40109340ee90c6fb"
+"fp": "068f15459b4b1138"
 },
 "Lightkeeper of Emeria": {
 "clauses": 4,
@@ -58753,7 +58753,7 @@
 },
 "Lord of Shatterskull Pass": {
 "clauses": 7,
-"fp": "185f70077cef558e"
+"fp": "9c358d134837d224"
 },
 "Lord of the Accursed": {
 "clauses": 3,
@@ -65045,7 +65045,7 @@
 },
 "Monk Class": {
 "clauses": 10,
-"fp": "2e4f582390c9e2e3"
+"fp": "8dbc79627d697228"
 },
 "Monk Gyatso": {
 "clauses": 2,
@@ -68493,7 +68493,7 @@
 },
 "Ninja Teen": {
 "clauses": 9,
-"fp": "7dce1857919ec5b8"
+"fp": "db7fafcfa3e649c8"
 },
 "Ninja of the Deep Hours": {
 "clauses": 3,
@@ -68529,7 +68529,7 @@
 },
 "Nirkana Cutthroat": {
 "clauses": 7,
-"fp": "845ce09bcb9ca24c"
+"fp": "76830823173c4a13"
 },
 "Nirkana Revenant": {
 "clauses": 4,
@@ -69149,7 +69149,7 @@
 },
 "Null Champion": {
 "clauses": 7,
-"fp": "a870614ef0114c63"
+"fp": "118b9241ae5392e9"
 },
 "Null Elemental Blast": {
 "clauses": 3,
@@ -71925,7 +71925,7 @@
 },
 "Paladin Class": {
 "clauses": 9,
-"fp": "a6b79caa005805fd"
+"fp": "5581da00036b1839"
 },
 "Paladin Danse, Steel Maverick": {
 "clauses": 4,
@@ -72365,7 +72365,7 @@
 },
 "Party Dude": {
 "clauses": 10,
-"fp": "8f884a2b8ee6e589"
+"fp": "c1e3f89c113f7a11"
 },
 "Party Thrasher": {
 "clauses": 7,
@@ -78573,7 +78573,7 @@
 },
 "Ranger Class": {
 "clauses": 10,
-"fp": "b6f6a9b5636247e3"
+"fp": "9befb780e004af1e"
 },
 "Ranger en-Vec": {
 "clauses": 3,
@@ -82805,7 +82805,7 @@
 },
 "Rogue Class": {
 "clauses": 9,
-"fp": "fb723d61766361f4"
+"fp": "554d41017753c122"
 },
 "Rogue Elephant": {
 "clauses": 2,
@@ -85993,7 +85993,7 @@
 },
 "Scavenger's Talent": {
 "clauses": 13,
-"fp": "e6de4f4077142e66"
+"fp": "c1d8e43b1f135dbf"
 },
 "Scavenging Harpy": {
 "clauses": 3,
@@ -91953,7 +91953,7 @@
 },
 "Skywatcher Adept": {
 "clauses": 7,
-"fp": "dae38365b7aad4a3"
+"fp": "ed52c207c4c452f8"
 },
 "Skyway Robber": {
 "clauses": 4,
@@ -93409,7 +93409,7 @@
 },
 "Sorcerer Class": {
 "clauses": 12,
-"fp": "34ef0f27cf5e9e83"
+"fp": "a60bd975e854f526"
 },
 "Sorcerer of the Fang": {
 "clauses": 2,
@@ -97465,7 +97465,7 @@
 },
 "Stormchaser's Talent": {
 "clauses": 10,
-"fp": "71e59f37fb443e0d"
+"fp": "1721ab95791c51b8"
 },
 "Stormclaw Rager": {
 "clauses": 4,
@@ -98017,7 +98017,7 @@
 },
 "Student of Warfare": {
 "clauses": 7,
-"fp": "09febcb8ac217547"
+"fp": "9edbc5cdf7d6e8b7"
 },
 "Study": {
 "clauses": 5,
@@ -106585,7 +106585,7 @@
 },
 "Transcendent Master": {
 "clauses": 8,
-"fp": "0b5bf3e44af32155"
+"fp": "efef9ef181487e44"
 },
 "Transcendent Message": {
 "clauses": 2,
@@ -108673,7 +108673,7 @@
 },
 "Under-Construction Skyscraper": {
 "clauses": 10,
-"fp": "da9fffabb3a6a4d3"
+"fp": "ccafc4ed1d10b119"
 },
 "Undercellar Myconid": {
 "clauses": 4,
@@ -113821,7 +113821,7 @@
 },
 "Warlock Class": {
 "clauses": 12,
-"fp": "825601845535787e"
+"fp": "8478a7cb97c18697"
 },
 "Warlord's Axe": {
 "clauses": 2,
@@ -116281,7 +116281,7 @@
 },
 "Wizard Class": {
 "clauses": 9,
-"fp": "d05555d550a0b74f"
+"fp": "7f282402d79032b2"
 },
 "Wizard Mentor": {
 "clauses": 2,
@@ -118317,7 +118317,7 @@
 },
 "Zulaport Enforcer": {
 "clauses": 6,
-"fp": "d06a5084e7fea72b"
+"fp": "46bcb3fb6139c227"
 },
 "Zuo Ci, the Mocking Sage": {
 "clauses": 2,
