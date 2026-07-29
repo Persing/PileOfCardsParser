@@ -2477,3 +2477,46 @@ record (idx361) updated again in place to reflect the now-tagged
 output; Phase 5's overall number is unchanged (this was already scored
 `overall_correct: true` after Group I's values fix -- this pass makes
 the tags/confidence honest too, without changing the verdict).
+
+## Confidence-reliability checkpoint -- `confidence: RULE` does not track correctness
+
+Asked to checkpoint how reliable the pipeline's own `confidence` field
+is, after three fix commits (Groups H/I + cleanup) landed. Before
+computing anything, re-verified `sample_accuracy_400.jsonl` was still
+in sync with current pipeline output -- a naive diff of stored vs fresh
+`pipeline_values` initially flagged ~74 of 400 records as changed, but
+every one was a false positive from the SAME trap this project has hit
+before: older stored records keep explicit `None`-valued keys while
+fresh extraction omits them entirely. Normalizing both sides (strip
+`None` values first) before comparing dropped that to 0 real value/tag
+diffs, plus 6 records with a stale top-level `confidence` field left
+over from an earlier session's re-verification pass (which only
+refreshed `pipeline_tags`/`pipeline_values`, not `confidence`) -- fixed
+those 6 in place, all already correctly graded, no verdict changes.
+
+**Added a permanent "CONFIDENCE RELIABILITY" section to
+`sample_accuracy_audit.py`** (stratifies the same 400-sample by
+`confidence`, Wilson interval per stratum) rather than a one-off query,
+since this is a reusable checkpoint, not a single measurement.
+
+**Result: `RULE` 339/393 = 86.3% (95% CI [82.5%, 89.3%])** --
+statistically indistinguishable from the 86.5% headline. **`UNCLASSIFIED`
+7/7 = 100%** (95% CI [64.6%, 100%], small n, but each of the 7 has an
+individually-documented rationale for why empty output is genuinely
+correct there -- not shallow grading; e.g. "This ability triggers only
+once each turn" (no schema slot exists for a repeat-limit restriction),
+"you win the game" (Thassa's Oracle, genuinely tagless), an
+additional-cost header clause with no content of its own).
+
+**Reading: `confidence` was never designed as a correctness signal, and
+this confirms it in practice.** The module's own docstring already
+said `RULE` means only "some tag or value was extracted," never
+"extraction was right" -- knowing a clause is `RULE`-tagged gives
+essentially no information about whether it's actually correct beyond
+the base rate, since RULE's accuracy matches the unconditional
+population accuracy almost exactly. A high RULE% (currently 98.12%,
+see the coverage note above) measures EXTRACTION ATTEMPTED, not
+extraction correctness, and must never substitute for the Phase 5
+accuracy number when reporting pipeline health. Only Phase 5 hand-
+grading (or a second independent encoder, i.e. Tier D) can catch
+wrong-but-present output; `confidence` structurally cannot.

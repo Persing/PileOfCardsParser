@@ -218,6 +218,27 @@ def estimate(path):
     print(f"    ({multi} of {card_n} cards had >1 clause sampled -- this is "
           f"the number consumers actually experience)")
 
+    # --- confidence reliability: does `confidence: RULE` (this pipeline's
+    # OWN "some tag or value was extracted" signal, per this file's module
+    # docstring) actually track ground-truth correctness, or does it just
+    # mean "something -- possibly wrong -- was extracted"? UNCLASSIFIED is
+    # the pipeline saying "nothing learned", so a well-calibrated signal
+    # should show UNCLASSIFIED accuracy near 100% (an empty/no-op clause is
+    # trivially "correct" at emitting nothing) and RULE accuracy close to
+    # the headline number; a RULE accuracy far below headline, or close to
+    # UNCLASSIFIED's, would mean the badge doesn't discriminate.
+    by_conf = defaultdict(list)
+    for r, ok in scored:
+        by_conf[r.get('confidence')].append(ok)
+    if len(by_conf) > 1:
+        H.section("CONFIDENCE RELIABILITY (does RULE vs UNCLASSIFIED track correctness?)")
+        for conf_val, oks in sorted(by_conf.items(), key=lambda kv: -len(kv[1])):
+            ck = sum(1 for ok in oks if ok)
+            cn = len(oks)
+            ccp, cclo, cchi = _wilson_interval(ck, cn)
+            print(f"  {conf_val or '(none)':<14} {ck}/{cn} correct  =  {100 * ccp:.1f}%  "
+                  f"(95% CI [{100 * cclo:.1f}%, {100 * cchi:.1f}%])")
+
     # --- failure breakdown, so a low number is actionable
     fail_kinds = Counter()
     for r, ok in scored:
