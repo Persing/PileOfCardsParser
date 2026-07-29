@@ -198,6 +198,11 @@ def _dedupe_hits(hits):
 # multi-target chain.
 _PLURAL_NUMBER_WORD = re.compile(r'\b(?:two|three|four|five)\b', re.I)
 
+# "Choose ONE of them/those" explicitly asserts a single pick from a
+# plural set -- contradicts distributive (per-instance) semantics no
+# matter how plural the antecedent is (Strongbox Raider).
+_SINGULAR_SELECTION = re.compile(r'\bchoose one\b', re.I)
+
 
 def _antecedent_is_plural(clause):
     if clause.get('tags', {}).get('distributive'):
@@ -395,6 +400,15 @@ def link_card(clauses):
         if clause.get('type') != 'ACTION':
             continue
         if clause['tags'].get('distributive'):
+            continue
+        # A clause whose OWN text asserts a singular selection ("Choose
+        # ONE of them") directly contradicts per-instance/distributive
+        # semantics, regardless of how plural its antecedent is --
+        # Strongbox Raider: "exile the top two cards...Choose one of
+        # them" was getting distributive=True purely from the antecedent
+        # being plural ("two"), even though this clause explicitly picks
+        # a single one, not one-per-instance.
+        if _SINGULAR_SELECTION.search(clause.get('text_span', '')):
             continue
         if chain_size.get(antecedent_idx, 0) >= 2 and _antecedent_is_plural(clauses[antecedent_idx]):
             clause['tags']['distributive'] = True

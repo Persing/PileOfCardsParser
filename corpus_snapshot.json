@@ -7221,7 +7221,7 @@
 },
 "Balshan Beguiler": {
 "clauses": 4,
-"fp": "0cb2c16a0ed4306f"
+"fp": "78e8abeeefda72ab"
 },
 "Balshan Collaborator": {
 "clauses": 3,
@@ -11093,7 +11093,7 @@
 },
 "Boggart Mob": {
 "clauses": 3,
-"fp": "03fc63c50df102ef"
+"fp": "16c752e557b6b654"
 },
 "Boggart Prankster": {
 "clauses": 2,
@@ -16225,11 +16225,11 @@
 },
 "Changeling Berserker": {
 "clauses": 3,
-"fp": "5a559c2053c1b049"
+"fp": "f1e35859cb8b20d1"
 },
 "Changeling Hero": {
 "clauses": 3,
-"fp": "6a626185fa6187f8"
+"fp": "4cbcf5da235701ed"
 },
 "Changeling Outcast": {
 "clauses": 2,
@@ -16241,7 +16241,7 @@
 },
 "Changeling Titan": {
 "clauses": 2,
-"fp": "895da607b680575b"
+"fp": "bdb3d5c4c9546256"
 },
 "Changeling Wayfinder": {
 "clauses": 6,
@@ -35245,7 +35245,7 @@
 },
 "Fireglass Mentor": {
 "clauses": 5,
-"fp": "95b3155452355123"
+"fp": "ea7b6e2523dbf138"
 },
 "Firehoof Cavalry": {
 "clauses": 3,
@@ -46481,7 +46481,7 @@
 },
 "Heroes' Hangout": {
 "clauses": 6,
-"fp": "ec29483460f8ec59"
+"fp": "b82978c0d5992b17"
 },
 "Heroes' Podium": {
 "clauses": 6,
@@ -52025,7 +52025,7 @@
 },
 "Jaya, Fiery Negotiator": {
 "clauses": 12,
-"fp": "9c735ed4e166038a"
+"fp": "8823f98935b62db6"
 },
 "Jaya, Venerated Firemage": {
 "clauses": 3,
@@ -57653,7 +57653,7 @@
 },
 "Lightning Crafter": {
 "clauses": 3,
-"fp": "8112f8beef589a83"
+"fp": "6a9835405e7119b2"
 },
 "Lightning Dart": {
 "clauses": 3,
@@ -60037,7 +60037,7 @@
 },
 "Magmatic Channeler": {
 "clauses": 6,
-"fp": "e0bf2cbc1c0a3256"
+"fp": "16881139a1228b2c"
 },
 "Magmatic Chasm": {
 "clauses": 1,
@@ -64129,7 +64129,7 @@
 },
 "Mishra's Research Desk": {
 "clauses": 5,
-"fp": "e27768299a5ccfdf"
+"fp": "26ad6ce1aae27518"
 },
 "Mishra's Self-Replicator": {
 "clauses": 4,
@@ -64221,7 +64221,7 @@
 },
 "Mistbind Clique": {
 "clauses": 5,
-"fp": "9e955d64bf20273f"
+"fp": "39e05de1d22793d2"
 },
 "Mistblade Shinobi": {
 "clauses": 3,
@@ -69009,7 +69009,7 @@
 },
 "Nova Chaser": {
 "clauses": 2,
-"fp": "1e2a579e81df43a9"
+"fp": "7c01193a804dedd8"
 },
 "Nova Cleric": {
 "clauses": 2,
@@ -72369,7 +72369,7 @@
 },
 "Party Thrasher": {
 "clauses": 7,
-"fp": "e8fe1111e964aa4a"
+"fp": "46e68f0d5da254c8"
 },
 "Pashalik Mons": {
 "clauses": 4,
@@ -82457,7 +82457,7 @@
 },
 "River Song's Diary": {
 "clauses": 6,
-"fp": "6de72fa81dc05ee0"
+"fp": "f7c029053170507d"
 },
 "River of Tears": {
 "clauses": 4,
@@ -82497,7 +82497,7 @@
 },
 "Riverwheel Sweep": {
 "clauses": 5,
-"fp": "8999cc83e8e99fb7"
+"fp": "5633a0984b93992f"
 },
 "Riverwise Augur": {
 "clauses": 3,
@@ -90333,7 +90333,7 @@
 },
 "Signal the Clans": {
 "clauses": 6,
-"fp": "7fe7ae7275c70c34"
+"fp": "bbc0195b7d0ec5ac"
 },
 "Signature Slam": {
 "clauses": 2,
@@ -97933,7 +97933,7 @@
 },
 "Strongbox Raider": {
 "clauses": 5,
-"fp": "3a825246a7ffd52a"
+"fp": "371110588c044220"
 },
 "Stronghold Arena": {
 "clauses": 8,
@@ -99081,7 +99081,7 @@
 },
 "Supreme Exemplar": {
 "clauses": 2,
-"fp": "e009e83ae10cb4d2"
+"fp": "0f88592ceb3b49b3"
 },
 "Supreme Inquisitor": {
 "clauses": 4,
@@ -101145,7 +101145,7 @@
 },
 "Tectonic Giant": {
 "clauses": 6,
-"fp": "dfb4f12062a83d1d"
+"fp": "f11837f52a2f46ec"
 },
 "Tectonic Hazard": {
 "clauses": 1,
@@ -104169,7 +104169,7 @@
 },
 "Thoughtweft Trio": {
 "clauses": 3,
-"fp": "89791b214fe9476c"
+"fp": "eaa6c09a30b13e32"
 },
 "Thousand Moons Crackshot": {
 "clauses": 4,
@@ -109333,7 +109333,7 @@
 },
 "Unstoppable Ash": {
 "clauses": 4,
-"fp": "60e7d48cad566e9a"
+"fp": "14165c55d06c085d"
 },
 "Unstoppable Ogre": {
 "clauses": 2,
@@ -113537,7 +113537,7 @@
 },
 "Wanderwine Prophets": {
 "clauses": 5,
-"fp": "e08e4e655f5b497d"
+"fp": "c6bbdf88086443f7"
 },
 "Waning Wurm": {
 "clauses": 1,
@@ -116921,7 +116921,7 @@
 },
 "Wren's Run Packmaster": {
 "clauses": 4,
-"fp": "64853cf294167def"
+"fp": "ee603c4ebbf86f28"
 },
 "Wren's Run Vanquisher": {
 "clauses": 3,
@@ -117509,7 +117509,7 @@
 },
 "You Find Some Prisoners": {
 "clauses": 5,
-"fp": "2e227f8298fb0214"
+"fp": "b715333d5a72520b"
 },
 "You Find a Cursed Idol": {
 "clauses": 5,

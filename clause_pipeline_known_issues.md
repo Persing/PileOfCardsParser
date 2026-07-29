@@ -1821,3 +1821,66 @@ Eternal Scourge's shape). 1,743 cards changed in the snapshot diff;
 spot-checked several (Pteramander, Marang River Prowler, Thunderherd
 Migration, Mind Extraction) against the intended fix classes. Snapshot
 regenerated and re-verified clean.
+
+### Group D fixes landed -- distributive guard, missing "Champion" keyword
+
+**Distributive-on-singular-selection RESOLVED.** `structural_linker`'s
+plural-antecedent propagation now skips any clause whose own text
+contains "choose one" (`_SINGULAR_SELECTION`), regardless of how plural
+or how long the reference chain off its antecedent is -- Strongbox
+Raider's "Choose one of them" no longer gets `distributive: True` just
+because its antecedent ("the top two cards") is plural.
+
+**New residual found while verifying, NOT fixed (logged, not chased):**
+the THIRD clause in the same chain -- "you may play that card" -- still
+gets `distributive: True`, and this was ALREADY true before this fix
+(confirmed via git-stash), not introduced by it. "That card" is
+anaphoric to the single card "Choose one of them" already resolved to,
+so distributive is wrong there too, but fixing it needs the chain to
+propagate a "this antecedent was singularized by an intervening choose-
+one clause" fact forward to later chain members -- a bigger structural
+change than the narrow per-clause text check this pass made. Confirmed
+via corpus spot-check (Party Thrasher, Tectonic Giant) this is the same
+shape, not a one-off.
+
+**Missing keyword ability "Champion" RESOLVED.** Added to
+`_KEYWORD_PREFIX_SWALLOW` (not `_LOCAL_KEYWORD_NAMES`, since "Champion
+an Elemental"/"Champion a Vampire"/... takes an open-ended creature-type
+parameter, the same shape as `protection from <color>` already handles)
+-- Nova Chaser's "Champion an Elemental" now gets `keyword: 'champion'`
+instead of self-flagged UNCLASSIFIED.
+
+**Verified:** all 6 gold validators at documented baseline (same numbers
+as Groups A/B/C), 0 crashes / 101,709 clauses, A1-A6/B1-B3 unchanged from
+Group C's post-fix numbers (A3=28, A4=24, A5=32, A6=371). 25 cards
+changed in the snapshot diff; spot-checked several (Party Thrasher,
+Tectonic Giant, Nova Chaser) against the intended fix classes. Snapshot
+regenerated and re-verified clean.
+
+### Session summary -- four fix groups landed, ~15 confirmed findings resolved
+
+Phase 5 hand-grading (records 0-209, 210/400 graded, last read 73.8%
+correct) surfaced a cluster of generalizable bugs, all now fixed and
+verified: #28 (plural zone regex), #29 (4+3 "this X"/word-shape false
+positives), #30 (2 VALUE-tail leaks), #31 (zone destination priority),
+a previously-unreachable `zone: EXILE` value, three `numeral_extractor`
+gaps (leading "at least N", generalized "that many", "a number of X
+counters equal to Y"), a spurious `distributive` propagation, and a
+missing keyword ("Champion"). Each group was fixed, verified against all
+6 gold validators + 0-crash corpus sweep + A1-A6/B1-B3 + a corpus-wide
+before/after distribution sanity check + spot-checked snapshot diff
+examples, then committed separately (4 commits). The Tier-D LLM-oracle
+sweep (6,000 units) also completed this session and had its top 3
+clusters read against raw responses -- see the "Tier-D corpus sweep
+completed" section above; clusters #4-24 remain unchecked.
+
+**Not yet re-run since these fixes landed:** Phase 5 hand-grading's
+accuracy estimate (73.8% as of record 209) predates all four fix groups
+-- the true current accuracy is very likely higher now that #28-#31 are
+fixed, but this hasn't been re-measured. Re-running
+`sample_accuracy_audit.py --score` won't reflect it either, since the
+already-graded records' `grade` fields are frozen at grading time, not
+re-evaluated against the fixed pipeline. A fresh random sample (or
+re-running the pipeline over the already-graded 210 clauses and checking
+how many of the specific documented failures are now fixed) would be
+needed to get an updated number.

@@ -264,6 +264,12 @@ _KEYWORD_PREFIX_SWALLOW = [
     (re.compile(r'^protection from\b', re.I), 'protection'),
     (re.compile(r'^splice onto\b', re.I), 'splice'),
     (re.compile(r'^level up\b', re.I), 'level up'),
+    # 'Champion an Elemental'/'Champion a Vampire'/... -- the creature
+    # type is an open-ended parameter (a rule-702.71 keyword ability),
+    # same shape as protection's color/type parameter (Nova Chaser, found
+    # via Phase 5 hand-grading -- correctly self-flagged UNCLASSIFIED by
+    # the pipeline's own confidence field until this entry existed).
+    (re.compile(r'^champion\b', re.I), 'champion'),
 ]
 
 # Keyword ACTIONS (rule 701), leading-anchored rather than whole-line, since
