@@ -1685,3 +1685,55 @@ LIBRARY 877->834, EXILE 0->15 (newly reachable). 1,755 cards changed in
 the snapshot diff; spot-checked several (Greasefang Okiba Boss, Puppeteer
 Clique, Dragon Fangs, Road of Return) and all matched the intended fix
 classes exactly. Snapshot regenerated and re-verified clean.
+
+### Group B fixes landed -- numeral_extractor bound/count gaps
+
+**Leading "at least N" RESOLVED.** `_local_bound` now checks a 15-char
+window before the number for "at least", symmetric with the existing
+trailing "N or more/greater" check. Widened the existing "up to" window
+from 10 to 15 chars at the same time (headroom for "at least", no
+observed effect on "up to" itself).
+
+**"that many &lt;noun&gt;" generalized past the counters-only idiom
+RESOLVED.** Added a standalone rule (after the counter-specific loop, so
+it only catches what that loop's own "that many ... counters" case
+doesn't) emitting a plain `COUNT` value with `expr_span: 'that many'`
+for any leftover bare "that many" -- Rapacious One's "create THAT MANY
+0/1 Eldrazi Spawn tokens" now gets a count value instead of none at all.
+
+**"a number of X counters equal to Y" RESOLVED.** Added `'a number of'`
+as an explicit quantifier alternative in the counter regex (checked
+before the bare `'a'` alternative it previously fell through past,
+since "a" alone left "number of" unconsumed and broke the required
+adjacency to the P/T pattern). When matched, captures the trailing
+"equal to"/"for each" expression as the count's `expr_span` instead of
+assuming a literal 1 -- Reverent Hunter's "put a NUMBER OF +1/+1
+counters on it EQUAL TO your devotion to green" now gets
+`counter_count: COUNT(equal to your devotion to green)` instead of a
+misleading `power_delta/toughness_delta: 1`.
+
+**Noted, not fixed:** Benevolent Hydra's "that many PLUS ONE +1/+1
+counters" is a pre-existing, unrelated defect this pass's spot-check
+surfaced -- "one" immediately before "+1/+1 counters" matches the
+counter-loop as a literal-1 quantity, and the clause's FIRST "+1/+1
+counters" occurrence (in the condition, "one or more...") never matches
+the counter loop at all (no adjacent quantifier) so its own "+1/+1"
+falls through to the generic bare-delta rule, producing a spurious
+`power_delta`/`toughness_delta: 1` pair alongside the real
+`counter_count` values. Confirmed via git-stash this exact
+power_delta/toughness_delta noise predates this session's changes; this
+pass's "that many" fix only ADDED the correct `counter_count: COUNT('that
+many')` value on top of it, a net improvement, not a regression. The
+"X plus one" arithmetic-modifier idiom itself is untouched -- no fix
+attempted here.
+
+**Verified:** all 6 gold validators at documented baseline (same numbers
+as Group A), 0 crashes / 101,709 clauses, A1-A6/B1-B3 unchanged. 8,000-card
+value-count sample: total values 11,391->11,437 (+46), with the expected
+signature -- `power_delta`/`toughness_delta` LITERAL pairs 1,253->1,241
+each (-12, reclassified away from the "a number of counters" fix),
+`COUNT/counter_count` 109->127 (+18, same fix), `COUNT/count` 318->370
+(+52, the "that many" generalization). 396 cards changed in the snapshot
+diff; spot-checked several (Lattice Library, Heartwarming Redemption,
+Benevolent Hydra) against the intended fix classes. Snapshot regenerated
+and re-verified clean.

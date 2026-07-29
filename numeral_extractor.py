@@ -85,10 +85,16 @@ def _infer_role(text: str) -> str:
 
 
 def _local_bound(text: str, start: int, end: int) -> str:
-    before = text[max(0, start - 10):start].lower()
+    before = text[max(0, start - 15):start].lower()
     after = text[end:end + 20].lower()
     if 'up to' in before:
         return 'UP_TO'
+    # Leading "AT LEAST N" (Locthwain Paladin's Adamant: "if at least
+    # three black mana was spent") -- was only checked as a TRAILING "N
+    # or more/greater" (below), an asymmetric gap for the equally common
+    # leading phrasing (Adamant/Ferocious/threshold mechanics).
+    if 'at least' in before:
+        return 'AT_LEAST'
     if re.match(r'\s*or (less|fewer)\b', after):
         return 'UP_TO'
     if re.match(r'\s*or (greater|more)\b', after):
@@ -166,12 +172,26 @@ def extract_values(text: str, kind_hint: str = None) -> list:
     # the +1/+1 magnitude is redundant with the counter TYPE name and must
     # not be extracted as a second, separate value).
     for m in re.finditer(
-            rf'\b(a|an|X|that many|{_NUM})\s+([+\-−]?\d+/[+\-−]?\d+|[a-z]+)\s+counters?\b',
+            rf'\b(a number of|a|an|X|that many|{_NUM})\s+([+\-−]?\d+/[+\-−]?\d+|[a-z]+)\s+counters?\b',
             masked, re.IGNORECASE):
         qty_word = m.group(1)
         ctype = m.group(2).lower()
         role = 'shield_counter_count' if ctype == 'shield' else 'counter_count'
         bound = _local_bound(text, *m.span())
+        if qty_word.lower() == 'a number of':
+            # 'a NUMBER OF <counter type> counters equal to <expr>'
+            # (Reverent Hunter: '...equal to your devotion to green') --
+            # the quantity is itself a computed COUNT, not the literal 1
+            # that bare 'a counter' means. Previously this phrasing broke
+            # the adjacency this regex requires ("a" matched alone,
+            # leaving "number of" unconsumed before the P/T pattern), so
+            # the whole quantity silently fell through to the generic
+            # literal-P/T fallback below and was lost entirely.
+            tail = re.search(r'\b(?:equal to|for each)\b.*$', masked[m.end():], re.IGNORECASE)
+            expr = tail.group(0).strip() if tail else None
+            values.append(_count(role, expr, bound=bound))
+            mask((m.start(), m.end() + tail.end()) if tail else m.span())
+            continue
         if qty_word.lower() == 'that many':
             # dynamic quantity referring back to a prior clause (Aveline de
             # Grandpré: '...deals combat damage..., put that many +1/+1
@@ -203,6 +223,17 @@ def extract_values(text: str, kind_hint: str = None) -> list:
         else:
             values.append(_lit(role, qty, bound=bound))
             mask(m.span())
+
+    # COUNT: bare 'that many <noun>' outside the counters-specific idiom
+    # above (Rapacious One: 'create THAT MANY 0/1 Eldrazi Spawn creature
+    # tokens') -- same anaphoric-quantity reference as the counter-scoped
+    # rule, generalized past '+1/+1 counters' to plain object counts.
+    # Runs after the counter-specific loop (already masked) so it only
+    # catches the case that loop doesn't.
+    m = re.search(r'\bthat many\b', masked, re.IGNORECASE)
+    if m:
+        values.append(_count(_infer_role(text), 'that many'))
+        mask(m.span())
 
     # +N/+M delta (power_delta, toughness_delta) -- both sides explicitly signed
     for m in re.finditer(r'([+\-−]\d+)/([+\-−]\d+)', masked):
