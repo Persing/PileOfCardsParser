@@ -1737,3 +1737,87 @@ each (-12, reclassified away from the "a number of counters" fix),
 diff; spot-checked several (Lattice Library, Heartwarming Redemption,
 Benevolent Hydra) against the intended fix classes. Snapshot regenerated
 and re-verified clean.
+
+### Group C fixes landed -- #29 and #30, the "this X"/VALUE-tail false-positive family
+
+**#29 RESOLVED (all 4 originally-graded sub-shapes, plus 3 more found by
+re-checking the fix's own blast radius before committing):**
+- Bare `target` word inside the `becomes the target of` idiom (Eternal
+  Scourge) -- excluded; falls through correctly to the real SELF match
+  on "this creature" instead.
+- `this ability` (Caretaker's Talent) -- added `'ability'` to the
+  excluded-noun tuple. Uncovered a SECOND bug removing the false SELF:
+  the clause also contains "each turn", which then wrongly fired the
+  mass-effect ALL rule (a temporal-frequency idiom, not a target scope)
+  -- added `\beach turn\b` to the existing "for each"/"each of them"
+  exclusion in the same rule.
+- `cast this X` inside an embedded condition (Sphinx's Insight, gold-
+  confirmed via Jeska's Will's identical "cast this spell" idiom) --
+  excluded from the SELF match. The clause's `restriction: YOU` leak
+  (from "during YOUR main phase", a different rule) needed a separate
+  fix: extended the existing "your (next) turn" strip in `_restriction`
+  to also strip "your ... phase".
+- `with this X` as a locational modifier (Ethereal Forager: "exiled WITH
+  THIS CREATURE") -- excluded; recovers the correct `target_type: CARD`
+  that the false SELF match had been suppressing as a side effect.
+
+  **Two more instances of the same family, found by grepping the corpus
+  for the same trigger phrases before considering the fix done** (not
+  from Phase 5 grading -- a deliberate check of the fix's own blast
+  radius): `this spell's <cost noun> was paid` (Cinder Strike) and `this
+  spell was cast/kicked` (Beast Mode, gold-confirmed empty via
+  Inscription of Insight's "if this spell was kicked") are the same
+  casting-condition idiom in passive/possessive word order, not covered
+  by the `cast this X` exclusion. Deliberately narrower than excluding
+  the word "spell" outright -- 67 corpus instances use "this spell" as
+  the genuine direct object of an action verb ("copy this spell", "exile
+  this spell") and must keep resolving to SELF; only excluded the two
+  passive/possessive shapes. Also added `'combat'` to the excluded-noun
+  tuple (False Orders, Winter's Chill: "...this combat" is a temporal
+  reference like "this turn", not an object).
+
+**#30 RESOLVED (2 instances).** VALUE-computation tails ("equal to the
+number of artifact creatures you control", Robobrain War Mind; "equal to
+your devotion to white", Evangel of Heliod) were leaking into
+`target_scope`/`restriction` the same way "where X is" was already
+excluded for a different case. Fixed narrowly: `target_scope`'s
+"creatures/permanents you control" -> ALL rule and `_restriction`'s
+"you control" rule are now excluded when immediately preceded by "number
+of" within 20 chars; `_restriction`'s broad "your" fallback is excluded
+when preceded by "equal to" within 20 chars. Deliberately NOT a blanket
+"strip everything after equal to" rule -- that would have also eaten
+Combo Attack's gold-confirmed `target_scope: TARGET` from "equal to
+their power **to target creature**", where "target" is a second, genuine
+reference sitting after the value expression, not part of it.
+
+**New residual found while verifying, NOT fixed (logged, not chased):**
+Winter's Chill's "prevent all combat damage...dealt by THAT CREATURE
+this combat" previously resolved to the (wrong) `target_scope: SELF`
+that this pass fixed, but now falls through to ALSO-wrong
+`target_scope: ALL` -- "all" modifies "combat damage" here ("prevent ALL
+[the] damage"), not a mass-effect creature scope; the real subject is
+the anaphoric "that creature" (singular). This was already broken before
+this session (previously masked by the higher-precedence SELF false
+positive winning first) -- this pass's fix unmasked it rather than
+introduced it. Confirmed via corpus scan this affects a small number of
+"prevent all ... damage that would be dealt ... by that creature" shaped
+clauses; not fixed here since it's a distinct false-positive class (bare
+"all" matching a damage-quantity phrase, not a creature-scope phrase)
+from what #29/#30 were about.
+
+**Verified:** all 6 gold validators at documented baseline (same numbers
+as Groups A/B), 0 crashes / 101,709 clauses, A1 PASS, A2 PASS, A3=28,
+A4=24, A6=371 sigs/731 clauses (all unchanged), B1/B2/B3 PASS. **A5
+improved 44->32** (12 fewer `target_type`-with-`target_scope=SELF`
+findings, a direct consequence of removing the false SELF matches;
+verified via git-stash diff that Steer Clear and 11 others dropped out
+for exactly the "cast this spell"/"this spell's"/"this spell was"
+reasons this pass fixed, not a masking side effect). 8,000-card tag
+sample: `restriction: YOU` 4,311->4,224 (-87), `target_scope: SELF`
+3,918->3,631 (-287), `target_scope: TARGET` 3,425->3,401 (-24, the
+`becomes the target of` fix), `restriction: OPPONENT` 542->547 (+5,
+recovered now that the false TARGET/PLAYER read no longer wins first on
+Eternal Scourge's shape). 1,743 cards changed in the snapshot diff;
+spot-checked several (Pteramander, Marang River Prowler, Thunderherd
+Migration, Mind Extraction) against the intended fix classes. Snapshot
+regenerated and re-verified clean.

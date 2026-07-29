@@ -660,7 +660,15 @@ def _target_scope(text, card_name, is_trigger=False):
     # fresh TARGET declaration of its own (Requisition Raid, Dawnglare
     # Invoker) -- excluded here so the real scope (ALL, from "each") gets
     # a chance to fire below instead of this false TARGET.
-    if re.search(r'\btarget\b', tl) and not re.search(r'\btarget (player|opponent) controls\b', tl):
+    # "becomes THE TARGET OF" is the BECOMES_TARGET event idiom describing
+    # what happens to THIS clause's own subject (already captured by
+    # event: BECOMES_TARGET) -- the word "target" there isn't a fresh
+    # TARGET declaration, unlike every other bare "target" occurrence
+    # (Eternal Scourge: "this creature becomes the target of a spell or
+    # ability an opponent controls" was resolving to TARGET/PLAYER from
+    # this word alone, on top of the correct event tag).
+    if re.search(r'\btarget\b', tl) and not re.search(r'\btarget (player|opponent) controls\b', tl) \
+            and not re.search(r'\bbecomes? the target of\b', tl):
         return 'TARGET'
     if re.search(r'\beach player\b', tl):
         return 'EACH_PLAYER'
@@ -685,14 +693,48 @@ def _target_scope(text, card_name, is_trigger=False):
     # plainly "that creature". Generalizing to the connective itself
     # covers the family rather than one member of it.
     m = re.search(r'\bthis ([a-z]+)\b', tl)
-    if m and m.group(1) not in ('turn', 'way', 'phase') and not re.search(r'\bthis \w+ deals\b.*\bto\b', tl) \
+    if m and m.group(1) not in ('turn', 'way', 'phase', 'ability', 'combat') and not re.search(r'\bthis \w+ deals\b.*\bto\b', tl) \
             and not re.search(r'\b(?:until|for as long as|as long as)\b[^.]{0,24}?\bthis \w+\b', tl) \
-            and not re.search(r'\bthis \w+ phase\b', tl):
+            and not re.search(r'\bthis \w+ phase\b', tl) \
+            and not re.search(r'\bcast this \w+\b', tl) \
+            and not re.search(r"\bthis spell(?:'s| was)\b", tl) \
+            and not re.search(r'\bwith this \w+\b', tl):
+        # 'this ability' isn't a game object (Caretaker's Talent: "This
+        # ability triggers only once each turn" is a repeat-limit
+        # restriction, not a targetable-object statement).
+        # 'cast this X' is a CASTING-CONDITION reference (Sphinx's
+        # Insight: "if you cast this spell during your main phase, you
+        # gain 2 life" -- "this spell" belongs to the condition, not the
+        # effect "you gain 2 life", which per established precedent
+        # (Black Market Connections' "You lose 2 life") wants no
+        # target_scope at all; Jeska's Will's "as you cast this spell"
+        # is the same idiom, already gold-confirmed empty).
+        # 'with this X' is a LOCATIONAL modifier, not the clause's own
+        # object (Ethereal Forager: "return an instant or sorcery card
+        # exiled WITH THIS CREATURE to its owner's hand" -- the real
+        # object is "an instant or sorcery card"; the false SELF match
+        # here also suppressed target_type extraction as a side effect,
+        # since target_type is never computed when scope==SELF).
         # "this X phase" ("this MAIN phase", Last Night Together: "After
         # this main phase, there is an additional combat phase") -- a
         # game-structure/timing reference, not a targetable object. The
         # captured word is "main", not "phase" itself, so this needs its
         # own check beyond the ('turn','way','phase') exclusion list above.
+        # 'this spell'S' / 'this spell WAS <verb>' is the SAME casting-
+        # condition idiom as 'cast this spell', just passive/possessive
+        # word order ("if this spell's additional cost was paid", Cinder
+        # Strike; "if this spell was cast using teamwork", Beast Mode;
+        # gold-confirmed empty via Inscription of Insight's "if this
+        # spell was kicked"). Deliberately narrower than excluding the
+        # word 'spell' outright -- 'this spell' IS the genuine SELF
+        # object as the direct patient of an action verb ("copy this
+        # spell", "exile this spell", 67 corpus instances), only these
+        # two passive/possessive shapes describe the spell's own casting
+        # history rather than naming it as what the clause acts on.
+        # 'this combat', like 'this turn', is a temporal reference (False
+        # Orders, Winter's Chill: "...this combat become unblocked" /
+        # "...dealt by that creature this combat"), not a targetable
+        # object -- added to the same exclusion tuple as 'turn'/'phase'.
         return 'SELF'
     # "for each X" is the DISTRIBUTIVE quantifier (CDL EACH, Section 15.29),
     # not a mass-effect scope -- excluded here so "You gain 3 life FOR EACH
@@ -701,10 +743,20 @@ def _target_scope(text, card_name, is_trigger=False):
     # excluded -- that's a distributive reference to a SPECIFIC small
     # already-chosen set (Last Night Together: "Put two +1/+1 counters on
     # EACH OF THEM"), not a mass effect over an open-ended set.
+    # "creatures/permanents you control" is excluded when it's part of a
+    # VALUE-computation tail ("equal to the number of artifact creatures
+    # you control", Robobrain War Mind) rather than the clause's own mass-
+    # scoped subject -- the clause's real subject there is "you" (getting
+    # energy counters), not the creatures being counted. Scoped narrowly
+    # to "number of ... you control" (not a blanket "equal to" strip,
+    # which would also eat Combo Attack's unrelated "equal to their power
+    # TO TARGET CREATURE", where "target" is a second, genuine reference
+    # after the value expression).
     if re.search(r'\ball\b', tl) \
-            or (re.search(r'\beach\b', tl) and not re.search(r'\bfor each\b|\beach of (them|those)\b', tl)) \
+            or (re.search(r'\beach\b', tl) and not re.search(r'\bfor each\b|\beach of (them|those)\b|\beach turn\b', tl)) \
             or _BARE_PLURAL_MASS.match(text) \
-            or re.search(r'\b(creatures|permanents) you control\b', tl) \
+            or (re.search(r'\b(creatures|permanents) you control\b', tl)
+                and not re.search(r'\bnumber of\b[^.]{0,20}\b(?:creatures|permanents) you control\b', tl)) \
             or re.search(r'\bthe chosen \w+s\b.*\bcan\b', tl):
         # "the chosen Xs ... can" (Last Night Together's ONLY-restriction:
         # "Only THE CHOSEN CREATURES CAN attack...") scopes the restriction
@@ -936,11 +988,16 @@ def _restriction(text):
     text = _strip_for_each_clause(text)
     # Strip "where X is ..." (Season of Loss's VAR value-expression, "in
     # YOUR graveyard" there belongs to numeral_extractor's expr_span, not
-    # this clause's own restriction) and "your next turn"/"your turn" (part
+    # this clause's own restriction), "your next turn"/"your turn" (part
     # of the DURATION phrase, Elspeth: "until YOUR NEXT TURN" is not an
-    # ownership signal).
+    # ownership signal), and "your ... phase" the same way (Sphinx's
+    # Insight: "if you cast this spell during YOUR MAIN PHASE, you gain 2
+    # life" -- a casting-timing condition, not a restriction on the
+    # effect "you gain 2 life", which per established precedent (Black
+    # Market Connections' "You lose 2 life") wants no restriction tag).
     text = re.sub(r'\bwhere X is\b.*$', '', text, flags=re.IGNORECASE)
     text = re.sub(r'\byour (next )?turn\b', '', text, flags=re.IGNORECASE)
+    text = re.sub(r'\byour (?:\w+ )?phase\b', '', text, flags=re.IGNORECASE)
     tl = text.lower()
     if re.search(r"that (player|opponent) controls", tl):
         return 'THAT_PLAYER'
@@ -955,7 +1012,14 @@ def _restriction(text):
     # "That player gains control of target Treasure you control" is
     # restriction=YOU, from the Treasure, not DEFENDING_PLAYER from the
     # subject -- those are different questions).
-    if re.search(r'\byou control\b', tl):
+    # Excluded when "you control" is itself inside a VALUE-computation
+    # tail ("equal to the number of artifact creatures you control",
+    # Robobrain War Mind) -- there it describes what's being COUNTED, not
+    # the clause's own affected object's ownership. Narrowly scoped to
+    # "number of ... you control" so genuine object-ownership mentions
+    # ("target Treasure you control") are unaffected.
+    if re.search(r'\byou control\b', tl) \
+            and not re.search(r'\bnumber of\b[^.]{0,20}\byou control\b', tl):
         return 'YOU'
     # Subject-position "That player"/"that opponent" (Midnight Crusader
     # Shuttle's mode 0: "That player sacrifices a creature of their
@@ -986,7 +1050,12 @@ def _restriction(text):
     # than the other way around). Checked last, after every more specific
     # pattern, so it never outranks NOT_YOU/OPPONENT/TARGET_PLAYER/
     # THAT_PLAYER/DEFENDING_PLAYER.
-    if re.search(r'\byour\b', tl):
+    # Excluded when "your" is itself inside a VALUE-computation tail
+    # ("equal to YOUR devotion to white", Evangel of Heliod) -- there it's
+    # part of computing a NUMBER, not a restriction on the clause's own
+    # affected object (which happens to end up under your control anyway,
+    # but not because this possessive says so).
+    if re.search(r'\byour\b', tl) and not re.search(r'\bequal to\b[^.]{0,20}\byour\b', tl):
         return 'YOU'
     return None
 
