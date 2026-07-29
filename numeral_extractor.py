@@ -62,10 +62,32 @@ def _scaled(role, multiplier, expr_span, bound='EXACT'):
 
 # ─────────────────────────────────────────────────────────────────── role/bound inference
 
-def _infer_role(text: str) -> str:
+def _infer_role(text: str, counter_window: str = None) -> str:
     """Governing-keyword lookup, priority-ordered. Grown one gold clause at a
     time -- every branch traces to a specific worked example, none added
-    speculatively (outline section 5's bottom-up discipline)."""
+    speculatively (outline section 5's bottom-up discipline).
+
+    `counter_window`, when given, is used only for the 'counter'/'add'
+    checks below, while `text` (which may be a narrower local window -- see
+    the bare-number fallback call site) governs everything else. 'N or
+    more <adjective> counters' (Vivisection Evangelist's poison-counter
+    threshold, Voice of the Blessed's +1/+1-counter threshold) is a common
+    idiom with enough intervening descriptive words that the tighter
+    window built for the damage/life/mana-value checks (see that call
+    site's own comment) cuts 'counters' off entirely, so 'counter'/'add'
+    get their own, wider window -- but NOT the unwindowed whole clause
+    (tried first, reverted: it let an unrelated 'counter'/'countered'
+    mention anywhere else in a longer clause bleed onto a bare number that
+    has nothing to do with it, e.g. Metamorphosis Fanatic's "up to ONE
+    target creature card ... with a lifelink COUNTER on it" tagging the
+    creature count 'counter_count', and Psychic Rebuttal's "two or more
+    instant and/or sorcery cards ... the spell COUNTERED this way" false-
+    matching the substring 'counter' inside 'countered' from clear across
+    the clause -- the exact same class of bug this whole fix targets, just
+    reintroduced at a wider radius). Defaults to `text` itself, preserving
+    the original whole-clause behavior for every other call site."""
+    if counter_window is None:
+        counter_window = text
     tl = text.lower()
     if 'damage' in tl:
         return 'damage'
@@ -77,9 +99,10 @@ def _infer_role(text: str) -> str:
         return 'mv_threshold'
     if re.search(r'\bpower\b', tl) and re.search(r'\bor (less|fewer|greater|more)\b', tl):
         return 'power_threshold'
-    if 'counter' in tl:
+    cwl = counter_window.lower()
+    if 'counter' in cwl:
         return 'counter_count'
-    if tl.strip().startswith('add '):
+    if cwl.strip().startswith('add '):
         return 'mana_amount'
     return 'count'
 
@@ -342,7 +365,38 @@ def extract_values(text: str, kind_hint: str = None) -> list:
         # CHARACTERISTIC site needs to see a governing verb like "deals
         # DAMAGE equal to its power" that sits BEFORE the matched "equal
         # to..." span) and none has a forcing counter-example yet.
-        window = text[max(0, m.start() - 40):min(len(text), m.end() + 40)]
-        values.append(_lit(_infer_role(window), _num_val(m.group(1)), bound=bound))
+        #
+        # Window narrowed 40 -> 20 chars for the damage/life/mana-value/
+        # power-threshold checks (Phase 5 grading, records idx304/idx363):
+        # a ±40 window was still wide enough to span an entire short
+        # compound clause, so a sibling conjunct's keyword leaked across.
+        # Ranger of Eos's "up to TWO creature cards with mana value 1 or
+        # less" tagged the CARD COUNT 'two' as mv_threshold purely because
+        # 'mana value' sits ~21 chars later in the same clause; Gastal
+        # Thrillseeker's "deals 1 damage ... and you gain 1 life" tagged
+        # BOTH numbers 'damage' because the first conjunct's keyword was
+        # still inside the second number's window. ±20 keeps enough
+        # context for the adjacent-verb idioms this rule depends on ("N
+        # damage", "gain N life", "mana value N") while excluding a
+        # differently-governed number/keyword pair one clause segment
+        # away. The 'counter'/'add' checks keep the ORIGINAL ±40 window
+        # (via _infer_role's `counter_window` param) rather than either
+        # extreme: narrowing them to ±20 the same way broke real cases
+        # first (Vivisection Evangelist's "three or more poison counters",
+        # Voice of the Blessed's "four/ten or more +1/+1 counters" both
+        # lost their counter_count role -- the gap to "counters" is longer
+        # than to "damage"/"mana value"), but widening them to the whole
+        # untouched clause broke DIFFERENT real cases the other direction
+        # (Metamorphosis Fanatic's "up to ONE target creature card ... with
+        # a lifelink COUNTER on it" tagged the creature count
+        # 'counter_count'; Psychic Rebuttal's "two or more instant and/or
+        # sorcery cards ... the spell COUNTERED this way" false-matched the
+        # substring 'counter' inside 'countered' from clear across the
+        # clause). ±40 is the width already proven safe in production
+        # (issue #11's original fix), so 'counter'/'add' keep exactly that
+        # scope rather than either narrower or unbounded.
+        window = text[max(0, m.start() - 20):min(len(text), m.end() + 20)]
+        counter_window = text[max(0, m.start() - 40):min(len(text), m.end() + 40)]
+        values.append(_lit(_infer_role(window, counter_window), _num_val(m.group(1)), bound=bound))
 
     return values

@@ -2286,3 +2286,85 @@ narrowing fix; commit lands both together with the fix itself (the
 Voracious Hydra narrowing was caught and corrected before the Group G
 commit closed, so it ships as a follow-up to that commit rather than
 amending it).
+
+## Group H fix landed -- `_infer_role`'s per-number scoping, picked up after the session handoff
+
+Resumed from the paused-session handoff (`llm-oracle-gate` memory,
+"Session status: fixing paused here") by picking the highest-leverage
+item off the remaining-findings list: `_infer_role`'s whole-clause (not
+per-number) scoping in the bare-number LITERAL fallback -- confirmed
+wrong twice in Phase 5 grading (idx304 Ranger of Eos, idx363 Gastal
+Thrillseeker), and flagged as a systemic risk in the module's own
+docstring.
+
+**RESOLVED, three-iteration fix (each iteration caught by the standard
+verification discipline before shipping, not assumed safe from the
+`sample_accuracy_400.jsonl` cases alone):**
+
+1. **First attempt**: narrowed the fallback's existing ±40-char
+   `_infer_role` window (already windowed once, for issue #11) to ±20.
+   Fixed both confirmed cases (Ranger of Eos's "up to TWO creature cards
+   with mana value 1 or less" no longer tags the card-count 'two'
+   mv_threshold; Gastal Thrillseeker's "deals 1 damage ... and you gain 1
+   life" no longer tags both numbers 'damage'). Gold/corpus/crash-sweep
+   all held at baseline -- but a full corpus-wide diff-and-classify sweep
+   (not just spot-checking the two known cases) surfaced a 266-instance
+   regression: "N or more &lt;adjective&gt; counters" (Vivisection
+   Evangelist's poison-counter threshold, Voice of the Blessed's +1/+1-
+   counter threshold) lost their `counter_count` role, because the gap
+   from the number to the word "counters" is commonly ~17-25 chars --
+   longer than the ±20 that safely excludes "mana value"/"damage" bleed,
+   but the ORIGINAL ±40 always had room for it. A single window size
+   cannot satisfy both constraints at once.
+2. **Second attempt**: gave the `'counter'`/`'add'` checks the full,
+   unwindowed clause text instead. Fixed the regression, but a repeat of
+   the same corpus-wide sweep caught a NEW one at wider radius: an
+   unrelated `'counter'` (or the substring `'counter'` inside
+   `'countered'`) anywhere else in a longer clause now bled onto a bare
+   number that has nothing to do with it -- Metamorphosis Fanatic's "up
+   to ONE target creature card ... with a lifelink COUNTER on it" tagged
+   the creature count `counter_count`; Psychic Rebuttal's "two or more
+   instant and/or sorcery cards ... the spell COUNTERED this way"
+   false-matched `'counter'` inside `'countered'` from clear across the
+   clause -- the exact bug class this whole fix targets, reintroduced at
+   an even wider (unbounded) radius.
+3. **Landed**: gave `'counter'`/`'add'` their own window at exactly the
+   ORIGINAL ±40 (the width already proven safe in production since issue
+   #11), rather than either the new ±20 or the unbounded whole clause.
+   `_infer_role` now takes an optional second `counter_window` param used
+   only for those two checks; every other call site (CHARACTERISTIC,
+   COUNT, VAR, SCALED) is unchanged, still whole-clause-scoped, per the
+   module's existing documented reasoning for those sites.
+
+**Verification**: all 6 gold validators at documented baseline (52/52
+numeral_extractor, 135/148 tag_extractor unaffected, 147/148
+type_classifier, 31/31 clause_splitter, 28/29 structural_linker, 0
+gold-schema problems), 0 crashes / 101,709 clauses, A3=28/A4=24/A5=33/
+A6=371 unchanged, B1-B3 clean. 418 cards changed in the snapshot diff --
+**every single one individually confirmed via a full before/after
+role-transition audit** (captured pre-fix output via `git stash`, diffed
+every changed clause's `values` list field-by-field, not just spot-
+checked): all 418 changes are values-only (no tags/spans/types moved),
+and every role transition present (`life_loss`->`life` 198x,
+`damage`->`count` 89x, `damage`->`life` 56x, `life_loss`->`count` 42x,
+`mv_threshold`->`count` 27x, `life`->`count` 21x, `power_threshold`-
+>`count` 4x, `damage`->`power_threshold` 3x, `life_loss`-
+>`counter_count` 2x, `damage`->`life_loss` 1x, `mv_threshold`-
+>`counter_count` 1x) is a genuine correction of the same bug class,
+spot-checked against real clause text for every category. Snapshot
+regenerated and re-verified clean.
+
+**Methodology note worth keeping**: this is the first time in this
+project's numeral_extractor history that a fix required a full
+corpus-wide before/after role-transition census (not just gold +
+crash-sweep + a handful of spot-checks) to be caught safe -- gold has
+zero coverage of the counter-threshold idiom, and the crash sweep/
+invariants only check schema conformance and tag co-occurrence, neither
+of which would ever flag a `values` role silently changing from one
+valid enum member to another wrong one. Whenever a change touches shared
+inference logic used across many bare-number cases (as opposed to one
+narrowly-triggered regex), diff the FULL set of corpus-wide value changes
+by transition type before trusting a "gold passed, crash sweep clean"
+result -- gold's 52 clauses and a handful of manually-checked examples
+would have missed both the 266-instance and the ~40-instance regressions
+here.
