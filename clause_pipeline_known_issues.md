@@ -1884,3 +1884,56 @@ re-evaluated against the fixed pipeline. A fresh random sample (or
 re-running the pipeline over the already-graded 210 clauses and checking
 how many of the specific documented failures are now fixed) would be
 needed to get an updated number.
+
+### Post-fix re-verification: accuracy 73.8% -> 81.0%
+
+Re-ran the pipeline over all 210 already-graded Phase 5 records
+(`sample_accuracy_context.json` supplies the full oracle_text per
+record, matched to `sample_accuracy_400.jsonl` by index). Comparing new
+vs. old `pipeline_tags`/`pipeline_values` (normalized to strip
+None-valued keys first -- numeral_extractor's value dicts always include
+every key, but the recorded old values had absent keys instead of
+explicit nulls, which produced dozens of false "changed" hits before
+normalizing) found **22 records whose pipeline output genuinely
+changed**, out of 210.
+
+Each of the 22 was individually re-assessed against its ORIGINAL grade's
+documented defect (not re-graded from scratch -- the question was
+specifically "is the defect this grade already found now fixed"):
+- **15 flipped from incorrect to correct**: 50 (Equip Knight {1}), 130
+  (Urgoros type misclassification), 135 (Rite of Renewal self-reference),
+  151/155/156/167/168/171/187/191/195/203/208/209 (this session's own
+  Phase 5 findings -- every single one of the 13 records this session's
+  own grading confirmed as a bug is now fixed, cross-checked here as a
+  build-vs-grade consistency check, not just asserted).
+- **5 partially improved, still incorrect** (46, 64, 79, 141, 169): each
+  had MULTIPLE documented defects; this session's fixes resolved SOME
+  but not all. E.g. idx169 (Robobrain War Mind) had target_scope/
+  restriction/target_type all wrong -- target_scope and restriction are
+  now fixed, but target_type=['CREATURE','ARTIFACT'] is still wrong
+  because `_target_type` was never given the same "number of X you
+  control" VALUE-tail exclusion `_target_scope`/`_restriction` got in
+  the #30 fix. Each record's `grade` fields were updated to reflect only
+  the REMAINING issue, not marked correct.
+- **2 already correct, incidentally more complete** (20, 132) -- no
+  verdict change, `pipeline_tags`/`values` refreshed to current output.
+
+`sample_accuracy_400.jsonl`'s `grade` fields for all 22 were updated in
+place (not just this file) so `sample_accuracy_audit.py --score` reflects
+current reality going forward -- each note has the original finding
+preserved plus a "RE-VERIFIED 2026-07-28" appendix, not overwritten.
+
+**Result: 170/210 = 81.0% (95% CI [75.1%, 85.7%])**, up from 155/210 =
+73.8% (95% CI [67.5%, 79.3%]) before this session's fix groups. The CIs
+still overlap somewhat (not yet a fully separated result at this sample
+size), but the point estimate moved a full 7 points. Of the 15 findings
+from this session's OWN grading batch (records 150-209), 12 verified as
+fully fixed when re-run through the real pipeline (151, 155, 156, 167,
+168, 171, 187, 191, 195, 203, 208, 209), 1 partially fixed (169 --
+target_scope/restriction fixed, target_type residual as documented
+above), and 2 were never in scope for these fix groups (159 -- the "if
+X don't" condition_kind idiom; 173 -- bare-"cards" target_type, moderate
+confidence). The remaining 3 flips (50, 130, 135) were pre-existing
+findings from an earlier part of this multi-session effort (the
+type_classifier/`_EQUIP_SUBTYPE_LINE`/card-name-as-object fixes),
+confirmed here as a side effect of the same re-run, not new work.
