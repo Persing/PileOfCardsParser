@@ -134,6 +134,43 @@ def _starts_with_imperative(text: str) -> bool:
     return bool(m) and m.group(0).lower() in _IMPERATIVE_VERBS
 
 
+# "target X ... GETS ..." starting the right-hand side of an ' and ' split:
+# a SECOND independent target+predicate, not a shared trailing verb applied
+# to both targets jointly (which would take PLURAL agreement, "get" not
+# "gets", since the joint subject would be "target A and target B"). Confirmed
+# corpus shape, exactly 3 instances, all using "gets" (Skulduggery: "target
+# creature you control gets +1/+1 and target creature an opponent controls
+# gets -1/-1"; same shape in Gurmag Rakshasa, Monoist Circuit-Feeder) -- kept
+# to the verb this evidence forces, not speculatively widened to other verbs.
+_TARGET_VERBED_RHS = re.compile(r'^target\b.{0,80}?\bgets\b', re.IGNORECASE)
+
+# Elliptical second-recipient continuation of a "deals N damage to ..." clause
+# (Fire and Brimstone: "deals 4 damage to target player who attacked this
+# turn and 4 damage to you"; Lunge: "...to target creature and 2 damage to
+# target player or planeswalker") -- the RHS has NO verb of its own (the
+# "deals" is elided, understood from the LHS), so _starts_with_imperative can
+# never fire for it. type_classifier/tag_extractor already handle a bare
+# "N damage to X" fragment correctly with no verb present (pattern-matched,
+# not verb-dependent) -- confirmed directly before writing this, not assumed
+# -- so only the SPLIT BOUNDARY itself was missing.
+#
+# Deliberately scoped to two confirmed-safe recipient shapes (11 + 2 corpus
+# lines respectively, exhaustively checked): a literal "target" noun phrase
+# (optionally "up to N [other] target...") and the bare pronouns "you"/
+# "them". Deliberately does NOT cover "any target" (different wording, not
+# in the reviewed evidence set), "another target"/"a third target" (N-way
+# chains -- Cone of Flame, Serpentine Spike -- a different, still-open
+# splitting shape), "that creature's controller"/"its controller" (a
+# relative back-reference, not an independent recipient), "itself", or "each
+# creature ..." (mass/ALL scope) -- all confirmed present in the corpus under
+# the same surface "and N damage to ..." shape but deliberately deferred,
+# scoped out by the user pending their own downstream-tag review. See
+# clause_pipeline_known_issues.md, "multi-target restriction conflation".
+_ELLIPTICAL_DAMAGE_RHS = re.compile(
+    r'^\d+\s+damage\s+to\s+(?:up to \w+ (?:other )?)?target\b'
+    r'|^\d+\s+damage\s+to\s+(?:you|them)\b', re.IGNORECASE)
+
+
 def _mode_line_kind(line: str) -> Optional[str]:
     if line.startswith('•'):
         return 'BULLET'
@@ -200,13 +237,28 @@ def _split_and_if_both_sides_verbed(text: str) -> list:
     verb 'gain' -- does not split at all). The split-off clause KEEPS the
     'and' prefix (gold: 'and gain indestructible and haste until end of
     turn', 'and gains that ability') -- it is not stripped.
+
+    Also splits when the right-hand side is a SECOND "target X ... gets ..."
+    predicate (_TARGET_VERBED_RHS) -- these have their own verb too, just not
+    as the literal first word (Skulduggery: "target creature you control
+    gets +1/+1 and target creature an opponent controls gets -1/-1" is two
+    independent target+predicate clauses, not a compound object of one verb;
+    a shared trailing predicate over both targets would use plural
+    agreement -- "get", not "gets" -- so this doesn't false-positive on that
+    shape).
+
+    Also splits on an elliptical "N damage to <target/you/them>" second
+    recipient with no verb of its own (_ELLIPTICAL_DAMAGE_RHS) -- see that
+    regex's own comment for exactly which recipient shapes are (and are
+    deliberately not yet) covered.
     """
     parts = _AND_SEP.split(text)
     if len(parts) == 1:
         return [text]
     out = [parts[0]]
     for p in parts[1:]:
-        if _starts_with_imperative(p):
+        if _starts_with_imperative(p) or _TARGET_VERBED_RHS.match(p) \
+                or _ELLIPTICAL_DAMAGE_RHS.match(p):
             out.append('and ' + p)
         else:
             out[-1] = out[-1] + ' and ' + p

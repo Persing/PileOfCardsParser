@@ -3741,6 +3741,361 @@
         }
       ],
       "annotator_notes": "Exposes TWO independent splitter bugs at once (see per-clause notes), not the single 'nested quote breaks Spree' story known-issues #12 was originally written around -- the multi-symbol PLUS_COST regex is what actually breaks this card's Spree detection; the quote issue is real but only reachable once that's fixed. known-issues #12 should be corrected to describe both."
+    },
+    {
+      "card": "Skulduggery",
+      "stratum": "multi-target restriction conflation -- regression test for the AND-split shape-2 fix (\"target X ... gets ... and target Y ... gets ...\", two independent target+predicate clauses, not one clause with a single restriction)",
+      "oracle_text": "Until end of turn, target creature you control gets +1/+1 and target creature an opponent controls gets -1/-1.",
+      "segments": [
+        {
+          "segment_id": "s_skulduggery_0",
+          "kind": "SPELL",
+          "clauses": [
+            {
+              "clause_id": "c_skulduggery_0_0",
+              "parent_clause_id": null,
+              "text_span": "Until end of turn, target creature you control gets +1/+1",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "TARGET",
+                "target_type": "CREATURE",
+                "restriction": "YOU",
+                "duration": "UNTIL_EOT"
+              },
+              "values": [
+                {
+                  "role": "power_delta",
+                  "kind": "LITERAL",
+                  "value": 1,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                },
+                {
+                  "role": "toughness_delta",
+                  "kind": "LITERAL",
+                  "value": 1,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE"
+            },
+            {
+              "clause_id": "c_skulduggery_0_1",
+              "parent_clause_id": null,
+              "text_span": "and target creature an opponent controls gets -1/-1",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "TARGET",
+                "target_type": "CREATURE",
+                "restriction": "OPPONENT"
+              },
+              "values": [
+                {
+                  "role": "power_delta",
+                  "kind": "LITERAL",
+                  "value": -1,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                },
+                {
+                  "role": "toughness_delta",
+                  "kind": "LITERAL",
+                  "value": -1,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE"
+            }
+          ]
+        }
+      ],
+      "annotator_notes": "Compound two-target clause where each target carries a DIFFERENT restriction (YOU vs OPPONENT) and a different P/T delta. Previously stayed as ONE unsplit clause with restriction=YOU misattached to the whole tag set, hiding the OPPONENT restriction on the second target entirely (see clause_pipeline_known_issues.md, \"multi-target restriction conflation\"). Fixed by splitting on the second \"target X ... gets ...\" predicate (2026-07-29 user ruling: split into two clauses rather than add a new per-target-restriction schema construct)."
+    },
+    {
+      "card": "Gurmag Rakshasa",
+      "stratum": "multi-target restriction conflation -- second instance of the shape-2 AND-split fix, TRIGGER-prefixed (order of the two restricted targets reversed vs Skulduggery, confirms the fix is not order-dependent)",
+      "oracle_text": "When this creature enters, target creature an opponent controls gets -2/-2 until end of turn and target creature you control gets +2/+2 until end of turn.",
+      "segments": [
+        {
+          "segment_id": "s_gurmag_0",
+          "kind": "TRIGGERED",
+          "clauses": [
+            {
+              "clause_id": "c_gurmag_0_0",
+              "parent_clause_id": null,
+              "text_span": "When this creature enters",
+              "type": "TRIGGER",
+              "tags": {
+                "event": "ETB",
+                "target_scope": "SELF"
+              },
+              "values": [],
+              "confidence": "RULE"
+            },
+            {
+              "clause_id": "c_gurmag_0_1",
+              "parent_clause_id": null,
+              "text_span": "target creature an opponent controls gets -2/-2 until end of turn",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "TARGET",
+                "target_type": "CREATURE",
+                "restriction": "OPPONENT",
+                "duration": "UNTIL_EOT"
+              },
+              "values": [
+                {
+                  "role": "power_delta",
+                  "kind": "LITERAL",
+                  "value": -2,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                },
+                {
+                  "role": "toughness_delta",
+                  "kind": "LITERAL",
+                  "value": -2,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE"
+            },
+            {
+              "clause_id": "c_gurmag_0_2",
+              "parent_clause_id": null,
+              "text_span": "and target creature you control gets +2/+2 until end of turn",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "TARGET",
+                "target_type": "CREATURE",
+                "restriction": "YOU",
+                "duration": "UNTIL_EOT"
+              },
+              "values": [
+                {
+                  "role": "power_delta",
+                  "kind": "LITERAL",
+                  "value": 2,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                },
+                {
+                  "role": "toughness_delta",
+                  "kind": "LITERAL",
+                  "value": 2,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE"
+            }
+          ]
+        }
+      ],
+      "annotator_notes": "Same shape-2 multi-target/multi-restriction fix as Skulduggery, but OPPONENT-restricted target appears FIRST and YOU-restricted target SECOND (opposite order) -- confirms the AND-split fix keys off each side's own \"target X ... controls\" wording, not target order. Also a TRIGGERED (ETB) ability rather than a SPELL, confirming the fix generalizes across segment kinds."
+    },
+    {
+      "card": "Fire and Brimstone",
+      "stratum": "multi-target restriction conflation -- shape-1 (elliptical reused-verb) fix, the ORIGINAL card motivating this whole pending decision",
+      "oracle_text": "Fire and Brimstone deals 4 damage to target player who attacked this turn and 4 damage to you.",
+      "segments": [
+        {
+          "segment_id": "s_fireandbrimstone_0",
+          "kind": "SPELL",
+          "clauses": [
+            {
+              "clause_id": "c_fireandbrimstone_0_0",
+              "parent_clause_id": null,
+              "text_span": "Fire and Brimstone deals 4 damage to target player who attacked this turn",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "TARGET",
+                "target_type": "PLAYER"
+              },
+              "values": [
+                {
+                  "role": "damage",
+                  "kind": "LITERAL",
+                  "value": 4,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE",
+              "note": "PRODUCTION currently ALSO emits duration=THIS_TURN here -- a separate, pre-existing bug (\"who attacked THIS TURN\" is a targeting-eligibility restriction on WHICH player, not the damage effect's duration; found while gold-encoding this card for the first time, not part of the multi-target-restriction fix this card was added for). Gold deliberately omits it so this shows as a documented tag_extractor mismatch, not a silently-accepted wrong tag. See clause_pipeline_known_issues.md."
+            },
+            {
+              "clause_id": "c_fireandbrimstone_0_1",
+              "parent_clause_id": null,
+              "text_span": "and 4 damage to you",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "NONE",
+                "target_type": "PLAYER",
+                "restriction": "YOU"
+              },
+              "values": [
+                {
+                  "role": "damage",
+                  "kind": "LITERAL",
+                  "value": 4,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE"
+            }
+          ]
+        }
+      ],
+      "annotator_notes": "Elliptical second-recipient shape: one verb (\"deals\"), reused for a second, un-targeted recipient (\"you\") with a DIFFERENT restriction than the first target. Previously stayed as ONE unsplit clause with no way to represent the first target's restriction separately from the second's fixed YOU recipient. Fixed 2026-07-29 by splitting on the elliptical \"N damage to you/them\" continuation (clause_splitter.py _ELLIPTICAL_DAMAGE_RHS)."
+    },
+    {
+      "card": "Punish the Enemy",
+      "stratum": "multi-target restriction conflation -- shape-1 fix, both recipients literally target-marked (the clean sub-case)",
+      "oracle_text": "Punish the Enemy deals 3 damage to target player or planeswalker and 3 damage to target creature.",
+      "segments": [
+        {
+          "segment_id": "s_punish_0",
+          "kind": "SPELL",
+          "clauses": [
+            {
+              "clause_id": "c_punish_0_0",
+              "parent_clause_id": null,
+              "text_span": "Punish the Enemy deals 3 damage to target player or planeswalker",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "TARGET",
+                "target_type": [
+                  "PLAYER",
+                  "PLANESWALKER"
+                ]
+              },
+              "values": [
+                {
+                  "role": "damage",
+                  "kind": "LITERAL",
+                  "value": 3,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE"
+            },
+            {
+              "clause_id": "c_punish_0_1",
+              "parent_clause_id": null,
+              "text_span": "and 3 damage to target creature",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "TARGET",
+                "target_type": "CREATURE"
+              },
+              "values": [
+                {
+                  "role": "damage",
+                  "kind": "LITERAL",
+                  "value": 3,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE"
+            }
+          ]
+        }
+      ],
+      "annotator_notes": "Elliptical second-recipient shape where BOTH recipients are independently targeted (no ownership restriction on either side, unlike Reckless Rage) -- the simplest sub-case of the shape-1 fix, confirms the splitter does not require a restriction difference to fire, only the elliptical no-verb-on-RHS shape."
+    },
+    {
+      "card": "Searing Blaze",
+      "stratum": "multi-target restriction conflation -- shape-1 fix, bonus sub-shape-4 case (2nd target is a back-reference to the 1st, not an independent restriction)",
+      "oracle_text": "Searing Blaze deals 1 damage to target player or planeswalker and 1 damage to target creature that player or that planeswalker's controller controls.",
+      "segments": [
+        {
+          "segment_id": "s_searing_0",
+          "kind": "SPELL",
+          "clauses": [
+            {
+              "clause_id": "c_searing_0_0",
+              "parent_clause_id": null,
+              "text_span": "Searing Blaze deals 1 damage to target player or planeswalker",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "TARGET",
+                "target_type": [
+                  "PLAYER",
+                  "PLANESWALKER"
+                ]
+              },
+              "values": [
+                {
+                  "role": "damage",
+                  "kind": "LITERAL",
+                  "value": 1,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE"
+            },
+            {
+              "clause_id": "c_searing_0_1",
+              "parent_clause_id": null,
+              "text_span": "and 1 damage to target creature that player or that planeswalker's controller controls",
+              "type": "ACTION",
+              "tags": {
+                "target_scope": "TARGET",
+                "target_type": "CREATURE",
+                "refers_to_prior": true,
+                "refers_to": "c_searing_0_0"
+              },
+              "values": [
+                {
+                  "role": "damage",
+                  "kind": "LITERAL",
+                  "value": 1,
+                  "var_name": null,
+                  "binding": null,
+                  "expr_span": null,
+                  "bound": "EXACT"
+                }
+              ],
+              "confidence": "RULE"
+            }
+          ]
+        }
+      ],
+      "annotator_notes": "Was originally scoped OUT of the shape-1 fix (sub-shape 4 -- 2nd target's restriction is a back-reference to the 1st target, e.g. Dawnglare Invoker's same-clause TARGET_PLAYER restriction pattern) but splits correctly anyway because the splitter only checks the RHS prefix (\"target creature\"), not what follows. Kept deliberately (user call, 2026-07-29): the CROSS-CLAUSE refers_to_prior/refers_to representation this produces is MORE correct than a same-clause TARGET_PLAYER restriction would be, since the two damage instances are genuinely separate effects on separate objects now that they are separate clauses, not one compound-target action."
     }
   ],
   "_remaining_roster_to_annotate": [],

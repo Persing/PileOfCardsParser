@@ -2037,9 +2037,11 @@ DIFFERENT rule (`_BARE_PLURAL_MASS`) does handle some compound subjects
 to a badly-wrong generic bare-P/T-delta match instead of any
 SCALED/COUNT representation (Voracious Hydra); compound multi-target
 clauses where a single `restriction` field can't represent two
-differently-restricted targets (Fire and Brimstone, Chandra Pyromaster,
-Skulduggery -- 3 instances, a real schema-shape limitation not a bug
-per se); "another" in `_excludes` likely misattributed on a
+differently-restricted targets (Skulduggery/Gurmag Rakshasa/Monoist
+Circuit-Feeder's dual-verb shape RESOLVED 2026-07-29 by splitter fix,
+see below; Fire and Brimstone/Chandra Pyromaster's elliptical
+reused-verb shape still OPEN, needs cross-stage work, tracked
+separately); "another" in `_excludes` likely misattributed on a
 multi-target SPELL where it means inter-target distinctness rather than
 self-exclusion (Incremental Growth); a 3rd confirmed instance of the
 nested-quoted-granted-ability clause-splitting defect (Compulsory Rest,
@@ -2120,23 +2122,26 @@ group touched. Snapshot regenerated and re-verified clean.
   equal to/number of ... this X` exclusion, order-sensitive so a
   genuine subject stated first (Uthros Research Craft's "This Spacecraft
   gets +1/+0 for each artifact you control") is unaffected.
-- **Card-name-as-subject "deals...to Y" agent-vs-patient gap, partially
-  resolved.** Confirmed the parallel gap exists (Nine-Fingers Keene) but
-  discovered mid-fix that gold ALREADY has a deliberate, differently-
-  reasoned precedent for the TRIGGER case: Questing Beast's "Whenever
-  Questing Beast deals combat damage to an opponent" is gold-confirmed
-  `target_scope: SELF, restriction: OPPONENT`, contradicting the "this
-  creature deals...to Y" precedent this exclusion was modeled on.
-  **Fixed the ACTION path only** (implicitly, by construction -- ACTION
-  never had this problem, only TRIGGER's `is_trigger` branch does) and
-  **deliberately did NOT touch the TRIGGER branch** -- tried adding the
-  same exclusion there, it flipped Questing Beast's gold match from
-  correct to wrong with no annotator note resolving which precedent
-  should win, so reverted rather than unilaterally overriding curated
-  gold. Nine-Fingers Keene's "Whenever Nine-Fingers Keene deals combat
-  damage to a player" still gets `target_scope: SELF` -- logged as a
-  genuine unresolved inconsistency needing a real ruling, not a
-  confidently-fixable bug.
+- **Card-name-as-subject "deals...to Y" agent-vs-patient gap -- RESOLVED
+  BY RULING, not a bug.** Confirmed the parallel gap exists (Nine-Fingers
+  Keene) but discovered mid-fix that gold ALREADY has a deliberate,
+  differently-reasoned precedent for the TRIGGER case: Questing Beast's
+  "Whenever Questing Beast deals combat damage to an opponent" is
+  gold-confirmed `target_scope: SELF, restriction: OPPONENT`, apparently
+  contradicting the "this creature deals...to Y" precedent this exclusion
+  was modeled on. Tried adding the same exclusion to the TRIGGER branch;
+  it flipped Questing Beast's gold match from correct to wrong, so
+  reverted and left as an open question for a session-end ruling.
+  **User ruled 2026-07-29: not a bug.** ACTION's `target_scope` names the
+  AFFECTED OBJECT of an effect; TRIGGER's `target_scope` answers a
+  different question -- the SOURCE OF THE TRIGGERING EVENT ("whose combat
+  damage are we watching for"). The card is correctly SELF for the latter
+  even though it's the agent, not the patient, of "deals damage". Fixed
+  the ACTION path only (implicitly, by construction -- ACTION never had
+  this problem) and **deliberately left the TRIGGER branch untouched** --
+  Nine-Fingers Keene's `target_scope: SELF` is consistent with Questing
+  Beast, not an inconsistency. See the updated comment at
+  `tag_extractor.py`'s `_target_scope`, card-name-as-subject block.
 
 **A comma-name matching subtlety found and fixed while implementing the
 above** (not itself one of the newly-surfaced findings, but load-
@@ -2712,3 +2717,153 @@ graveyard-count threshold, Lily Bowen's power threshold) correctly
 preserved untouched alongside it. `sample_accuracy_400.jsonl`'s
 originating record (Voracious Hydra, idx367) re-verified in place:
 349/400 -> 350/400 = 87.5%.
+
+### 2026-07-29 -- multi-target restriction conflation, shape 2 RESOLVED (splitter fix)
+
+User ruling on the pending decision (see the top of this file, "compound
+multi-target clauses where a single `restriction` field can't represent
+two differently-restricted targets"): split these into two clauses at
+the splitter stage rather than add a new per-target-restriction schema
+construct or leave as documented status quo.
+
+Scoping found this was actually two distinct sub-shapes, not one:
+**shape 1** (elliptical reused-verb, e.g. Fire and Brimstone: "deals 4
+damage to target player... and 4 damage to you" -- one verb, second
+recipient has no verb of its own, 27+ corpus instances just for
+"deals N damage") is the corpus-representative case but needs new
+cross-stage "elliptical continuation" handling in `type_classifier.py`/
+`tag_extractor.py` (the second clause's `text_span` must stay a literal
+substring per A2, so the verb can't be synthesized back in) --
+deliberately deferred, tracked separately.
+
+**shape 2** (explicit dual-verb, e.g. Skulduggery: "target creature you
+control gets +1/+1 and target creature an opponent controls gets
+-1/-1") landed this pass -- narrow, low-risk, splitter-only. Exactly 3
+corpus instances, all using "gets" (Skulduggery, Gurmag Rakshasa,
+Monoist Circuit-Feeder), confirmed by direct corpus regex search before
+implementing (not guessed). `clause_splitter.py`'s
+`_split_and_if_both_sides_verbed` previously only split ' and ' when
+the RHS's very first token was a literal imperative verb -- missed this
+shape because "target" (deliberately excluded from the imperative
+lexicon) is always the first word, with the real verb ("gets") a few
+words in. Added `_TARGET_VERBED_RHS`, a narrow regex matching `^target
+\b.{0,80}?\bgets\b`, as an additional RHS-is-a-new-clause condition.
+Doesn't false-positive on a genuinely shared trailing predicate over
+both targets (e.g. "...fight each other") because that shape takes
+PLURAL verb agreement ("get"/"fight", not "gets"/"fights") -- the
+singular "gets" is only grammatical when each target has its own
+independent singular-subject clause.
+
+Chandra Pyromaster, the third card originally named in the pending
+decision, turned out NOT to be this shape in the current corpus text --
+its second target is a relative back-reference ("that player or that
+planeswalker's controller controls"), not an independent restriction,
+so it's shape 1 (elliptical), not shape 2. The pending-decision writeup
+had mis-described it; corrected here.
+
+Added 2 new gold cards (Skulduggery, Gurmag Rakshasa -- opposite target
+order, TRIGGERED vs SPELL segment kind, confirms the fix isn't
+order/segment-dependent). Monoist Circuit-Feeder deliberately NOT added
+as gold: its "+X/+0"/"-0/-X" variable P/T deltas expose a separate,
+pre-existing bug (`_type_matched: false`, values fall back to a generic
+`count` role instead of `power_delta`/`toughness_delta` VAR X) that
+predates this fix and shouldn't be gold-locked as correct.
+
+**Verified:** all 6 gold validators at documented baseline plus the 2
+new perfect-scoring cards (31/31->33/33 clause_splitter F1 1.000,
+135/148->140/153 tag_extractor 91.2%->91.5%, other 4 unaffected), both
+`--gold` positive controls clean (A1-A6, B1-B3), 0 crashes / 101,712
+clauses (+3 from the 3 corpus cards each gaining one clause), full
+corpus A1=PASS/A2=PASS/A3=28/A4=24/A6=371 unchanged, A5=33 unchanged
+(confirmed via git-stash A/B compare that 33, not the session-end-2026-
+07-28 memory's stale "26", was already the pre-fix baseline -- drifted
+between sessions for unrelated reasons, not caused by this change).
+Snapshot diff showed exactly the 3 intended cards, each +1 clause, 0
+added/removed cards. Spot-checked all 3 cards' actual tag output
+directly: each now gets its own `restriction` (YOU/OPPONENT) and its
+own power_delta/toughness_delta, no longer conflated onto one clause.
+
+### 2026-07-29, same session -- multi-target restriction conflation, shape 1 RESOLVED (elliptical reused-verb)
+
+Fire and Brimstone (the card that originally motivated this whole
+pending decision), plus the rest of the corpus's "deals N damage to
+target X and N damage to Y" elliptical idiom (one verb, "deals", reused
+for a second un-verbed recipient). Scoped down from the full 57-line
+corpus population (found via exhaustive search before implementing) to
+two confirmed-safe recipient shapes: a literal "target" noun phrase
+(optionally "up to N [other] target...") and the bare pronouns "you"/
+"them" -- 11 + 2 corpus lines respectively. Deliberately does NOT cover
+"any target" (different wording), "another target"/"a third target"
+(N-way chains -- Cone of Flame, Serpentine Spike), "that creature's
+controller"/"its controller" (relative back-reference), "itself", or
+"each creature ..." (mass/ALL scope) -- all confirmed present under the
+same surface shape but scoped out pending their own downstream-tag
+review (each has different tag implications: no TARGET scope at all,
+ALL scope instead of TARGET, etc.).
+
+Confirmed BEFORE writing any splitter code that type_classifier.py and
+tag_extractor.py already handle a bare "N damage to X" fragment
+correctly with NO verb present at all (both are pattern-matched against
+the fragment's own text, not verb-dependent) -- so only the SPLIT
+BOUNDARY itself was missing, not new cross-stage "elliptical
+continuation" machinery as originally suspected when this was scoped.
+Added `_ELLIPTICAL_DAMAGE_RHS` to `clause_splitter.py`'s
+`_split_and_if_both_sides_verbed`, matching `^\d+\s+damage\s+to\s+
+(?:up to \w+ (?:other )?)?target\b` or `^\d+\s+damage\s+to\s+
+(?:you|them)\b` as an additional RHS-is-a-new-clause condition.
+
+**Bonus, kept deliberately (user call):** because the regex only checks
+the RHS prefix, it also splits Chandra Pyromaster/Searing Blaze/Soul of
+Shandalar, whose 2nd target has a back-reference restriction ("target
+creature that player or that planeswalker's controller controls" --
+sub-shape 4, originally meant to stay deferred). Verified this is
+actually MORE correct than leaving it merged: the existing
+structural_linker cross-clause anaphora machinery (refers_to_prior +
+refers_to, same mechanism as Cerebral Vortex/Engulfing Slagwurm) already
+resolves the back-reference correctly once it's a separate clause, and
+this is a better representation than Dawnglare Invoker's same-clause
+`restriction: TARGET_PLAYER` pattern would be here, since these are
+genuinely two separate effects on two separate objects, not one
+compound-target action.
+
+**New, separate bug found while gold-encoding Fire and Brimstone (not
+part of this fix, not chased further this pass):** "target player WHO
+ATTACKED THIS TURN" leaks into `duration: THIS_TURN` on the clause --
+"this turn" there qualifies the targeting-eligibility restriction
+(which players can be targeted), not the damage effect's own duration.
+Confirmed via direct `tag_extractor.extract_tags` test that the bare
+phrase "who attacked this turn" alone triggers it. Gold deliberately
+encodes the CORRECT tags (no duration) rather than lock in the bug, so
+this now shows as a documented tag_extractor mismatch rather than a
+silently-accepted wrong tag.
+
+Added 6 new gold cards: Fire and Brimstone, Punish the Enemy (clean
+target+target case), Searing Blaze (the sub-shape-4 bonus case).
+[Skulduggery/Gurmag Rakshasa were shape 2, added in the prior entry.]
+
+**Verified:** all 6 gold validators at documented baseline plus new
+correct cases (36/36 clause_splitter F1 1.000, 158/159->still 1 known
+type_classifier miss unrelated (Orchard Elemental), 145/159 tag_extractor
+91.2% with exactly one NEW documented mismatch (Fire and Brimstone's
+duration leak, described above) and no other regressions, 29/30
+structural_linker up from 28/29 -- Searing Blaze's refers_to now
+resolves correctly, same 1 pre-existing Cabal Therapy miss, 62/62
+numeral_extractor up from 56/56, 0 gold-schema problems), both `--gold`
+positive controls clean (A1-A6, B1-B3), 0 crashes / 101,741 clauses (+29
+from the 28 corpus cards affected -- 27 gained 1 clause, Soul of
+Shandalar gained 2), full corpus A1=PASS/A2=PASS/A3=28/A4=24/A5=33/
+A6=371 all unchanged from the shape-2 baseline. Snapshot diff showed
+exactly the 28 intended cards (14 bare-pronoun, 11 clean target/target,
+3 sub-shape-4 bonus), 0 added/removed cards, then regenerated and
+re-verified clean.
+
+Both decisions from the original pending-design-decisions.md multi-
+target-restriction question are now closed: shape 2 (dual-verb) and
+shape 1 (elliptical reused-verb, scoped sub-cases) are fixed and
+gold-protected. Still open, explicitly deferred, not yet implemented
+(no new user decision needed, just more engineering): "any target"
+wording, N-way chains, relative-reference-only recipients ("that
+creature's controller"/"itself"), and mass/ALL recipients ("each
+creature ...") under the same "and N damage to ..." surface shape --
+see this entry's scoping paragraph above for the exact excluded regex
+shapes if picking this up later.

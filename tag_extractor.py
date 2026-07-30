@@ -912,16 +912,18 @@ def _target_scope(text, card_name, is_trigger=False):
             # "Whenever Questing Beast deals combat damage to an opponent" ->
             # target_scope=SELF, restriction=OPPONENT) -- deliberately NOT
             # given the same agent-vs-patient exclusion the generic 'this X
-            # deals...to Y' check has, even though Phase 5 grading flagged
-            # "Whenever Nine-Fingers Keene/Gregor deals combat damage to a
-            # player" -> SELF as apparently wrong by that same reasoning.
-            # Tried adding the exclusion here; it flipped Questing Beast's
-            # gold match from correct to wrong with no annotator note
-            # explaining a deliberate distinction either way, so this is a
-            # genuine unresolved inconsistency between two precedents, not a
-            # confidently-fixable bug -- left as gold currently has it
-            # (SELF) rather than unilaterally overriding curated gold.
-            # Logged for a real ruling, not chased further this session.
+            # deals...to Y' check has. This is a real semantic difference, not
+            # an inconsistency: ACTION's target_scope names the AFFECTED
+            # OBJECT of an effect, but TRIGGER's target_scope names the
+            # SOURCE OF THE TRIGGERING EVENT -- "whose combat damage are we
+            # watching for" is a different question than "what does this
+            # effect act on", and the card itself is correctly SELF for the
+            # former even though it's the agent, not the patient, of "deals
+            # damage". Nine-Fingers Keene/Gregor's identically-shaped
+            # "Whenever <Name> deals combat damage to a player" -> SELF is
+            # therefore ALSO correct by the same reasoning, not a bug --
+            # ruled on explicitly 2026-07-29 after Phase 5 grading had
+            # flagged it as apparently wrong by ACTION's (inapplicable) logic.
             if is_trigger or re.search(rf'^{re.escape(subj_cn)} enters\b', bare) \
                     or re.search(r"can't|cannot", bare):
                 return 'SELF'

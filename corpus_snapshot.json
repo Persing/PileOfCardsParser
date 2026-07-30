@@ -8608,8 +8608,8 @@
 "fp": "70a873a54fdaf168"
 },
 "Bellowing Fiend": {
-"clauses": 3,
-"fp": "51c334bcb8b1da7a"
+"clauses": 4,
+"fp": "66a606fd1cd924e2"
 },
 "Bellowing Mauler": {
 "clauses": 2,
@@ -13444,8 +13444,8 @@
 "fp": "9e49fd1a68863199"
 },
 "Burning Sun's Avatar": {
-"clauses": 2,
-"fp": "1b06e259db03a1e9"
+"clauses": 3,
+"fp": "1cc87167007e2038"
 },
 "Burning Sun's Fury": {
 "clauses": 3,
@@ -16192,8 +16192,8 @@
 "fp": "7623bed6b949bc63"
 },
 "Chandra, Pyromaster": {
-"clauses": 11,
-"fp": "6dd52d62c8198829"
+"clauses": 12,
+"fp": "a98c749d8391a5b6"
 },
 "Chandra, Spark Hunter": {
 "clauses": 12,
@@ -16380,8 +16380,8 @@
 "fp": "9c53c6a084a3b246"
 },
 "Char": {
-"clauses": 1,
-"fp": "75b88093808b66ca"
+"clauses": 2,
+"fp": "6e36d4a1d59e46cb"
 },
 "Char-Rumbler": {
 "clauses": 3,
@@ -18912,8 +18912,8 @@
 "fp": "71c277ad477456fc"
 },
 "Conduct Electricity": {
-"clauses": 1,
-"fp": "a90aa7517ca32eaa"
+"clauses": 2,
+"fp": "e4ba90d9b2e4e998"
 },
 "Conductive Machete": {
 "clauses": 5,
@@ -21460,8 +21460,8 @@
 "fp": "80e5e34769029ebf"
 },
 "Cunning Strike": {
-"clauses": 2,
-"fp": "5cd4ebc6f4a8e5e1"
+"clauses": 3,
+"fp": "53b525a9385f2fec"
 },
 "Cunning Survivor": {
 "clauses": 2,
@@ -22252,8 +22252,8 @@
 "fp": "2ebbf540dc4fbca3"
 },
 "Daredevil's Billy Club": {
-"clauses": 4,
-"fp": "6c23420f191dd04c"
+"clauses": 5,
+"fp": "2d3c5b1bd0fa8877"
 },
 "Daredevil, Fearless Fighter": {
 "clauses": 6,
@@ -35120,8 +35120,8 @@
 "fp": "c6fe2e35c5211a3b"
 },
 "Fire and Brimstone": {
-"clauses": 1,
-"fp": "1daf6e45994e047e"
+"clauses": 2,
+"fp": "e940b00a072a49ac"
 },
 "Fire at Will": {
 "clauses": 1,
@@ -35312,8 +35312,8 @@
 "fp": "bcae83bcfc9cad31"
 },
 "Fireslinger": {
-"clauses": 2,
-"fp": "6759399f1fc2999f"
+"clauses": 3,
+"fp": "41cb5aae4c73bfba"
 },
 "Firesong and Sunspeaker": {
 "clauses": 3,
@@ -36860,8 +36860,8 @@
 "fp": "a0def42aa0dc7779"
 },
 "Forge Devil": {
-"clauses": 2,
-"fp": "685ba7cc4a2c5203"
+"clauses": 3,
+"fp": "bcbd82bd4ed29dbb"
 },
 "Forge of Heroes": {
 "clauses": 5,
@@ -41208,8 +41208,8 @@
 "fp": "8f095f08167ed742"
 },
 "Goblin Artillery": {
-"clauses": 2,
-"fp": "667d2278efa88b3e"
+"clauses": 3,
+"fp": "c3aa2d999626e4fc"
 },
 "Goblin Artisans": {
 "clauses": 6,
@@ -42516,8 +42516,8 @@
 "fp": "3a0f55b2cd240e5b"
 },
 "Granger Guildmage": {
-"clauses": 4,
-"fp": "28960526625bde84"
+"clauses": 5,
+"fp": "cc965ec16419f66e"
 },
 "Granite Grip": {
 "clauses": 2,
@@ -44152,8 +44152,8 @@
 "fp": "f435cba3a0ecb89a"
 },
 "Gurmag Rakshasa": {
-"clauses": 3,
-"fp": "2ef85e6124d1131a"
+"clauses": 4,
+"fp": "3539b8bdbcce780b"
 },
 "Gurmag Swiftwing": {
 "clauses": 1,
@@ -44424,8 +44424,8 @@
 "fp": "7b94d2876a61eaf1"
 },
 "Hail Storm": {
-"clauses": 1,
-"fp": "db00470511478eb2"
+"clauses": 2,
+"fp": "2d88d09e51101fd3"
 },
 "Hail of Arrows": {
 "clauses": 1,
@@ -48200,8 +48200,8 @@
 "fp": "5c0479d162f7c7a7"
 },
 "Hungry Flames": {
-"clauses": 1,
-"fp": "267098c89d010663"
+"clauses": 2,
+"fp": "fdc194650ca1595d"
 },
 "Hungry Ghoul": {
 "clauses": 2,
@@ -59388,8 +59388,8 @@
 "fp": "866fa3649752e55f"
 },
 "Lunge": {
-"clauses": 1,
-"fp": "ff414efc874bbf4c"
+"clauses": 2,
+"fp": "1e77f120647d5398"
 },
 "Lunk Errant": {
 "clauses": 3,
@@ -65072,8 +65072,8 @@
 "fp": "dde618db8e938c62"
 },
 "Monoist Circuit-Feeder": {
-"clauses": 3,
-"fp": "5a0a9d325c6abf1c"
+"clauses": 4,
+"fp": "53bd0f9a7df524e9"
 },
 "Monoist Sentry": {
 "clauses": 1,
@@ -70812,8 +70812,8 @@
 "fp": "b7d1437bd9490620"
 },
 "Orcish Artillery": {
-"clauses": 2,
-"fp": "667d2278efa88b3e"
+"clauses": 3,
+"fp": "c3aa2d999626e4fc"
 },
 "Orcish Bloodpainter": {
 "clauses": 2,
@@ -70824,8 +70824,8 @@
 "fp": "d0a341a89f73640f"
 },
 "Orcish Cannonade": {
-"clauses": 2,
-"fp": "88c4180588575dbc"
+"clauses": 3,
+"fp": "d51c8b7ea8c2b3f8"
 },
 "Orcish Healer": {
 "clauses": 6,
@@ -76332,8 +76332,8 @@
 "fp": "b8c30d00e36d9668"
 },
 "Psionic Blast": {
-"clauses": 1,
-"fp": "ce4f24415bebc596"
+"clauses": 2,
+"fp": "36f13d94de43d09a"
 },
 "Psionic Entity": {
 "clauses": 2,
@@ -76656,8 +76656,8 @@
 "fp": "a6a62dc0c1f70c94"
 },
 "Punish the Enemy": {
-"clauses": 1,
-"fp": "6eaebe70441d901b"
+"clauses": 2,
+"fp": "a5592380550024db"
 },
 "Punishing Fire": {
 "clauses": 5,
@@ -78104,8 +78104,8 @@
 "fp": "025518f28ddb1327"
 },
 "Rakdos Firewheeler": {
-"clauses": 2,
-"fp": "47170498d6e8ded5"
+"clauses": 3,
+"fp": "8e1a7c88d215b1b7"
 },
 "Rakdos Guildgate": {
 "clauses": 3,
@@ -79644,8 +79644,8 @@
 "fp": "60f72877edc9b895"
 },
 "Reckless Rage": {
-"clauses": 1,
-"fp": "bdd123b65bc90f3f"
+"clauses": 2,
+"fp": "d64d967dabcc364a"
 },
 "Reckless Ransacking": {
 "clauses": 2,
@@ -86980,8 +86980,8 @@
 "fp": "55134b1b718f0e65"
 },
 "Searing Blaze": {
-"clauses": 2,
-"fp": "dc1b9f38365534ad"
+"clauses": 3,
+"fp": "8e6625e0c83eaebd"
 },
 "Searing Blood": {
 "clauses": 3,
@@ -88448,8 +88448,8 @@
 "fp": "5c39bd202079d365"
 },
 "Shadow Guildmage": {
-"clauses": 4,
-"fp": "ae841fd07dcc6898"
+"clauses": 5,
+"fp": "60deeda90927a219"
 },
 "Shadow Kin": {
 "clauses": 6,
@@ -89768,8 +89768,8 @@
 "fp": "13996f61c9c41fe1"
 },
 "Shower of Sparks": {
-"clauses": 1,
-"fp": "1e498605956629d8"
+"clauses": 2,
+"fp": "25a393216bc39d62"
 },
 "Showstopper": {
 "clauses": 1,
@@ -91428,8 +91428,8 @@
 "fp": "317bd0238e325007"
 },
 "Skulduggery": {
-"clauses": 1,
-"fp": "b8a35a329289fc3f"
+"clauses": 2,
+"fp": "df5446a939798c4e"
 },
 "Skulking Fugitive": {
 "clauses": 2,
@@ -93696,8 +93696,8 @@
 "fp": "7de6ae277b39089d"
 },
 "Soul of Shandalar": {
-"clauses": 5,
-"fp": "6d7bbdd9ec0ec3fe"
+"clauses": 7,
+"fp": "1abf4d7de5525f19"
 },
 "Soul of Theros": {
 "clauses": 7,
@@ -94696,8 +94696,8 @@
 "fp": "f23e62a9aafcc1b6"
 },
 "Spicy Oatmeal Pizza": {
-"clauses": 4,
-"fp": "dadbf9bd6fdca410"
+"clauses": 5,
+"fp": "b348f70606c2dd48"
 },
 "Spider Climb": {
 "clauses": 6,
@@ -107164,8 +107164,8 @@
 "fp": "2fa33d182c8217fc"
 },
 "Trick Shot": {
-"clauses": 1,
-"fp": "f772c9de56efc1ef"
+"clauses": 2,
+"fp": "7fcc2deee7b25b3c"
 },
 "Trickbind": {
 "clauses": 4,
@@ -112476,8 +112476,8 @@
 "fp": "2e42cffb3b2d2c44"
 },
 "Volcanic Offering": {
-"clauses": 2,
-"fp": "e4b8435ba54d5540"
+"clauses": 3,
+"fp": "b3f00ec162a2718b"
 },
 "Volcanic Rambler": {
 "clauses": 2,
