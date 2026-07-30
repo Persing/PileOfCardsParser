@@ -194,7 +194,7 @@
               "type": "ACTION",
               "tags": {
                 "zone": "LIBRARY",
-                "target_type": "CARD",
+                "target_type": ["CARD", "LAND"],
                 "restriction": "YOU"
               },
               "values": [
@@ -209,7 +209,7 @@
                 }
               ],
               "confidence": "RULE",
-              "note": "HARD BOUNDARY. 'that share a land type' is a relative clause modifying 'cards' -- must NOT split, even though a naive comma-split would break right after it."
+              "note": "HARD BOUNDARY. 'that share a land type' is a relative clause modifying 'cards' -- must NOT split, even though a naive comma-split would break right after it. target_type UPDATED 2026-07-29: same compound_target_type reversal as Victimize -- 'land cards' now compounds to ['CARD','LAND'] instead of CARD alone."
             },
             {
               "clause_id": "c_myriad_2_2",
@@ -962,7 +962,7 @@
               "type": "ACTION",
               "tags": {
                 "target_scope": "TARGET",
-                "target_type": "CARD",
+                "target_type": ["CARD", "CREATURE"],
                 "zone": "GRAVEYARD",
                 "restriction": "YOU"
               },
@@ -978,7 +978,7 @@
                 }
               ],
               "confidence": "RULE",
-              "note": "NOT a CHOICE container despite leading with 'Choose two'. This is target selection. CHOICE must be triggered structurally (header immediately followed by mode delimiters), never lexically off the word 'choose'."
+              "note": "NOT a CHOICE container despite leading with 'Choose two'. This is target selection. CHOICE must be triggered structurally (header immediately followed by mode delimiters), never lexically off the word 'choose'. target_type UPDATED 2026-07-29: was CARD alone (the original compound_target_type policy deliberately excluded zone-bound cards, reasoning 'creature'/'artifact'/etc. only restricts which cards, doesn't change the object's own type) -- REVERSED per user decision after a Tier-D oracle cluster spot-check found this dropping real synergy signal across ~1,000+ corpus clauses of the same 'X card' shape. Now compounds the same way an on-battlefield 'artifact creature token' does."
             },
             {
               "clause_id": "c_victimize_0_1",

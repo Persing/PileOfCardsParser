@@ -2867,3 +2867,213 @@ creature's controller"/"itself"), and mass/ALL recipients ("each
 creature ...") under the same "and N damage to ..." surface shape --
 see this entry's scoping paragraph above for the exact excluded regex
 shapes if picking this up later.
+
+### 2026-07-29, later same session -- Tier-D oracle clusters #4-25 spot-checked, RESOLVED (methodology), 5 new findings
+
+Continued the Tier-D corpus sweep's disagreement-cluster read where it was
+left off (clusters #1-3 were checked in an earlier session; #4-25 were
+flagged "not yet spot-checked, next session should read raw examples
+before treating any of them as findings"). Re-ran
+`validate_corpus_llmoracle.py --phase clause --head 4000 --tail 2000`
+(6,000 units; this session's clause-splitter changes shifted the review-
+unit ranking slightly, so cluster counts/order drifted a little from the
+prior session's numbers -- 25 clusters survived the floor this time, not
+24, same clusters, same conclusions). Read every surviving cluster (#4
+through #25) via up to 15 raw (card, clause, pipeline tags, oracle
+parsed response) triples per cluster, same discipline as #1-3.
+
+**Headline result: the overwhelming majority (17 of 22) are pure oracle
+limitations, not pipeline defects** -- confirms and generalizes clusters
+#1-3's finding rather than contradicting it. Specific oracle failure
+modes, each confirmed across multiple independent clusters:
+- **Systematic field non-emission** on TRIGGER clauses: `excludes` (#4),
+  `target_type` (#5, #8, #13), `target_scope` (#7), `duration` THIS_TURN
+  (#9) are never co-emitted alongside fields the oracle DOES reliably
+  produce (`event`, `whose_turn`, `phase`, `chooser`) -- the same root
+  cause as cluster #1's `target_scope` gap, just recurring per-field.
+- **"another X you control" -> oracle says `restriction: NOT_YOU`**,
+  confirmed independently in #4, #6, #10, #12 (4 separate clusters) --
+  the oracle consistently conflates "another" (excludes:SELF, an
+  identity exclusion) with "not you" (an ownership exclusion). Textually
+  backwards every time: "another creature YOU control" unambiguously
+  means the creature IS yours.
+- **"non-X" type-exclusion confused with ownership exclusion**: "target
+  nonblack creature" / "nonland permanent" / "noncreature spell" all get
+  a hallucinated `restriction: NOT_YOU`/`NOT_BLACK` from the oracle (#6,
+  #10) despite zero ownership language in the text.
+- **SELF over-applied** to any implicit/pronoun self-reference (#19,
+  #22) -- confirmed AGAINST the pipeline's own already-established
+  NONE-vs-SELF distinction (directly re-verified in this same session:
+  "This creature deals 1 damage to you" -> `target_scope: NONE`) and
+  against the pipeline's cross-clause AND-split tag inheritance (#19:
+  "...and gain trample until end of turn" tail fragments correctly
+  inherit `ALL` scope from an earlier sibling clause; the oracle,
+  judging each fragment in isolation, guesses SELF every time).
+- **EACH_OPPONENT/EACH_PLAYER collapsed to generic ALL** (#15, #16),
+  and a **restriction value (`TARGET_OPPONENT`) placed in the wrong
+  field** (`target_scope` instead of `restriction`) (#17).
+- **Rules-derived defaults the oracle has no equivalent for** (#23): a
+  bare "+1/+1" pump with no explicit duration is UNTIL_EOT by MTG rule
+  (611.2c-style default) -- the pipeline correctly infers this, the
+  oracle correctly abstains rather than guess wrong (consistent with
+  the earlier confidence-reliability finding that abstention tends to
+  be honest, not lazy).
+- **Spurious TOKEN compounding with no textual basis** (#24) -- the
+  oracle adds `TOKEN` to `target_type` on plain "creature you control"
+  references where nothing token-related is in the text at all,
+  contrasted with #5's legitimate token-creation clauses.
+
+**Five real findings, none acted on yet -- logged for a future pass:**
+
+1. **HIGH VALUE, HIGH CONFIDENCE -- the `compound_target_type` policy
+   (already established for "artifact creature token") was never
+   extended to the "target `<TYPE>` card" idiom.** "Return target
+   CREATURE CARD from your graveyard to your hand" currently gets
+   EITHER `target_type: CARD` (losing the creature-specificity) OR the
+   bare subtype alone (losing the card-vs-permanent distinction) --
+   never both. Confirmed across FIVE separate clusters (#14, #18, #20,
+   #21 partial, #25) and every distinct subtype pairing seen in the
+   corpus (creature, artifact, enchantment, instant/sorcery, permanent,
+   land cards) -- not a one-off, a systemic gap in how the existing
+   policy was applied. Just the 5 clusters' own sample coverage sums to
+   ~1,000+ clause instances (328+234+202+98, plus a partial share of
+   106); real corpus-wide count is almost certainly larger. This is the
+   single most actionable finding from this pass -- same policy, same
+   mechanism, already implemented and proven for `_collect_types` in
+   `tag_extractor.py`, just needs to fire on the "X card" idiom too.
+2. **"Deals damage to each creature and each player" -- compound
+   recipient TYPE, not just compound restriction.** Pestilence
+   Demon/Festering Evil (cluster #21): text explicitly names TWO
+   recipient classes in one clause ("each creature AND each player");
+   pipeline currently picks `target_type: CREATURE` alone. Smaller
+   scope (2 corpus cards found so far) but the same underlying
+   `compound_target_type` mechanism would fix it.
+3. **Negated-type qualifiers on `target_type` are silently dropped
+   entirely** -- "target NONBLACK creature" (Dakmor Lancer), "exile
+   target NONLAND permanent" (Eldrazi Confluence), "destroy target
+   NONBASIC land" (Dwarven Miner) all lose the "non-" qualifier
+   completely; the schema has no vocabulary for a negated/excluded type
+   at all (distinct from `restriction`, which is about ownership, not
+   card type). 3 confirmed instances across clusters #6 and #10 -- a
+   real vocabulary gap, not a bug in an existing field.
+4. **WATCH->OPEN: `target_type` on an EACH_OPPONENT/EACH_PLAYER clause
+   defaults to PLAYER (the scope's own group) even when the clause's
+   real object is something the group POSSESSES**, not the players
+   themselves -- "exile the top card of each opponent's library"
+   (Brainstealer Dragon, cluster #15), "each player's library"
+   (Mezzio Mugger, Game Preserve, cluster #16). 3 confirmed instances
+   now (was a single-instance WATCH after #15 alone; crossed to OPEN
+   after #16 reconfirmed it twice more) -- the object should probably
+   be CARD, not PLAYER, when EACH_X modifies a possessive noun phrase.
+5. **Single-instance WATCH, not elevated:** Welkin Tern's "This
+   creature can block only creatures with flying" gets no
+   `restriction_kind`/`restricted_action` at all -- the existing
+   CANT/ONLY restriction-kind machinery doesn't cover "SOURCE can
+   [verb] only OBJECTS-with-property" phrasing (different from "only X
+   can Y", which the vocab already models). One instance only, no
+   forcing case yet to generalize a fix from.
+
+**One genuinely undecided design question, not a bug either way:**
+cluster #11 -- "This creature enters with N counters on it" REPLACEMENT
+clauses get no `zone` tag at all; the oracle consistently suggests
+`zone: BATTLEFIELD` (7/8 raw examples, all the same "enters with
+counters" shape). Plausible (the object does end up on the battlefield)
+but not clearly required by existing convention, and the oracle's
+reliability on this exact field/direction is undercut by its 8th example
+(hallucinating the same tag onto "Tribute 2", a bare keyword line with
+no zone concept at all). Needs a ruling, not a guess.
+
+**Nothing here was fixed this pass -- this was a read-only spot-check
+per the original session's own instruction ("next session should read
+raw examples... before treating any of them as findings").** All five
+findings and the one open question are new to this document; none
+overlap with the pending-design-decisions questions already resolved
+earlier this session. Methodology note for later: the cluster's
+directional TRUST score (measured from Phase 0's 148-clause gold set)
+did not reliably predict whether a cluster would turn out to be real --
+several high-trust clusters (#4, #6 at 1.00) were still pure oracle
+noise, and #6 specifically mixed real findings in among mostly-noise
+examples. There is no shortcut around reading raw examples cluster by
+cluster.
+
+### 2026-07-29, immediate follow-up -- finding #1 ("X card" compound-type gap) RESOLVED, precedent reversed
+
+User picked finding #1 (the highest-value one) to act on immediately.
+Before touching code, re-read the actual `_target_type` implementation
+and discovered the "X card(s)" -> bare CARD behavior was NOT an
+oversight -- it was a **deliberate, gold-confirmed policy from an
+earlier session**, with its own reasoning comment and a real gold test
+case (Victimize: "target creature cards" -> `target_type: "CARD"`,
+explicitly NOT CREATURE, reasoning: "the object IS a card (in a zone),
+'creature'/'artifact'/etc. only restricts which cards, doesn't change
+the object's own type"). Surfaced this precedent conflict to the user
+explicitly rather than silently overriding gold (per
+[[spec-change-approach]]) -- **user confirmed reversing it**: treat
+"target creature card" the same as an on-battlefield "artifact creature
+token", compounding rather than picking one.
+
+**Implementation** (`tag_extractor.py`'s `_target_type`): the "X
+card(s)" rule now captures which type-adjective matched and compounds
+it with CARD via the existing `_TARGET_TYPE_MAP` (or a new
+`_BASIC_LAND_TYPE` dict for Plains/Island/Swamp/Mountain/Forest, which
+aren't in the main map since they're proper names, not the generic noun
+"land"). `legendary` (a supertype, not a target_type value) stays bare
+CARD unchanged -- there's nothing to compound it with.
+
+**Two gaps found and fixed as part of implementing this, not
+scope-creep -- both still using EXISTING target_type values, no new
+vocabulary:**
+- `permanent` was missing from the regex alternation entirely (not
+  merely uncompounded) -- "target permanent card" (Karn's Temporal
+  Sundering, Sevinne's Reclamation) fell through to a LATER, unrelated
+  check and lost CARD completely, returning bare `PERMANENT`. Added to
+  the alternation so it goes through the same compounding path as every
+  other type-adjective.
+- `instant`/`sorcery` were ALREADY matched by the regex (just produced
+  bare CARD, same as everything else pre-fix) but have no companion
+  value to compound with -- **checked before implementing: INSTANT and
+  SORCERY have never existed as `target_type` values anywhere in this
+  codebase.** Adding them would be new VOCABULARY growth (an unbounded
+  category per [[user-schema-design-engagement]]), a different kind of
+  decision than this pass's combination-only compounding fix. Left as
+  bare CARD, logged here as a separate open question rather than
+  silently expanded into this fix. "target instant or sorcery card"
+  (Stormchaser's Talent) is the concrete example if this gets picked up
+  later.
+
+**Two gold entries needed updating, both found via the validator diff,
+not assumed safe:**
+- Victimize (the precedent case itself): `target_type: "CARD"` ->
+  `["CARD", "CREATURE"]`.
+- Myriad Landscape (found only because the validator flagged it as a
+  NEW, unexpected mismatch after the code change -- "basic land cards"
+  hits the same `land` alternative in the regex): `target_type: "CARD"`
+  -> `["CARD", "LAND"]`. Same policy, not a separate decision -- the
+  word "land" appearing as the type-adjective before "cards" is
+  identical in kind to "creature"/"artifact", just not part of the
+  evidence originally presented to the user (the search that surfaced
+  finding #1 didn't happen to include this exact card).
+
+**Verified:** all 6 gold validators back to the exact pre-fix baseline
+after both gold updates (36/36 clause_splitter F1 1.000, 158/159
+type_classifier, 145/159 tag_extractor 91.2%, 29/30 structural_linker,
+62/62 numeral_extractor, 0 gold-schema problems -- both Victimize and
+Myriad Landscape's mismatches resolved, nothing else changed), both
+`--gold` positive controls clean (A1-A6, B1-B3), 0 crashes / 101,741
+clauses, full corpus A1=PASS/A2=PASS/A3=28/A4=24/A5=33/A6=371 all
+unchanged. **Snapshot diff: 2,246 cards changed, 0 added/removed, every
+single one a `+0` clause-count delta (values-only change, as
+expected for a target_type-only fix)** -- confirms the earlier
+Tier-D-sample estimate ("~1,000+ clause instances... likely more
+corpus-wide") was directionally right, actual corpus impact is larger.
+A 15-card RANDOM (not cherry-picked) spot-check of the diff, sampled
+via `random.seed(42)` over the full corpus rather than the clusters that
+motivated the fix, confirmed every single change was the intended "X
+card" compounding (artifact/creature/permanent card, both
+target-selection and non-targeted "you may put/exile/return" shapes) --
+no unexpected side effects. Snapshot regenerated and re-verified clean.
+
+Still open, not touched this pass: INSTANT/SORCERY as target_type
+values (a vocabulary-growth decision, deliberately deferred above);
+findings #2-5 and the zone-on-"enters with counters" open question from
+the prior entry, all untouched.
