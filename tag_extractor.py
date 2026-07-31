@@ -102,8 +102,32 @@ _EVENT_MAP = [
     # death INTERCEPTOR -- a structurally false edge that looks correct, so
     # no false-positive rate would catch it. That is what T3 tests.
     (re.compile(r'(?<!\ba )(?<!\bthe )(?<!-sided )(?<!planar )\bdies?\b', re.I), 'DIES'),
-    (re.compile(r'\bgains? life\b', re.I), 'LIFE_GAINED'),
-    (re.compile(r'\bloses? life\b', re.I), 'LIFE_LOST'),
+    # These matched only the BARE form ("gains life"/"loses life") and so
+    # missed MTG's DOMINANT templating, which puts the amount in between:
+    # "you gain 1 life", "each opponent loses 3 life", "loses X life",
+    # "gain that much life", "loses 3 or more life". Measured gap: 1,431
+    # LIFE_GAINED and 928 LIFE_LOST clauses, overwhelmingly ACTION (1,408
+    # and 908) -- i.e. almost entirely PRODUCER-side, which is why the
+    # trigger-only era never surfaced it.
+    #
+    # Found by hand-grading a random sample of producer emissions, not by
+    # any automated check: A6 cannot see it (these are ACTION, not TRIGGER)
+    # and A7 cannot see it either (A7 only flags text matching a pattern
+    # that ALREADY EXISTS, so a pattern too narrow to match is invisible to
+    # it by construction -- the documented blind spot, here biting for real).
+    #
+    # This one clause is the reason it matters beyond the count: Zulaport
+    # Cutthroat's "each opponent loses 1 life and you gain 1 life" emitted
+    # NEITHER event. That is the producer at the centre of the graph slice's
+    # own worked chain (Shadowborn Apostle -> Zulaport -> Exquisite Blood ->
+    # Sanguine Bond), so the chain had no life-loss edge to match on at all.
+    #
+    # The {0,3} token window is sized from the observed forms above; it is
+    # non-greedy and restricted to word-ish tokens so it cannot run across
+    # a sentence. Verified NOT to match "loses the game" or "gain control
+    # of target creature".
+    (re.compile(r"\bgains?\b(?:\s+[\w'/+-]+){0,3}?\s+life\b", re.I), 'LIFE_GAINED'),
+    (re.compile(r"\blos(?:e|es)\b(?:\s+[\w'/+-]+){0,3}?\s+life\b", re.I), 'LIFE_LOST'),
     # Found by the new A6 corpus check (validate_corpus_invariants.py),
     # built specifically because the plural-verb bug above proved the
     # UNCLASSIFIED stratum can't see a clause that's missing ONE field

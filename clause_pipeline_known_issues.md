@@ -3567,3 +3567,87 @@ ACTION-side emission (11,510 clauses) is next and is the larger half. The
 splitter-flag proposal for quoted continuations remains unruled; until it
 lands, 64 producer clauses corpus-wide will attribute a grantee's event to
 the outer clause, and 46 mis-typed COST clauses will keep their wrong type.
+
+---
+
+## 2026-07-31, same session — LIFE_GAINED/LIFE_LOST matched only the BARE form (RESOLVED, own commit)
+
+**The largest single coverage gap found this session, and it broke the graph
+slice's own worked example.**
+
+`\bgains? life\b` and `\bloses? life\b` match only the bare form. MTG's
+DOMINANT templating puts the amount in between, and every one of these was
+invisible:
+
+```
+you gain 1 life                          each opponent loses 3 life
+target player loses X life               gain that much life
+loses 3 or more life                     lose all life
+```
+
+**Measured gap: 1,431 LIFE_GAINED + 928 LIFE_LOST clauses**, overwhelmingly
+ACTION (1,408 and 908) — i.e. almost entirely PRODUCER-side, which is
+exactly why the trigger-only era never surfaced it.
+
+### The one clause that matters most
+
+**Zulaport Cutthroat** — `each opponent loses 1 life and you gain 1 life` —
+emitted **NEITHER** event. That is the producer at the centre of the slice
+brief's own worked chain (Shadowborn Apostle → Zulaport → Exquisite Blood →
+Sanguine Bond, §5 T6). The chain had no life-loss edge to match on at all.
+
+The brief's §5 flagged a *different* trap on this same card ("Zulaport
+causes life LOSS, not damage — if your emitter produces DAMAGE here you'll
+have masked a bug"). The real defect was worse and adjacent: the emitter
+produced *nothing*.
+
+### Why no existing check could have found it
+
+- **A6 cannot see it** — these are ACTION clauses, and A6 only inspects
+  TRIGGER.
+- **A7 cannot see it either**, and this is A7's documented blind spot biting
+  for real: A7 only flags text matching a pattern that ALREADY EXISTS, so a
+  pattern too NARROW to match is invisible to it by construction. This is
+  precisely the "A7's total is a LOWER BOUND, never a coverage claim"
+  caveat, and it is worth noting that the caveat earned its keep within a
+  day of being written.
+- It was found by **hand-grading a random sample of 22 producer emissions**
+  — the same Phase-5 method that has repeatedly outperformed automated
+  strata on this project. Grading also turned up 2 genuine false positives
+  in that sample (Seasoned Tactician's `The next time a source ... would
+  deal damage`, a replacement CONDITION; Pyrrhic Blast's `As an additional
+  cost to cast this spell`), both recorded for the ACTION emitter.
+
+### The fix
+
+```python
+(re.compile(r"\bgains?\b(?:\s+[\w'/+-]+){0,3}?\s+life\b", re.I), 'LIFE_GAINED'),
+(re.compile(r"\blos(?:e|es)\b(?:\s+[\w'/+-]+){0,3}?\s+life\b", re.I), 'LIFE_LOST'),
+```
+
+The `{0,3}` token window is sized from the observed forms, non-greedy, and
+restricted to word-ish tokens so it cannot run across a sentence. Verified
+NOT to match `loses the game` or `gain control of target creature`.
+
+**Own commit, per the snapshot-attribution rule** that governed the `dies?`
+fix: a 2,400-clause pattern correction buried inside the forthcoming
+11,349-clause ACTION emission diff would be unattributable afterwards.
+
+**Verified: 0 REGRESSIONS** — every clause the old patterns matched, the new
+ones still match (checked by explicit old-vs-new diff across all 101,741
+clauses, the same method that caught the `(?<!a )` name-ending-in-a
+regression earlier today). 2,400 new matches: 1,416 LIFE_GAINED ACTION, 935
+LIFE_LOST ACTION, 32 STATIC, 8 REPLACEMENT, 5 CONDITION, 3 TRIGGER, 1
+CHOICE.
+
+All 6 gold validators at exact baseline (36/36 F1 1.000, 62/62, 158/159,
+145/159, 29/30, 0 problems); both `--gold` controls clean (6× PASS, 3× PASS);
+0 crashes / 101,741 clauses; A1 PASS, A2 PASS, A3 28, A4 24, A5 33 unchanged;
+**A6 367 → 366** (one eventless TRIGGER resolved; the other two TRIGGER gains
+already carried a compound event so were never in the queue).
+
+**Snapshot: 3 cards** — Wax-Wane Witness, Ob Nixilis Captive Kingpin,
+Moonstone Harbinger — all `+0` clause delta. Only 3 because the other 2,397
+matches are on ACTION/STATIC clauses whose branches do not emit `event` yet.
+That is the whole argument for the separate commit: the diff is 3 cards and
+fully explainable, instead of vanishing into thousands.
