@@ -3363,3 +3363,88 @@ the "a trigger fired and we never said on what" queue, so removing a wrong
 answer must raise it by exactly one. The four ACTION cards do not appear in
 the snapshot diff at all — they emitted nothing before and emit nothing
 now; the fix is latent for them until producers emit.
+
+---
+
+## 2026-07-31, same session — E2's blind half: spans that BEGIN inside a quote (A7 guard + a measurement method correction)
+
+The earlier `_strip_quoted` fix handled spans that END mid-quote, where an
+orphan opening quote survives in the span and is locally detectable. **The
+symmetric case is not detectable locally at all**: when the splitter cuts
+*after* an opening quote, the continuation fragment carries no quote
+character, so nothing in the clause says it is inside a granted ability.
+
+Real examples, all ACTION, all currently invisible:
+- `Hold for Ransom's controller sacrifices it and draws a card` -> SACRIFICE, DRAW
+- `Create a token that's a copy of this creature, except it has haste` (Splinter Twin) -> TOKEN_CREATED
+- `It deals damage to any target equal to 1 plus ...` (Food Fight) -> DAMAGE_DEALT
+- `Scry 1` (Oracle's Insight) -> SCRY
+
+**Measured: 390 producer spans open inside a granted ability, 64 of which
+would emit an event.** 0.47% of the flagged population, but it includes 3
+SACRIFICE and 1 DIES -- slice-critical, and each would be a false producer
+EDGE rather than merely a bad tag.
+
+### The first measurement method was wrong, and the error is worth recording
+
+The obvious implementation -- count quote characters in
+`card['oracle_text']` before the span's offset -- is unreliable: **724 of
+the 1,773 quote-bearing cards (41%) carry a quote inside PARENTHETICAL
+REMINDER TEXT**, which the splitter never emits as a clause. Greta,
+Sweettooth Scourge is typical: `(It's an artifact with "{2}, {T}, Sacrifice
+this token: You gain 3 life.")`. Raw-text parity therefore counts quotes
+the pipeline never saw.
+
+Corrected by counting parity over the CONCATENATED CLAUSE SPANS in document
+order -- exactly the text the pipeline produced, with reminder text absent
+by construction. Both methods were then run and agree (394/64 raw vs 390/64
+spans), which is the actual reason to trust the number; the agreement is
+what shows the reminder-text contamination did not happen to matter here,
+rather than an assumption that it wouldn't.
+
+### Guard added to A7; the durable fix belongs in the splitter, NOT here
+
+A7 now tracks quote parity per card and skips continuation spans. Sizing
+drops 13,607 -> **13,539** (11,510 ACTION / 2,029 COST), with 221
+quoted-only and 65 continuations excluded.
+
+**The emitter cannot reuse this.** `extract_tags(text, clause_type, ...)`
+receives a clause in isolation -- verified, a clause record carries only
+`text_span`/`type`/`tags`/`values`/`confidence`/`_type_matched`, no offset
+and no quote context. A7 can do this only because `H.iter_pipeline_output`
+hands it the whole card.
+
+**PROPOSAL, not implemented -- needs a ruling before anyone writes it.**
+The structural fix is for `clause_splitter` to mark clauses originating
+inside a quoted granted ability, so every downstream consumer reads one
+flag instead of re-deriving position. Squirrel Nest shows why the splitter
+is the right layer: it currently cuts `Enchanted creature has "{T}` as a
+COST clause -- splitting on the colon INSIDE the quote -- and orphans
+`Create a 1/1 green Squirrel creature token."` as a bare ACTION. The
+splitter is the only stage that knows it made that cut. This is a schema
+addition (a clause field, or a `segment_kind` value) and per standing
+practice it is proposed here rather than invented; it also touches the one
+stage sitting at macro F1 1.000, so it wants a deliberate decision, not a
+drive-by.
+
+### Two A7 additions from the same review
+
+**Graduation criterion now sits next to `_NOT_YET_GOLD_CONTROLS`**: remove
+A7 the day gold annotates producer-side `event`. A parking lot with no
+stated exit becomes permanent by default, and this suite's whole value is
+that a red control means something.
+
+**The 25 gold findings are CANDIDATES TO ADJUDICATE, not known-missing
+annotations**, and two are settled as the template. Cabal Therapy: already
+ruled by #3b, its flashback sacrifice carries effect-shaped tags and the
+event is that same ruling one field over. Victimize: the arguable kind, and
+`_decisions.synergy_vs_rules_accuracy_tiebreak` settles it -- the
+rules-accurate reading calls the standalone `Sacrifice a creature` an
+incidental cost, the synergy-relevant reading calls it the card's whole
+point, policy says synergy wins, so it should be annotated. Adjudications
+get recorded as they are made, not afterwards.
+
+**Verified:** 6 gold validators at exact baseline; both `--gold` controls
+clean (6x/3x PASS) and A7 confirmed absent from a bare `--gold` run; A1
+PASS, A2 PASS, A3 28, A4 24, A5 33, A6 367 all unchanged; snapshot
+identical. A7 is a check -- no pipeline output changed.

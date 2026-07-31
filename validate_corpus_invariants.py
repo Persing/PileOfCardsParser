@@ -469,6 +469,31 @@ _QUOTED = re.compile(r'["“”][^"“”]*["“”]')
 _ANY_QUOTE = re.compile(r'["“”]')
 
 
+def _opens_inside_quote_note():
+    """Why quote parity is tracked over CLAUSE SPANS, not the raw oracle text.
+
+    _strip_quoted handles spans that END mid-quote. The symmetric case is a
+    span that BEGINS mid-quote -- the continuation fragment after the
+    splitter cut inside a granted ability. That fragment often contains no
+    quote character at all (`Hold for Ransom's controller sacrifices it and
+    draws a card`; Splinter Twin's `Create a token that's a copy of this
+    creature, except it has haste`), so NOTHING LOCAL can detect it. It has
+    to be decided from position.
+
+    The obvious implementation -- count quotes in card['oracle_text'] before
+    the span -- is wrong, and measurably so: 724 of the 1,773 quote-bearing
+    cards (41%) carry a quote inside PARENTHETICAL REMINDER TEXT, which the
+    splitter never emits as a clause. Raw-text parity therefore counts
+    quotes the pipeline never saw (Greta, Sweettooth Scourge: `(It's an
+    artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")`).
+
+    Counting over the concatenated spans instead uses exactly the text the
+    pipeline produced -- reminder text appears in no span, so it cannot
+    corrupt the parity. Both derivations were run and agree on the leak
+    count (64), which is the reason to trust it.
+    """
+
+
 def _strip_quoted(text):
     """Remove granted-ability text. Balanced pairs first, then everything
     from any REMAINING quote to the end of the span.
@@ -521,15 +546,32 @@ def check_eventless_producers(corpus):
     per_event_cards = defaultdict(set)
     by_type = Counter()
     quoted_only = 0
+    continuations = 0
 
     for card, clauses in H.iter_pipeline_output(corpus):
+        # Running quote parity across THIS CARD's spans, in document order.
+        # See _opens_inside_quote's docstring for why this is tracked over
+        # spans rather than over the raw oracle text.
+        depth = 0
         for cl in clauses:
+            raw = cl.get('text_span', '')
+            opens_inside = (depth % 2 == 1)
+            depth += len(_ANY_QUOTE.findall(raw))
+
             if cl.get('type') not in _PRODUCER_TYPES:
                 continue
             n += 1
             if 'event' in cl.get('tags', {}):
                 continue
-            raw = cl.get('text_span', '')
+            if opens_inside:
+                # The span BEGINS inside a granted ability -- the splitter cut
+                # after the opening quote, so the fragment carries no quote of
+                # its own and nothing local can tell. Same E2 rule as balanced
+                # quoted text: the event is the grantee's, do not attribute it
+                # to the outer clause.
+                if any(pat.search(raw) for pat, _ in _EVENT_MAP):
+                    continuations += 1
+                continue
             text = _strip_quoted(raw)
             hits = {val for pat, val in _EVENT_MAP if pat.search(text)}
             if not hits:
@@ -561,6 +603,8 @@ def check_eventless_producers(corpus):
           f"   (by type: {dict(by_type.most_common())})")
     print(f"  {'excluded, quoted only':24s} {quoted_only:>8,}"
           f"   (granted abilities -- the event is the grantee's)")
+    print(f"  {'excluded, continuations':24s} {continuations:>8,}"
+          f"   (span OPENS inside a quote; undetectable locally)")
     print("  NOTE: lower bound only. Verbs absent from _EVENT_MAP -- `destroy`"
           " above all -- are invisible here.")
     return rc
@@ -588,11 +632,28 @@ CHECKS = {
 # the schema does not describe producer events yet.
 #
 # Letting it run here would break that signal for every other check in the
-# suite, which is the one thing the positive controls exist to protect. A7
-# joins the control set the day gold annotates producer events -- and its
-# current gold output IS that annotation worklist (25 clauses across 17
-# cards, incl. Cabal Therapy's flashback sacrifice and Victimize's
-# standalone one).
+# suite, which is the one thing the positive controls exist to protect.
+#
+# GRADUATION CRITERION -- remove 'A7' from this set as soon as
+# clause_gold_v1.json annotates producer-side `event` on ACTION/COST
+# clauses. A parking lot with no stated exit becomes permanent by default,
+# and this suite's entire value is that a red control means something. If
+# you are reading this and gold DOES carry producer events, this entry is
+# overdue: delete it and let A7 be a real control.
+#
+# A7's current --gold output is the worklist for that annotation, but it is
+# 25 CANDIDATES TO ADJUDICATE, not 25 known-missing annotations. Two are
+# already settled and are the template for the rest:
+#   Cabal Therapy  -- SETTLED by known-issues #3b. Its flashback sacrifice
+#                     already carries full effect-shaped tags; the event is
+#                     the same ruling one field over.
+#   Victimize      -- the arguable kind, and _decisions.
+#                     synergy_vs_rules_accuracy_tiebreak settles it: a
+#                     rules-accurate reading calls the standalone "Sacrifice
+#                     a creature" an incidental cost, the synergy-relevant
+#                     reading calls it the card's whole point, and policy
+#                     says the synergy reading wins. => annotate it.
+# Record each adjudication as it is made, not afterwards.
 _NOT_YET_GOLD_CONTROLS = {'A7'}
 
 
