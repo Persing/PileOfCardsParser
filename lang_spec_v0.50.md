@@ -378,6 +378,14 @@ WHEN_EQUIP            { FILTER { <filter criteria> } }  # equipment becomes atta
 AS_EQUIP              { FILTER { <filter criteria> } }  # simultaneous with equip — choices as part of attach
 WHEN_GAIN_LIFE        { FILTER { <player descriptor> } }  # a player gains life
 AS_GAIN_LIFE          { FILTER { <player descriptor> } }  # simultaneous with life gain — use in REPLACE
+WHEN_LOSE_LIFE        { FILTER { <player descriptor> } }  # a player loses life, regardless of cause
+                                                         # (damage, payment, effect, ...) — same
+                                                         # cause-independence as WHEN_TAPPED below.
+                                                         # NOT entailed by WHEN_DAMAGE_DEALT: damage to
+                                                         # a creature/planeswalker/battle causes marked
+                                                         # damage/loyalty/defense loss, not life loss —
+                                                         # only damage dealt TO A PLAYER causes life loss
+AS_LOSE_LIFE          { FILTER { <player descriptor> } }  # simultaneous with life loss — use in REPLACE
 WHEN_TAPPED           { FILTER { <filter criteria> } }  # a permanent becomes tapped, regardless of cause
                                                          # (attacking, activation cost, effect, ...)
 
@@ -387,6 +395,39 @@ WHEN_ZONE_CHANGE {
   FROM?: <zone>
   TO?: <zone>
 }  # @WHEN_ETB and @WHEN_DRAW expand to this
+
+# — Event subsumption (matching relation) —
+# WHEN_SACRIFICE, WHEN_DIES, and WHEN_LEAVES_BATTLEFIELD are all, in rules
+# terms, zone-change events at increasing levels of generality — they are
+# declared as separate first-class names above for encoding ergonomics
+# (WHEN_DIES/WHEN_LEAVES_BATTLEFIELD carry no @ macro sigil despite being
+# conceptually derived the same way @WHEN_ETB/@WHEN_DRAW are, since — unlike
+# those two — they have no single fixed FROM/TO pair; WHEN_DIES is always
+# TO: GRAVEYARD but FROM is always BATTLEFIELD only for the permanent case,
+# and WHEN_LEAVES_BATTLEFIELD has no fixed TO at all), but a consumer
+# written at a general level MUST match a producer at any more specific
+# level. Read ⊑ as "is a":
+#
+#   WHEN_SACRIFICE  ⊑  WHEN_DIES  ⊑  WHEN_LEAVES_BATTLEFIELD  ⊑  WHEN_ZONE_CHANGE
+#                                                                 { FROM: BATTLEFIELD }
+#   @WHEN_ETB       ⊑  WHEN_ZONE_CHANGE { TO: BATTLEFIELD }
+#   @WHEN_DRAW      ⊑  WHEN_ZONE_CHANGE { FROM: <owner>.library TO: <owner>.hand }
+#
+# CR basis: 701.21a (sacrifice moves a permanent to its owner's graveyard),
+#           700.4 (dies = put into a graveyard from the battlefield),
+#           603.6c (leaves-the-battlefield = battlefield to any other zone),
+#           603.10a (WotC classes "abilities that trigger when a player
+#           sacrifices a permanent" as one of the zone-change "look back in
+#           time" trigger categories, alongside leaves-the-battlefield).
+#
+# NOT subsumption — SACRIFICE and DESTROY are DISJOINT SIBLINGS, not nested.
+# CR 701.21a: "Sacrificing a permanent doesn't destroy it." Destroy is
+# additionally an ATTEMPT, not a guaranteed outcome: destroy ⇒ dies only if
+# the battlefield-to-graveyard move actually lands (indestructible,
+# regeneration, or a replacement effect exiling it instead all break it),
+# so it is an entailment with a precondition, never a subtype — unlike
+# sacrifice, which cannot be regenerated or prevented from reaching the
+# graveyard.
 
 # — Phase/step events — all triggered (WHEN_), go on stack —
 # FILTER is optional — omitting it defaults to ANY (any player's occurrence of this step)
@@ -474,6 +515,21 @@ REPLACE {
   WITH: [
     GAIN_LIFE FROM $event { AMOUNT: $event.amount * 2 }
   ]
+}
+```
+
+For life loss events (`WHEN_LOSE_LIFE`, `AS_LOSE_LIFE`), the bound event exposes the same shape:
+
+```
+$event.amount       # integer — amount of life being lost
+$event.recipient    # player — who is losing the life
+```
+
+```
+# "Whenever an opponent loses life, you gain that much life." (Exquisite Blood)
+TRIGGERED {
+  WHEN_LOSE_LIFE { FILTER { CONTROLLER: OPPONENT } }
+  EFFECT: [ GAIN_LIFE { PLAYER: YOU AMOUNT: $event.amount } ]
 }
 ```
 
@@ -3336,6 +3392,7 @@ This appendix tracks property accessors the engine must make available at runtim
 
 |Version     |Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|v0.70       |`WHEN_LOSE_LIFE`/`AS_LOSE_LIFE` events added (Section 5), mirroring `WHEN_GAIN_LIFE`/`AS_GAIN_LIFE` exactly (`$event.amount`/`$event.recipient` documented the same way) — no composition existed (life loss is not damage: per CR 120.3a-adjacent rules, damage dealt TO A PLAYER causes life loss, but the reverse never holds, and `$player.life_lost_this_turn` is a state accessor, not an event usable in a `TRIGGERED` block), and the asymmetry left `Sanguine Bond`'s own reverse-direction partner unencodable. Closes Exquisite Blood ("Whenever an opponent loses life, you gain that much life."). Also documents (Section 5, prose, no schema change): an explicit event-subsumption relation for the four zone-related events (`WHEN_SACRIFICE ⊑ WHEN_DIES ⊑ WHEN_LEAVES_BATTLEFIELD ⊑ WHEN_ZONE_CHANGE { FROM: BATTLEFIELD }`, CR 701.21a/700.4/603.6c/603.10a) that was previously only implicit in each event's own comment, plus a note on why `WHEN_DIES`/`WHEN_LEAVES_BATTLEFIELD` don't carry the `@` macro sigil `@WHEN_ETB`/`@WHEN_DRAW` do, despite being conceptually derived the same way (no single fixed FROM/TO pair to expand to). Both additive/documentation-only, no existing encoding changes; encoded: Exquisite Blood|
 |v0.69       |`$obj.blocked_by` accessor added (Appendix D.2) — collection of creatures currently blocking this attacker, empty if unblocked. User-directed design: modeled as a collection rather than a bare `.blocked` boolean, so "is blocked" is `COUNT(SELF.blocked_by) GTE 1` and "isn't blocked" is `COUNT(SELF.blocked_by) EQ 0` — the same collection-truthiness convention already established for counter presence (`counters.depletion`, Section 13), and it leaves room for cards that care *which* creatures are blocking, not just whether any are. Closes the "attacks and isn't blocked" trigger-condition cluster flagged as open in the tenth pass|
 |v0.68       |`EVENTS: [ <event block>, ... ]` added to `TRIGGERED` (Section 5) as an alternative to the single event block — one ability firing off any of several event types sharing one `CONDITION`/`EFFECT`, resolving the "X or Y" compound-trigger idiom ("Whenever this creature enters or attacks, ...") without duplicating the ability into two blocks with identical text. User-directed: chosen over the zero-spec-change alternative (one `TRIGGERED` block per event, duplicated `EFFECT`) as the semantically cleaner representation once the cluster's true size was known (164 cards, the majority of a newly-found 319-card class of bug — see the tenth pass)|
 |v0.67       |`MUST` primitive added (Section 18b) — structural inverse of `CANT` (same schema, `EFFECTS` vocabulary, and inner-subject convention), same "structural inverse" precedent as `NULLIFY` (v0.59): expresses a subject is required to perform the listed effects whenever able (rule 508.1d "attacking is mandatory"-style requirements) rather than restricted from them. `LOSE?: [<keyword>, ...] \| ALL_ABILITIES` field added to `GRANT` (Section 15.26) — the structural inverse of the bare-keyword additive grant, distinguished by field name in the same block rather than a separate primitive; removes keywords rather than granting them (unlike `NULLIFY`, which leaves the source keyword intact for `HAS_KEYWORD` checks, `LOSE` actually strips it). Both closed via composing the equipped/enchanted-grant trailing-clause cluster's Tier 3 (forced-attack/-block, "loses `<keyword>`"/"loses all abilities"); `GOAD` embedded in a continuous `STATIC` grant uses an explicit `DURATION: PERMANENT` override of its own "until your next turn" default — already-valid syntax (Section 19.1), no primitive change, just the first continuous-goad composition in the codebase|
@@ -3411,4 +3468,4 @@ This appendix tracks property accessors the engine must make available at runtim
 
 -----
 
-*This document is the authoritative specification as of v0.69. All prior versions are superseded.*
+*This document is the authoritative specification as of v0.70. All prior versions are superseded.*

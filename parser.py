@@ -1386,6 +1386,31 @@ class PatternMatcher:
         if "whenever a player gains life" in ll:
             return ["WHEN_GAIN_LIFE { FILTER { ANY } }"]
 
+        # ── Life-loss events ───────────────────────────────────────────────
+        # WHEN_LOSE_LIFE added in v0.70 -- Exquisite Blood's own trigger,
+        # the reverse-direction sibling of WHEN_GAIN_LIFE above (Sanguine
+        # Bond). Mirrors that block exactly; same cause-independence as
+        # WHEN_TAPPED (damage, payment, or effect all count).
+        #
+        # Deliberately an EXACT match, not `in ll` like the gain-life block
+        # above -- found while testing this addition that the unanchored
+        # `in` check is a PRE-EXISTING bug on WHEN_GAIN_LIFE, silently
+        # dropping a real qualifier ("for the first time each turn": Vanguard
+        # Seraph, Cat Collector, Attended Healer, Cleric of Life's Bond,
+        # Gourmand's Talent x2 -- 6 corpus cards) instead of falling through
+        # to SPEC_GAP. Confirmed the same shape exists for life-loss
+        # (Valgavoth, Harrower of Souls: "for the first time during each of
+        # their turns") -- not replicating a known-wrong pattern into new
+        # code. NOT fixed on WHEN_GAIN_LIFE here -- out of scope for this
+        # pass, logged in the commit message as a separate found-not-fixed
+        # bug rather than silently left unmentioned.
+        if ll == "whenever you lose life":
+            return ["WHEN_LOSE_LIFE { FILTER { YOU } }"]
+        if ll == "whenever an opponent loses life":
+            return ["WHEN_LOSE_LIFE { FILTER { CONTROLLER: OPPONENT } }"]
+        if ll == "whenever a player loses life":
+            return ["WHEN_LOSE_LIFE { FILTER { ANY } }"]
+
         # ── Damage events ──────────────────────────────────────────────────
         # "deals combat damage to..." (COMBAT: TRUE) vs. the unqualified
         # "deals damage to an opponent" (Lu Xun) — any damage, combat or
@@ -3535,6 +3560,26 @@ class PatternMatcher:
             return ["BECOME_MONARCH { PLAYER: YOU }"]
 
         # ── GAIN/LOSE LIFE ────────────────────────────────────────────────
+        # "you gain that much life" / "target opponent loses that much
+        # life" -- the EFFECT half of a trigger+effect pair split across a
+        # comma (Exquisite Blood: "Whenever an opponent loses life, YOU
+        # GAIN THAT MUCH LIFE"; Sanguine Bond: "Whenever you gain life,
+        # TARGET OPPONENT LOSES THAT MUCH LIFE"), distinct from line 3582's
+        # single-sentence compound ("Target opponent loses N life AND you
+        # gain that much life") which repeats a literal N in the same
+        # clause instead of referencing a separate trigger's $event. Both
+        # sides existed structurally before v0.70 (WHEN_GAIN_LIFE already
+        # bound $event.amount) but had no EFFECT emitter until now --
+        # checked and confirmed Sanguine Bond didn't actually encode
+        # cleanly despite the spec change proposal assuming it did.
+        if ll == "you gain that much life":
+            return ["GAIN_LIFE { PLAYER: YOU AMOUNT: $event.amount }"]
+        if ll == "target opponent loses that much life":
+            return [
+                "TARGET { TARGET_CLASSES: [PLAYER] FILTER { OPPONENT } } AS $target",
+                "LOSE_LIFE { PLAYER: $target AMOUNT: $event.amount }",
+            ]
+
         m = re.match(r'^you gain (\d+|\$\w+) life', ll)
         if m:
             return [f"GAIN_LIFE {{ PLAYER: YOU AMOUNT: {m.group(1)} }}"]

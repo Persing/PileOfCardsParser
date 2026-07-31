@@ -105,6 +105,16 @@
   },
   {
     "card": {
+      "name": "Exquisite Blood",
+      "cost": "{4}{B}",
+      "types": "[Enchantment]",
+      "oracle_text": "Whenever an opponent loses life, you gain that much life."
+    },
+    "output": "CARD {\n  NAME: \"Exquisite Blood\"\n  MANA_COST: \"{4}{B}\"\n  TYPES: [\"Enchantment\"]\n\n  TRIGGERED {\n    WHEN_LOSE_LIFE { FILTER { CONTROLLER: OPPONENT } }\n    EFFECT: [\n      GAIN_LIFE { PLAYER: YOU AMOUNT: $event.amount }\n    ]\n  }\n}\n",
+    "note": "WHEN_LOSE_LIFE event added v0.70 -- the reverse-direction sibling of Sanguine Bond's WHEN_GAIN_LIFE, the forcing card for the spec change"
+  },
+  {
+    "card": {
       "name": "Faithless Looting",
       "cost": "{R}",
       "types": "[Sorcery]",
