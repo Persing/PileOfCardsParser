@@ -12,3 +12,13 @@ __pycache__/
 # regenerable from scryfall_corpus_full.json + the pipeline, not a designed
 # artifact of any tool. Left on disk to resume grading without rebuilding it.
 /sample_accuracy_context.json
+# Commander Spellbook eval data, ~750 MB total. variants.json is a
+# one-request re-download from json.commanderspellbook.com; the other two
+# regenerate from it in minutes via spellbook_probe.py / spellbook_chains.py.
+# GitHub hard-rejects blobs >100 MB, so `git add -A` without these would fail
+# on variants.json (581 MB) and chains.jsonl (105 MB).
+# The small measurement outputs -- spellbook_probe.json, spellbook_chains.json
+# and both .md reports -- stay TRACKED. Those are the findings.
+/spellbook_variants.json
+/spellbook_chains.jsonl
+/spellbook_eval_set.json

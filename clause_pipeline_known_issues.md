@@ -3077,3 +3077,88 @@ Still open, not touched this pass: INSTANT/SORCERY as target_type
 values (a vocabulary-growth decision, deliberately deferred above);
 findings #2-5 and the zone-on-"enters with counters" open question from
 the prior entry, all untouched.
+
+---
+
+## 2026-07-31 — `_EVENT_MAP` vocabulary: TOKEN_CREATED added, ZONE_TO_GRAVEYARD ruled an alias (RESOLVED)
+
+Prep work for the producer/consumer graph slice. The slice's declared
+event scope is `SACRIFICE`, `DIES`, `LEAVES_BATTLEFIELD`,
+`ZONE_TO_GRAVEYARD`, `LIFE_GAINED`, `LIFE_LOST`, `TOKEN_CREATED`, `ETB`.
+Six of the eight were already in `_EVENT_MAP` from the A6 sweep. The two
+that were not turned out to be **different kinds of gap**, and only one
+of them was a gap at all.
+
+### TOKEN_CREATED — a real absence, added
+
+Pattern: `\bcreates?\b.{0,100}?\btokens?\b`, windowed rather than a bare
+`\bcreates?\b`, and both the window and the decision to use one come from
+the corpus rather than from taste:
+
+- 3,380 clauses contain "create"; **3,375** have a "token" after it.
+- The **5** that do not are precisely what a bare pattern would get wrong:
+  `create a copy of the card with the chosen name` (Garth One-Eye, Jund
+  'Em Out, The Heron Moon — a *non-token* copy) and `as you create your
+  deck` (Cryptic Spires, Convention Maro — deckbuilding, not a game event).
+- create→token gap: min 3, median 29, p95 45, **max 82**. `{0,100}` covers
+  100% with margin.
+
+**Predicted diff, confirmed before the edit rather than discovered after:**
+3 eventless TRIGGER clauses gain the event (Staff of the Storyteller,
+Rosie Cotton of South Lane, Akim, the Soaring Wind) and exactly one clause
+gains a compound list — Mirkwood Bats, `Whenever you create or sacrifice a
+token`, `SACRIFICE` → `[TOKEN_CREATED, SACRIFICE]`. That last one is a
+**fix, not a regression**: it is the EVENTS-list compound-trigger idiom the
+gold schema already declares ("Whenever X or Y", CDL Section 5, Engulfing
+Slagwurm precedent), and the clause was previously reporting only half of
+what it triggers on. Michelangelo, the Heart also matches the pattern but
+is a phase trigger, so the event branch is never reached — unaffected.
+
+Zero gold clauses change: all 7 gold clauses containing "create" are
+ACTION, and `_EVENT_MAP` is consulted only in the TRIGGER branch.
+
+**The asymmetry is the finding, and it is logged rather than fixed.**
+TOKEN_CREATED fires on 4 TRIGGER clauses corpus-wide against **3,223
+ACTION clauses** that say "create ... token" and emit nothing, because
+token creation is overwhelmingly something a card DOES, not something it
+watches for. The event's real mass is producer-side and stays unreachable
+until ACTION/COST clauses emit events at all. That is the graph slice's
+job, deliberately not this entry's.
+
+### ZONE_TO_GRAVEYARD — not a missing event; an external alias
+
+**Ruling: no new `_EVENT_MAP` entry.** `ZONE_TO_GRAVEYARD` is Commander
+Spellbook's name (2,895 steps in `spellbook_chains.md`) for what this
+pipeline already emits as `PUT_INTO_GRAVEYARD`. Adding it would create two
+names for one event inside our own vocabulary in order to match a foreign
+corpus's spelling.
+
+The evidence says coverage is already complete, so there is nothing to
+add: **216 TRIGGER clauses** match the passive `put into ... graveyard`
+shape and **all 216 already carry the event** — zero eventless. The
+alias belongs at the graph layer, where external vocabulary is mapped in,
+and `PUT_INTO_GRAVEYARD` stays the emitted name. It has a documented
+rationale that `ZONE_TO_GRAVEYARD` lacks: it is the templated phrase for
+*non-creature* permanents, `DIES` being creature-only per CR 700.4.
+
+Two genuine **shape** misses did surface next door and are fixed, since
+they are the same family and observed on real cards (bottom-up, not
+speculative):
+
+- `'s` — `when it's put into a graveyard this turn` (Melira, the Living
+  Cure). The contraction is not `is`/`are`.
+- `be` — `...causes a land to be put into your graveyard` (Sacred Ground),
+  the causative shape, where the grammatical subject is the *cause*.
+
+The `{0,20}` window is deliberately **not** widened: the longest filler
+actually observed between "put into" and "graveyard" is 19 chars ("your
+hand from your"), so it is already snug.
+
+### Deliberately dropped, per the slice brief's "log what you dropped"
+
+`MILL` is in the same neighbourhood and is **not** added: 3 eventless
+TRIGGERs (Infesting Radroach, Zellix, Glowing One) and 498 ACTION clauses,
+but it is out of the slice's declared scope. Same for `TAP`/`UNTAP`/
+`MANA_ADDED`, `EXILE`, `RETURN_TO_HAND`, `DRAW`, `COUNTER_ADDED`,
+`SEARCH_LIBRARY`. Noted here so the omission stays visible rather than
+reading as coverage later.

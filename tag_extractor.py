@@ -81,7 +81,17 @@ _EVENT_MAP = [
     # an aura/artifact/enchantment card "is put into a graveyard").
     # LEAVES_GRAVEYARD is the opposite direction (a card leaving, e.g. via
     # exile-from-graveyard effects), a genuinely separate event.
-    (re.compile(r'\b(?:is|are) put into .{0,20}graveyard\b', re.I), 'PUT_INTO_GRAVEYARD'),
+    # The subject-verb shapes are three, not one, and the two extra ones were
+    # each a real corpus miss (surveyed: 216 TRIGGER clauses match the plain
+    # `is/are` form and all 216 already carry the event, so this widening adds
+    # coverage without disturbing any of them):
+    #   's   -- "when it's put into a graveyard this turn" (Melira, the Living Cure)
+    #   be   -- "...causes a land to be put into your graveyard" (Sacred Ground),
+    #           the causative shape, where the subject is the CAUSE not the object
+    # The {0,20} window is left alone deliberately: the longest filler actually
+    # observed between "put into" and "graveyard" is 19 chars ("your hand from
+    # your"), so the window is already snug and widening it buys nothing.
+    (re.compile(r"(?:\b(?:is|are|be)\b|'s) put into .{0,20}graveyard\b", re.I), 'PUT_INTO_GRAVEYARD'),
     (re.compile(r"\bleaves? (?:your|an opponent's|their) graveyard\b", re.I), 'LEAVES_GRAVEYARD'),
     (re.compile(r'\bdraws?\b', re.I), 'DRAW'),
     # TAPPED_FOR_MANA (a land tapped specifically as a mana-ability cost,
@@ -98,6 +108,24 @@ _EVENT_MAP = [
     (re.compile(r'\bscry\b', re.I), 'SCRY'),
     (re.compile(r'\bsurveils?\b', re.I), 'SURVEIL'),
     (re.compile(r'\bexploits?\b', re.I), 'EXPLOIT'),
+    # TOKEN_CREATED. Windowed rather than a bare \bcreates?\b, on measurement:
+    # 3,380 corpus clauses contain "create", 3,375 of them have a "token"
+    # after it, and the 5 that do not are exactly the cases a bare pattern
+    # would get WRONG -- "create a copy of the card with the chosen name"
+    # (Garth One-Eye, Jund 'Em Out, The Heron Moon: a non-token copy) and
+    # "as you create your deck" (Cryptic Spires, Convention Maro: deckbuilding,
+    # not a game event at all). The window is sized from the corpus, not
+    # guessed: the create->token gap runs min 3 / median 29 / p95 45 / max 82,
+    # so {0,100} covers 100% of real token creation with margin.
+    #
+    # NOTE the asymmetry this entry lives with. It fires on only 4 TRIGGER
+    # clauses corpus-wide, because token creation is overwhelmingly something
+    # a card DOES, not something it watches for: 3,223 ACTION clauses say
+    # "create ... token" and none of them emit an event, since _EVENT_MAP is
+    # consulted only in the TRIGGER branch below. That producer-side mass is
+    # the point of the event, and it stays unreachable until ACTION/COST
+    # clauses emit too -- tracked separately, not fixed here.
+    (re.compile(r'\bcreates?\b.{0,100}?\btokens?\b', re.I), 'TOKEN_CREATED'),
 ]
 
 _PHASE_MAP = [

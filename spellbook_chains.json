@@ -1,0 +1,891 @@
+{
+ "n_variants": 103536,
+ "n_with_description": 103536,
+ "n_without_description": 0,
+ "step_count_hist": {
+  "1": 167,
+  "2": 885,
+  "3": 10216,
+  "4": 20398,
+  "5": 22894,
+  "6": 16474,
+  "7": 13395,
+  "8": 8385,
+  "9": 4676,
+  "10": 2439,
+  "11": 1153,
+  "12": 811,
+  "13": 682,
+  "14": 485,
+  "15": 54,
+  "16": 109,
+  "17": 54,
+  "18": 21,
+  "19": 33,
+  "20": 28,
+  "21": 20,
+  "22": 40,
+  "23": 19,
+  "24": 1,
+  "25": 17,
+  "26": 1,
+  "27": 33,
+  "30": 46
+ },
+ "total_steps": 602434,
+ "step_kinds": [
+  [
+   "COST_ACTIVATE",
+   145375
+  ],
+  [
+   "REPEAT",
+   104610
+  ],
+  [
+   "RESOLVE",
+   96417
+  ],
+  [
+   "OTHER",
+   94874
+  ],
+  [
+   "TRIGGER_WHEN",
+   86710
+  ],
+  [
+   "COST_CAST",
+   46407
+  ],
+  [
+   "PRIORITY",
+   12514
+  ],
+  [
+   "IF",
+   4595
+  ],
+  [
+   "DECLARE",
+   3984
+  ],
+  [
+   "COST_PLAY",
+   3549
+  ],
+  [
+   "CHOOSE",
+   1073
+  ],
+  [
+   "TAP",
+   744
+  ],
+  [
+   "PAY",
+   567
+  ],
+  [
+   "SACRIFICE",
+   456
+  ],
+  [
+   "IN_RESPONSE",
+   357
+  ],
+  [
+   "WITH",
+   77
+  ],
+  [
+   "LET",
+   47
+  ],
+  [
+   "RETURN",
+   44
+  ],
+  [
+   "BEFORE",
+   24
+  ],
+  [
+   "TARGET",
+   10
+  ]
+ ],
+ "pct_steps_classified": 84.25,
+ "n_chains_fully_classified": 48160,
+ "pct_chains_fully_classified": 46.52,
+ "unmatched_openers_top": [
+  [
+   "at the beginning",
+   4498
+  ],
+  [
+   "deal combat damage",
+   3595
+  ],
+  [
+   "move to your",
+   2727
+  ],
+  [
+   "gain life.",
+   1911
+  ],
+  [
+   "animation module triggers,",
+   1892
+  ],
+  [
+   "displacer kitten triggers,",
+   1632
+  ],
+  [
+   "once you have",
+   1533
+  ],
+  [
+   "breath of fury",
+   1374
+  ],
+  [
+   "magda triggers, as",
+   1056
+  ],
+  [
+   "sefris' second ability",
+   901
+  ],
+  [
+   "scurry oak triggers,",
+   704
+  ],
+  [
+   "herd baloth triggers,",
+   665
+  ],
+  [
+   "abdel adrian leaves",
+   656
+  ],
+  [
+   "the locust god",
+   632
+  ],
+  [
+   "teshar triggers, returning",
+   607
+  ],
+  [
+   "basking broodscale triggers,",
+   517
+  ],
+  [
+   "draw a card.",
+   486
+  ],
+  [
+   "defiler of faith",
+   475
+  ],
+  [
+   "during an opponent's",
+   474
+  ],
+  [
+   "the creature with",
+   471
+  ],
+  [
+   "archangel of thune",
+   458
+  ],
+  [
+   "abdel adrian and",
+   456
+  ],
+  [
+   "put any nontoken",
+   435
+  ],
+  [
+   "the destined white",
+   430
+  ],
+  [
+   "storm-kiln artist triggers,",
+   386
+  ],
+  [
+   "at the end",
+   381
+  ],
+  [
+   "mirror room triggers",
+   373
+  ],
+  [
+   "leyline of abundance",
+   371
+  ],
+  [
+   "appa's second ability",
+   363
+  ],
+  [
+   "heliod triggers, putting",
+   353
+  ],
+  [
+   "put a +1/+1",
+   353
+  ],
+  [
+   "the opponent loses",
+   351
+  ],
+  [
+   "monk gyatso triggers,",
+   348
+  ],
+  [
+   "malcolm triggers, creating",
+   344
+  ],
+  [
+   "cauldron familiar and",
+   342
+  ],
+  [
+   "animate spawning pit",
+   332
+  ],
+  [
+   "each opponent loses",
+   324
+  ],
+  [
+   "glen elendra pranksters",
+   316
+  ],
+  [
+   "spider-man triggers, putting",
+   315
+  ],
+  [
+   "cleric class triggers,",
+   313
+  ],
+  [
+   "evolution witness triggers,",
+   296
+  ],
+  [
+   "invisible woman triggers,",
+   289
+  ],
+  [
+   "deal damage to",
+   287
+  ],
+  [
+   "you may also",
+   285
+  ],
+  [
+   "during the opponent's",
+   278
+  ],
+  [
+   "thran vigil triggers,",
+   277
+  ],
+  [
+   "the gitrog monster's",
+   270
+  ],
+  [
+   "hardened academic triggers,",
+   266
+  ],
+  [
+   "the creature's ability",
+   259
+  ],
+  [
+   "magda triggers, creating",
+   256
+  ]
+ ],
+ "first_step_kind": [
+  [
+   "COST_ACTIVATE",
+   61112
+  ],
+  [
+   "COST_CAST",
+   23752
+  ],
+  [
+   "OTHER",
+   11420
+  ],
+  [
+   "DECLARE",
+   3193
+  ],
+  [
+   "COST_PLAY",
+   2546
+  ],
+  [
+   "IF",
+   497
+  ],
+  [
+   "TAP",
+   377
+  ],
+  [
+   "TRIGGER_WHEN",
+   242
+  ],
+  [
+   "PAY",
+   202
+  ],
+  [
+   "SACRIFICE",
+   172
+  ],
+  [
+   "WITH",
+   20
+  ],
+  [
+   "BEFORE",
+   2
+  ],
+  [
+   "TARGET",
+   1
+  ]
+ ],
+ "ends_with_repeat": 95745,
+ "pct_ends_with_repeat": 92.48,
+ "event_counts": [
+  [
+   "SACRIFICE",
+   76997
+  ],
+  [
+   "TAP",
+   67454
+  ],
+  [
+   "CAST",
+   58349
+  ],
+  [
+   "MANA_ADDED",
+   54857
+  ],
+  [
+   "ZONE_FROM_GRAVEYARD",
+   53761
+  ],
+  [
+   "TOKEN_CREATED",
+   53241
+  ],
+  [
+   "ETB",
+   37190
+  ],
+  [
+   "DIES",
+   35570
+  ],
+  [
+   "UNTAP",
+   32079
+  ],
+  [
+   "COUNTER_ADDED",
+   26328
+  ],
+  [
+   "RETURN_TO_HAND",
+   19494
+  ],
+  [
+   "EXILE",
+   18111
+  ],
+  [
+   "LIFE_GAINED",
+   15150
+  ],
+  [
+   "DRAW",
+   10337
+  ],
+  [
+   "LIFE_LOST",
+   6541
+  ],
+  [
+   "DISCARD",
+   5479
+  ],
+  [
+   "DAMAGE",
+   5022
+  ],
+  [
+   "MILL",
+   3967
+  ],
+  [
+   "COMBAT_DAMAGE",
+   3922
+  ],
+  [
+   "LTB",
+   3870
+  ],
+  [
+   "ZONE_TO_GRAVEYARD",
+   2895
+  ],
+  [
+   "ATTACKS",
+   2664
+  ],
+  [
+   "SEARCH_LIBRARY",
+   982
+  ],
+  [
+   "COUNTERED",
+   4
+  ]
+ ],
+ "distinct_events_per_chain_hist": {
+  "0": 355,
+  "1": 3796,
+  "2": 7036,
+  "3": 20735,
+  "4": 22428,
+  "5": 22077,
+  "6": 13142,
+  "7": 8049,
+  "8": 3900,
+  "9": 1626,
+  "10": 275,
+  "11": 108,
+  "12": 7,
+  "13": 2
+ },
+ "cost_step_produces_event": [
+  [
+   "SACRIFICE",
+   63242
+  ],
+  [
+   "TAP",
+   60619
+  ],
+  [
+   "CAST",
+   49638
+  ],
+  [
+   "MANA_ADDED",
+   43145
+  ],
+  [
+   "UNTAP",
+   13178
+  ],
+  [
+   "ZONE_FROM_GRAVEYARD",
+   13137
+  ],
+  [
+   "TOKEN_CREATED",
+   11632
+  ],
+  [
+   "COUNTER_ADDED",
+   5973
+  ],
+  [
+   "EXILE",
+   5465
+  ],
+  [
+   "RETURN_TO_HAND",
+   4736
+  ],
+  [
+   "DRAW",
+   4010
+  ],
+  [
+   "DISCARD",
+   3575
+  ],
+  [
+   "LIFE_GAINED",
+   1182
+  ],
+  [
+   "ETB",
+   1097
+  ],
+  [
+   "MILL",
+   927
+  ],
+  [
+   "ATTACKS",
+   534
+  ],
+  [
+   "SEARCH_LIBRARY",
+   334
+  ],
+  [
+   "DAMAGE",
+   324
+  ],
+  [
+   "ZONE_TO_GRAVEYARD",
+   272
+  ],
+  [
+   "LIFE_LOST",
+   218
+  ],
+  [
+   "COMBAT_DAMAGE",
+   31
+  ],
+  [
+   "DIES",
+   29
+  ],
+  [
+   "LTB",
+   6
+  ]
+ ],
+ "label_prose_consistency": {
+  "ETB": {
+   "label_n": 73647,
+   "prose_hit": 23014,
+   "pct": 31.2
+  },
+  "LTB": {
+   "label_n": 62434,
+   "prose_hit": 1999,
+   "pct": 3.2
+  },
+  "DIES": {
+   "label_n": 49978,
+   "prose_hit": 29459,
+   "pct": 58.9
+  },
+  "SACRIFICE": {
+   "label_n": 47718,
+   "prose_hit": 46482,
+   "pct": 97.4
+  },
+  "MANA_ADDED": {
+   "label_n": 44841,
+   "prose_hit": 29554,
+   "pct": 65.9
+  },
+  "TOKEN_CREATED": {
+   "label_n": 34714,
+   "prose_hit": 27255,
+   "pct": 78.5
+  },
+  "DRAW": {
+   "label_n": 21795,
+   "prose_hit": 15174,
+   "pct": 69.6
+  },
+  "LIFE_GAINED": {
+   "label_n": 20229,
+   "prose_hit": 17256,
+   "pct": 85.3
+  },
+  "COUNTER_ADDED": {
+   "label_n": 18358,
+   "prose_hit": 11985,
+   "pct": 65.3
+  },
+  "DAMAGE": {
+   "label_n": 11424,
+   "prose_hit": 3618,
+   "pct": 31.7
+  },
+  "UNTAP": {
+   "label_n": 10190,
+   "prose_hit": 10111,
+   "pct": 99.2
+  },
+  "MILL": {
+   "label_n": 7757,
+   "prose_hit": 4173,
+   "pct": 53.8
+  }
+ },
+ "infinite_nouns_top": [
+  [
+   "etb",
+   73543
+  ],
+  [
+   "ltb",
+   62383
+  ],
+  [
+   "death triggers",
+   49927
+  ],
+  [
+   "sacrifice triggers",
+   47710
+  ],
+  [
+   "storm count",
+   26819
+  ],
+  [
+   "colored mana",
+   14879
+  ],
+  [
+   "creature tokens",
+   12753
+  ],
+  [
+   "+1/+1 counters on a creature",
+   11646
+  ],
+  [
+   "lifegain triggers",
+   11261
+  ],
+  [
+   "draw triggers",
+   10718
+  ],
+  [
+   "landfall triggers",
+   9592
+  ],
+  [
+   "colorless mana",
+   9483
+  ],
+  [
+   "lifegain",
+   8900
+  ],
+  [
+   "card draw",
+   8692
+  ],
+  [
+   "damage",
+   8126
+  ],
+  [
+   "magecraft triggers",
+   7858
+  ],
+  [
+   "mana creatures you control can produce",
+   5754
+  ],
+  [
+   "turns",
+   5352
+  ],
+  [
+   "tapped creature tokens",
+   5081
+  ],
+  [
+   "self-mill",
+   4981
+  ],
+  [
+   "untap of creatures you control",
+   4770
+  ],
+  [
+   "treasure tokens",
+   4360
+  ],
+  [
+   "lifeloss",
+   4314
+  ],
+  [
+   "self-discard triggers",
+   4123
+  ],
+  [
+   "combat phases",
+   3876
+  ],
+  [
+   "creature tokens with haste",
+   3773
+  ],
+  [
+   "+1/+1 counters on creatures you control",
+   3715
+  ],
+  [
+   "scry 1",
+   3384
+  ],
+  [
+   "red mana",
+   3015
+  ],
+  [
+   "mana lands you control can produce",
+   2794
+  ],
+  [
+   "mill",
+   2725
+  ],
+  [
+   "green mana",
+   2545
+  ],
+  [
+   "combat damage",
+   2510
+  ],
+  [
+   "blinking",
+   2108
+  ],
+  [
+   "untap of lands you control",
+   1792
+  ],
+  [
+   "surveil",
+   1646
+  ],
+  [
+   "blood tokens",
+   1608
+  ],
+  [
+   "looting",
+   1324
+  ],
+  [
+   "black mana",
+   1094
+  ],
+  [
+   "rummaging",
+   1083
+  ],
+  [
+   "untap of creatures",
+   1003
+  ],
+  [
+   "untap of artifact creatures you control",
+   961
+  ],
+  [
+   "mana permanents you control can produce",
+   892
+  ],
+  [
+   "tapped forest tokens",
+   878
+  ],
+  [
+   "blue mana",
+   851
+  ],
+  [
+   "proliferate",
+   840
+  ],
+  [
+   "+1/+1 counters on certain creatures",
+   771
+  ],
+  [
+   "lifeloss for all players",
+   715
+  ],
+  [
+   "blinking of nonland permanents",
+   691
+  ],
+  [
+   "food tokens",
+   683
+  ],
+  [
+   "commander casts",
+   645
+  ],
+  [
+   "clue tokens",
+   631
+  ],
+  [
+   "recursion of creature cards in your graveyard",
+   535
+  ],
+  [
+   "damage to one opponent",
+   520
+  ],
+  [
+   "untap of artifacts you control",
+   519
+  ],
+  [
+   "energy counters",
+   484
+  ],
+  [
+   "+1/+1 counters on most creatures you control",
+   480
+  ],
+  [
+   "mana artifacts you control can produce",
+   473
+  ],
+  [
+   "tapped island tokens",
+   387
+  ],
+  [
+   "draw triggers for any number of opponents",
+   382
+  ]
+ ]
+}

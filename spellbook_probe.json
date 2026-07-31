@@ -1,0 +1,1218 @@
+{
+ "meta": {
+  "dump_timestamp": "2026-07-31T13:20:32.289508+00:00",
+  "dump_version": "5.7.5",
+  "top_level_keys": [
+   "aliases",
+   "timestamp",
+   "variants",
+   "version"
+  ],
+  "n_variants": 103536,
+  "n_aliases": 1284,
+  "variant_keys_observed": [
+   "bracketTag",
+   "description",
+   "easyPrerequisites",
+   "id",
+   "identity",
+   "includes",
+   "legalities",
+   "manaNeeded",
+   "manaValueNeeded",
+   "notablePrerequisites",
+   "notes",
+   "of",
+   "popularity",
+   "prices",
+   "produces",
+   "requires",
+   "spoiler",
+   "status",
+   "uses",
+   "variantCount"
+  ]
+ },
+ "features": {
+  "n_distinct": 1079,
+  "n_produced_distinct": 1079,
+  "n_needed_distinct": 0,
+  "n_removed_distinct": 0,
+  "top_produced": [
+   [
+    "Infinite ETB",
+    66620
+   ],
+   [
+    "Infinite LTB",
+    56639
+   ],
+   [
+    "Infinite death triggers",
+    45049
+   ],
+   [
+    "Infinite sacrifice triggers",
+    43230
+   ],
+   [
+    "Infinite storm count",
+    22304
+   ],
+   [
+    "Infinite colored mana",
+    14014
+   ],
+   [
+    "Infinite creature tokens",
+    11516
+   ],
+   [
+    "Infinite +1/+1 counters on a creature",
+    10618
+   ],
+   [
+    "Infinite draw triggers",
+    10289
+   ],
+   [
+    "Infinite lifegain triggers",
+    9457
+   ],
+   [
+    "Infinite colorless mana",
+    8935
+   ],
+   [
+    "Infinite landfall triggers",
+    8340
+   ],
+   [
+    "Infinite card draw",
+    8107
+   ],
+   [
+    "Infinite lifegain",
+    7317
+   ],
+   [
+    "Near-infinite ETB",
+    6923
+   ],
+   [
+    "Infinite damage",
+    6864
+   ],
+   [
+    "Infinite magecraft triggers",
+    6828
+   ],
+   [
+    "Lock",
+    6739
+   ],
+   [
+    "Near-infinite LTB",
+    5744
+   ],
+   [
+    "Infinite mana creatures you control can produce",
+    5481
+   ],
+   [
+    "Infinite turns",
+    5173
+   ],
+   [
+    "Near-infinite death triggers",
+    4878
+   ],
+   [
+    "Infinite self-mill",
+    4859
+   ],
+   [
+    "Infinite tapped creature tokens",
+    4659
+   ],
+   [
+    "Near-infinite storm count",
+    4515
+   ],
+   [
+    "Infinite untap of creatures you control",
+    4506
+   ],
+   [
+    "Near-infinite sacrifice triggers",
+    4480
+   ],
+   [
+    "Infinite Treasure tokens",
+    3885
+   ],
+   [
+    "Infinite +1/+1 counters on creatures you control",
+    3708
+   ],
+   [
+    "Infinite combat phases",
+    3616
+   ],
+   [
+    "Infinite creature tokens with haste",
+    3483
+   ],
+   [
+    "Infinite self-discard triggers",
+    3401
+   ],
+   [
+    "Infinite scry 1",
+    3268
+   ],
+   [
+    "Infinite lifeloss",
+    2907
+   ],
+   [
+    "Infinite red mana",
+    2814
+   ],
+   [
+    "Infinite mana lands you control can produce",
+    2683
+   ],
+   [
+    "Infinite green mana",
+    2503
+   ],
+   [
+    "Infinite mill",
+    2407
+   ],
+   [
+    "Infinite combat damage",
+    2367
+   ],
+   [
+    "Infinitely large creature until end of turn",
+    2199
+   ],
+   [
+    "Infinite blinking",
+    2057
+   ],
+   [
+    "Near-infinite lifegain triggers",
+    1804
+   ],
+   [
+    "Infinite untap of lands you control",
+    1726
+   ],
+   [
+    "Near-infinite lifegain",
+    1583
+   ],
+   [
+    "Infinite surveil",
+    1540
+   ],
+   [
+    "Infinite Blood tokens",
+    1497
+   ],
+   [
+    "Near-infinite lifeloss",
+    1407
+   ],
+   [
+    "Near-infinite damage",
+    1262
+   ],
+   [
+    "Near-infinite landfall triggers",
+    1252
+   ],
+   [
+    "Near-infinite creature tokens",
+    1237
+   ],
+   [
+    "Put all artifact cards and a subset of creature cards from your library onto the battleifeld",
+    1219
+   ],
+   [
+    "Infinite looting",
+    1150
+   ],
+   [
+    "Infinite rummaging",
+    1083
+   ],
+   [
+    "Near-infinite magecraft triggers",
+    1030
+   ],
+   [
+    "Near-infinite +1/+1 counters on a creature",
+    1028
+   ],
+   [
+    "Infinite untap of creatures",
+    1003
+   ],
+   [
+    "Infinite black mana",
+    992
+   ],
+   [
+    "Infinite untap of artifact creatures you control",
+    961
+   ],
+   [
+    "Infinite tapped Forest tokens",
+    878
+   ],
+   [
+    "Near-infinite colored mana",
+    865
+   ]
+  ],
+  "top_needed": [],
+  "top_removed": []
+ },
+ "event_shapedness": {
+  "n_aggregate": 664,
+  "n_concrete": 415,
+  "aggregate_examples": [
+   "Cast all colorless artifacts from your graveyard any number of times",
+   "Cast all instants and sorceries from opponents' graveyards infinite times",
+   "Cast any instant cards from your graveyard, your library, exile, and opponents' graveyards infinite times",
+   "Draw the game",
+   "Each opponent loses the game",
+   "Each opponent loses the game at the beginning of their next upkeep",
+   "Each opponent sacrifices nearly infinite creatures",
+   "Each opponent with 20 or more life loses the game",
+   "Each opponent with an even life total loses the game",
+   "Infinite +1/+1 counters on Clerics you control",
+   "Infinite +1/+1 counters on Dreadmobile",
+   "Infinite +1/+1 counters on Goblins you control",
+   "Infinite +1/+1 counters on Golems you control",
+   "Infinite +1/+1 counters on Merfolk you control",
+   "Infinite +1/+1 counters on Soldiers you control",
+   "Infinite +1/+1 counters on Squirrels you control",
+   "Infinite +1/+1 counters on a creature",
+   "Infinite +1/+1 counters on a creature token",
+   "Infinite +1/+1 counters on a creature token with haste",
+   "Infinite +1/+1 counters on all Vehicles you control",
+   "Infinite +1/+1 counters on an infinite number of creature tokens",
+   "Infinite +1/+1 counters on artifact creatures you cast",
+   "Infinite +1/+1 counters on certain creatures",
+   "Infinite +1/+1 counters on creatures you control",
+   "Infinite +1/+1 counters on legendary creatures you control",
+   "Infinite +1/+1 counters on most creatures you control",
+   "Infinite +1/+1 counters on non-Wall creatures you control",
+   "Infinite +1/+1 counters on permanents you control",
+   "Infinite -1/-1 counters",
+   "Infinite -1/-1 counters on a permanent",
+   "Infinite -1/-1 counters on all other creatures",
+   "Infinite -1/-1 counters on creatures opponents control",
+   "Infinite -1/-1 to any number of target creatures",
+   "Infinite Banana tokens for opponents",
+   "Infinite Blood tokens",
+   "Infinite Clue tokens",
+   "Infinite Clue tokens for opponents",
+   "Infinite ETB",
+   "Infinite ETB for all players",
+   "Infinite ETB for any number of opponents"
+  ],
+  "n_concrete_mapped_to_pipeline_event": 97,
+  "mapped_examples": {
+   "All creatures die upon entering": "DIES",
+   "All nonblack creatures die upon entering": "DIES",
+   "All nonwhite creatures die upon entering": "DIES",
+   "All spells opponents cast using Omen Machine are countered": "CAST",
+   "An opponent sacrifices all permanents they control": "DIES",
+   "Cast a portion of the cards in your library and hand without paying their mana costs": "CAST",
+   "Cast a subset of spells in your graveyard": "CAST",
+   "Cast a subset of spells in your library": "CAST",
+   "Cast all Sliver creature cards in your hand and library": "CAST",
+   "Cast all instants and sorceries with mana value 4 or less from your hand and graveyard": "CAST",
+   "Cast all nonartifact, nonenchantment permanent cards in your graveyard": "CAST",
+   "Cast all permanent cards in your graveyard": "CAST",
+   "Cast all spells in your library": "CAST",
+   "Cast all spells in your library and exile": "CAST",
+   "Cast any number of spells from opponents' libraries": "CAST",
+   "Cast any spell of your choice from your library": "CAST",
+   "Cast every Dragon's Approach in your library and hand without paying their mana costs": "CAST",
+   "Counter all copies cast from Eye of the Storm": "CAST",
+   "Counter all spells opponents cast": "CAST",
+   "Counter all spells opponents cast from their hands": "CAST",
+   "Counter all spells opponents cast that are created by Knowledge Pool": "CAST",
+   "Counter all spells players cast from their hands": "CAST",
+   "Counter the first spell opponents cast each turn": "CAST",
+   "Creatures can't attack": "ATTACKS",
+   "Creatures can't attack you": "ATTACKS",
+   "Creatures opponents control die upon entering": "DIES",
+   "Creatures without islandwalk cannot attack": "ATTACKS",
+   "Destroy all creatures opponents control whenever a creature enters the battlefield": "ETB",
+   "Destroy all creatures opponents control whenever a creature enters the battlefield under your control": "ETB",
+   "Destroy all nontoken creatures opponents control whenever a creature enters the battlefield under your control": "ETB",
+   "Destroy any creature whenever a creature enters the battlefield": "ETB",
+   "Destroy any nontoken creature that enters the battlefield under an opponent's control": "ETB",
+   "Destroy any number of nontoken creatures opponents control whenever a black creature enters the battlefield under your control": "ETB",
+   "Destroy any number of nontoken creatures whenever a black creature enters the battlefield under your control": "ETB",
+   "Destroy any number of nontoken creatures whenever a creature dies": "DIES",
+   "Destroy each creature that enters the battlefield under an opponent's control": "ETB",
+   "Discard your hand": "DISCARD",
+   "Each opponent sacrifices all creatures they control": "DIES",
+   "Each opponent sacrifices all nontoken creatures they control": "DIES",
+   "Each opponent sacrifices all nontoken creatures they control during each of your turns": "DIES"
+  },
+  "unmapped_concrete_examples": [
+   "Activated abilities can't be activated",
+   "Activated abilities of permanents your opponents control can't be activated",
+   "An opponent returns all cards from their graveyard to their hand",
+   "Archon creatures with power 3 or greater do not untap",
+   "Arrange your library in any order",
+   "Counter all nonlegendary creature spells",
+   "Counter all spells",
+   "Create a copy of each artifact an opponent controls",
+   "Creatures can't block",
+   "Creatures do not untap",
+   "Creatures opponents control do not untap",
+   "Creatures you control can't be dealt damage",
+   "Deal lethal damage to all creatures opponents control with power 1 or greater",
+   "Destroy all artifacts and enchantments opponents control",
+   "Destroy all artifacts and enchantments that enter the battlefield under an opponent's control",
+   "Destroy all artifacts opponents control",
+   "Destroy all artifacts opponents control during each of your turns",
+   "Destroy all artifacts that enter the battlefield under an opponent's control",
+   "Destroy all creatures during each of your turns",
+   "Destroy all creatures during each turn",
+   "Destroy all creatures except Myojin of Cleansing Fire during each turn",
+   "Destroy all creatures opponents control",
+   "Destroy all creatures opponents control during each turn",
+   "Destroy all creatures opponents control with toughness equal to 1",
+   "Destroy all creatures target opponent controls",
+   "Destroy all creatures that enter the battlefield",
+   "Destroy all creatures that enter the battlefield under an opponent's control with toughness equal to 1",
+   "Destroy all creatures, artifacts, and enchantments on each of your turns",
+   "Destroy all creatures, artifacts, and enchantments on each player's turn",
+   "Destroy all creatures, artifacts, and enchantments opponents control on each of your turns",
+   "Destroy all enchantments during each of your turns",
+   "Destroy all lands",
+   "Destroy all lands opponents control",
+   "Destroy all lands that enter the battlefield",
+   "Destroy all lands that enter the battlefield under an opponent's control",
+   "Destroy all lands, creatures, and artifacts your opponents control",
+   "Destroy all nonartifact lands",
+   "Destroy all nonartifact lands that enter the battlefield",
+   "Destroy all nonbasic lands opponents control",
+   "Destroy all nonblack creatures opponents control",
+   "Destroy all nonblack creatures opponents control during each of your turns",
+   "Destroy all nonblack creatures that enter the battlefield under an opponent's control",
+   "Destroy all noncreature permanents opponents control",
+   "Destroy all noncreature permanents opponents control each turn",
+   "Destroy all noncreature permanents with mana value 0",
+   "Destroy all noncreature permanents with mana value 0 upon entering",
+   "Destroy all nonland permanents opponents control each turn",
+   "Destroy all nontoken creatures opponents control",
+   "Destroy all permanents each turn",
+   "Destroy all permanents opponents control",
+   "Destroy all permanents opponents control each turn",
+   "Destroy all permanents opponents control on each of your turns",
+   "Destroy all permanents with mana value 0",
+   "Destroy all permanents with mana value 0 upon entering",
+   "Destroy all x/1 creatures your opponents control",
+   "Destroy any number of artifacts and enchantments",
+   "Destroy any number of creatures",
+   "Destroy any number of creatures opponents control",
+   "Destroy any number of creatures opponents control during each of your turns",
+   "Destroy any number of creatures opponents control whenever you put a counter on a permanent or player"
+  ],
+  "pipeline_events_reference": [
+   "ATTACKS",
+   "BECOMES_BLOCKED",
+   "BECOMES_TARGET",
+   "CAST",
+   "COMBAT_DAMAGE_DEALT",
+   "DIES",
+   "DISCARD",
+   "ETB",
+   "LIFE_GAINED",
+   "LIFE_LOST",
+   "SACRIFICE"
+  ]
+ },
+ "size_distribution": {
+  "1": 7,
+  "2": 4744,
+  "3": 47731,
+  "4": 42669,
+  "5": 8338,
+  "6": 30,
+  "7": 7,
+  "8": 5,
+  "9": 4,
+  "10": 1
+ },
+ "addressability": {
+  "local_corpus_size": 29601,
+  "by_size": {
+   "1": {
+    "total": 7,
+    "fully_in_corpus": 6
+   },
+   "2": {
+    "total": 4744,
+    "fully_in_corpus": 4083
+   },
+   "3": {
+    "total": 47731,
+    "fully_in_corpus": 40046
+   },
+   "4": {
+    "total": 42669,
+    "fully_in_corpus": 36089
+   },
+   "5": {
+    "total": 8338,
+    "fully_in_corpus": 6730
+   },
+   "6": {
+    "total": 30,
+    "fully_in_corpus": 27
+   },
+   "7": {
+    "total": 7,
+    "fully_in_corpus": 6
+   },
+   "8": {
+    "total": 5,
+    "fully_in_corpus": 1
+   },
+   "9": {
+    "total": 4,
+    "fully_in_corpus": 0
+   },
+   "10": {
+    "total": 1,
+    "fully_in_corpus": 1
+   }
+  },
+  "total_fully_in_corpus": 86989,
+  "top_missing_cards": [
+   [
+    "Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight",
+    1796
+   ],
+   [
+    "Spawning Pit",
+    794
+   ],
+   [
+    "Mirror Room // Fractured Realm",
+    531
+   ],
+   [
+    "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+    444
+   ],
+   [
+    "Ojer Taq, Deepest Foundation // Temple of Civilization",
+    393
+   ],
+   [
+    "Memnite",
+    337
+   ],
+   [
+    "Phyrexian Walker",
+    289
+   ],
+   [
+    "Shield Sphere",
+    285
+   ],
+   [
+    "Time Walk",
+    283
+   ],
+   [
+    "The Legend of Kuruk // Avatar Kuruk",
+    272
+   ],
+   [
+    "Heliod, the Radiant Dawn // Heliod, the Warped Eclipse",
+    266
+   ],
+   [
+    "Palinchron",
+    253
+   ],
+   [
+    "Atog",
+    250
+   ],
+   [
+    "Lotus Petal",
+    213
+   ],
+   [
+    "Saw in Half",
+    210
+   ],
+   [
+    "Crimson Kobolds",
+    195
+   ],
+   [
+    "Kobolds of Kher Keep",
+    195
+   ],
+   [
+    "Crookshank Kobolds",
+    194
+   ],
+   [
+    "Stone Calendar",
+    189
+   ],
+   [
+    "Candelabra of Tawnos",
+    184
+   ],
+   [
+    "Lion's Eye Diamond",
+    184
+   ],
+   [
+    "Su-Chi",
+    165
+   ],
+   [
+    "Urza's Bauble",
+    158
+   ],
+   [
+    "Terra, Magical Adept // Esper Terra",
+    156
+   ],
+   [
+    "Pinnacle Monk // Mystic Peak",
+    155
+   ],
+   [
+    "Glacial Chasm",
+    155
+   ],
+   [
+    "Karn, Silver Golem",
+    154
+   ],
+   [
+    "Virtue of Knowledge // Vantress Visions",
+    147
+   ],
+   [
+    "Planar Gate",
+    139
+   ],
+   [
+    "Aluren",
+    130
+   ],
+   [
+    "Sliver Queen",
+    127
+   ],
+   [
+    "Scrivener",
+    123
+   ],
+   [
+    "Norman Osborn // Green Goblin",
+    116
+   ],
+   [
+    "Bruce Banner // The Incredible Hulk",
+    115
+   ],
+   [
+    "Blazing Firesinger // Seething Song",
+    114
+   ],
+   [
+    "Mana Matrix",
+    113
+   ],
+   [
+    "Fastbond",
+    111
+   ],
+   [
+    "Fungal Bloom",
+    109
+   ],
+   [
+    "Valentin, Dean of the Vein // Lisette, Dean of the Root",
+    105
+   ],
+   [
+    "The Enigma Jewel // Locus of Enlightenment",
+    103
+   ]
+  ]
+ },
+ "eval_set": {
+  "max_cards": 3,
+  "n": 44135,
+  "sample": [
+   {
+    "id": "1479-5033-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Storm Cauldron",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers",
+     "Infinite mana lands you control that enter the battlefield untapped can produce"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Play any land that enters the battlefield untapped and can tap to produce {1}.\nWhen the land enters the battlefield, Kodama of the East Tree and Down in the Valley trigger.\nResolve the Kodama of the East Tree trigger, choosing to put nothing onto the battlefield.\nResolve the Down in the Valley trigger, creating a creature token.\nWhen the creature token enters the battlefield, Kodama of the East Tree triggers.\nHolding priority, activate the land played in step 1 by tapping it, adding at least {1}.\nStorm Cauldron triggers, returning the land from the battlefield to your hand.\nResolve the Kodama of the East Tree trigger, putting the land from your hand onto the battlefield.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a [type] creature token.\nRepeat from step 5."
+   },
+   {
+    "id": "2178-5627-7885",
+    "cards": [
+     "Wight of the Reliquary",
+     "Thornbite Staff",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Near-infinite landfall triggers",
+     "Put all lands from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "BG",
+    "description": "Activate Wight of the Reliquary by tapping it and sacrificing another creature.\nWhen the creature dies, Wight of the Reliquary triggers, untapping Wight of the Reliquary.\nResolve the Wight of the Reliquary ability from step 1, causing you to search your library for a land card and put it onto the battlefield tapped.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nRepeat."
+   },
+   {
+    "id": "1174-1479-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Oboro Breezecaller",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "GU",
+    "description": "Activate two lands by tapping them, adding at least {2}.\nActivate Oboro Breezecaller by paying {2} and returning one of the lands from the battlefield to your hand, untapping the other land.\nPlay the land returned to your hand in step 2.\nWhen the land enters the battlefield, Kodama and Down in the Valley trigger.\nResolve the Kodama trigger, putting nothing onto the battlefield.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama triggers.\nHolding priority, activate two lands by tapping them, adding at least {2}.\nActivate Oboro Breezecaller by paying {2} and returning one of the lands from the battlefield to your hand, untapping the other land.\nResolve the Kodama trigger from step 7, putting the land returned to your hand onto the battlefield.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a token.\nRepeat from step 7."
+   },
+   {
+    "id": "880-3875-7885",
+    "cards": [
+     "Perilous Forays",
+     "Tireless Provisioner",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature, causing you to search your library for a land card with a basic land type and put it onto the battlefield tapped.\nWhen the land enters the battlefield Tireless Provisioner and Down in the Valley trigger.\nResolve the Tireless Provisioner trigger, creating a Treasure token.\nActivate the Treasure by tapping and sacrificing it, adding {1}.\nResolve the Down in the Valley trigger, creating a creature token.\nRepeat."
+   },
+   {
+    "id": "880-3470-7885",
+    "cards": [
+     "Perilous Forays",
+     "Lotus Cobra",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature, causing you to search your library for a land card with a basic land type and put it onto the battlefield tapped.\nWhen the land enters the battlefield Lotus Cobra and Down in the Valley trigger.\nResolve the Lotus Cobra trigger, adding {1}.\nResolve the Down in the Valley trigger, creating a creature token.\nRepeat."
+   },
+   {
+    "id": "880-2653-7885",
+    "cards": [
+     "Perilous Forays",
+     "Nissa, Resurgent Animist",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature, causing you to search your library for a land card with a basic land type and put it onto the battlefield tapped.\nWhen the land enters the battlefield Nissa and Down in the Valley trigger.\nResolve the Nissa trigger, adding {1}.\nResolve the Down in the Valley trigger, creating a creature token.\nRepeat."
+   },
+   {
+    "id": "880-6763-7885",
+    "cards": [
+     "Perilous Forays",
+     "Horizon Explorer",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature you control, searching your library for a land card with a basic land type and putting it on the battlefield untapped due to Horizon Explorer.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nActivate the land by tapping it, adding {1}.\nRepeat."
+   },
+   {
+    "id": "880-6664-7885",
+    "cards": [
+     "Perilous Forays",
+     "The Wandering Minstrel",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "WUBRG",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature you control, searching your library for a land card with a basic land type and putting it on the battlefield untapped due to The Wandering Minstrel.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nActivate the land by tapping it, adding {1}.\nRepeat."
+   },
+   {
+    "id": "277-880-7885",
+    "cards": [
+     "Perilous Forays",
+     "Tiller Engine",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature you control, searching your library for a land card with a basic land type and putting it on the battlefield untapped due to Tiller Engine.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nActivate the land by tapping it, adding {1}.\nRepeat."
+   },
+   {
+    "id": "654-880-7885",
+    "cards": [
+     "Perilous Forays",
+     "Amulet of Vigor",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature you control, searching your library for a land card with a basic land type and putting it on the battlefield untapped due to Amulet of Vigor.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nActivate the land by tapping it, adding {1}.\nRepeat."
+   },
+   {
+    "id": "880-5478-7885",
+    "cards": [
+     "Perilous Forays",
+     "Spelunking",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature you control, searching your library for a land card with a basic land type and putting it on the battlefield untapped due to Spelunking.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nActivate the land by tapping it, adding {1}.\nRepeat."
+   },
+   {
+    "id": "880-4826-7885",
+    "cards": [
+     "Perilous Forays",
+     "Archelos, Lagoon Mystic",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "BGU",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature you control, searching your library for a land card with a basic land type and putting it on the battlefield untapped due to Archelos.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nActivate the land by tapping it, adding {1}.\nRepeat."
+   },
+   {
+    "id": "880-4871-7885",
+    "cards": [
+     "Perilous Forays",
+     "Pitiless Plunderer",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "BG",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature.\nWhen the creature dies, Pitiless Plunderer triggers, creating a Treasure token.\nResolve the Perilous Forays ability, causing you to search your library for a land card with a basic land type and put it onto the battlefield tapped.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nActivate the Treasure by tapping and sacrificing it, adding {1}.\nRepeat."
+   },
+   {
+    "id": "1636-5627-7885",
+    "cards": [
+     "Wight of the Reliquary",
+     "Intruder Alarm",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Near-infinite landfall triggers",
+     "Put all lands from your library onto the battlefield tapped"
+    ],
+    "needs": [],
+    "identity": "BGU",
+    "description": "Activate Wight of the Reliquary by tapping it and sacrificing another creature, causing you to search your library for a land card and put it onto the battlefield tapped.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nWhen the creature token enters the battlefield, Intruder Alarm triggers, untapping all creatures.\nRepeat."
+   },
+   {
+    "id": "880-2757-7885",
+    "cards": [
+     "Perilous Forays",
+     "Earthcraft",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Put all lands with a basic land type from your library onto the battlefield"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Activate Perilous Forays by paying {1} and sacrificing a creature, causing you to search your library for a land card with a basic land type and put it onto the battlefield tapped.\nWhen the land enters the battlefield, Down in the Valley triggers, creating a creature token.\nActivate Earthcraft by tapping the creature token, untapping a basic land.\nActivate the land by tapping it, adding {1}.\nRepeat."
+   },
+   {
+    "id": "907-1479-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Selesnya Sanctuary",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "GW",
+    "description": "Play Selesnya Sanctuary.\nWhen Selesnya Sanctuary enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Selesnya Sanctuary trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Selesnya Sanctuary from your hand onto the battlefield.\nWhen Selesnya Sanctuary enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   },
+   {
+    "id": "1479-3478-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Dimir Aqueduct",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "BGU",
+    "description": "Play Dimir Aqueduct.\nWhen Dimir Aqueduct enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Dimir Aqueduct trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Dimir Aqueduct from your hand onto the battlefield.\nWhen Dimir Aqueduct enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   },
+   {
+    "id": "1479-3257-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Rakdos Carnarium",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "BRG",
+    "description": "Play Rakdos Carnarium.\nWhen Rakdos Carnarium enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Rakdos Carnarium trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Rakdos Carnarium from your hand onto the battlefield.\nWhen Rakdos Carnarium enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   },
+   {
+    "id": "1479-1671-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Simic Growth Chamber",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "GU",
+    "description": "Play Simic Growth Chamber.\nWhen Simic Growth Chamber enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Simic Growth Chamber trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Simic Growth Chamber from your hand onto the battlefield.\nWhen Simic Growth Chamber enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   },
+   {
+    "id": "1479-3861-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Orzhov Basilica",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "WBG",
+    "description": "Play Orzhov Basilica.\nWhen Orzhov Basilica enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Orzhov Basilica trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Orzhov Basilica from your hand onto the battlefield.\nWhen Orzhov Basilica enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   },
+   {
+    "id": "1479-3147-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Azorius Chancery",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "GWU",
+    "description": "Play Azorius Chancery.\nWhen Azorius Chancery enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Azorius Chancery trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Azorius Chancery from your hand onto the battlefield.\nWhen Azorius Chancery enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   },
+   {
+    "id": "1479-5621-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Arid Archway",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "G",
+    "description": "Play Arid Archway.\nWhen Arid Archway enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Arid Archway trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Arid Archway from your hand onto the battlefield.\nWhen Arid Archway enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   },
+   {
+    "id": "573-1479-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Gruul Turf",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "RG",
+    "description": "Play Gruul Turf.\nWhen Gruul Turf enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Gruul Turf trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Gruul Turf from your hand onto the battlefield.\nWhen Gruul Turf enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   },
+   {
+    "id": "280-1479-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Golgari Rot Farm",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "BG",
+    "description": "Play Golgari Rot Farm.\nWhen Golgari Rot Farm enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Golgari Rot Farm trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Golgari Rot Farm from your hand onto the battlefield.\nWhen Golgari Rot Farm enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   },
+   {
+    "id": "1479-5233-7885",
+    "cards": [
+     "Kodama of the East Tree",
+     "Boros Garrison",
+     "Down in the Valley"
+    ],
+    "produces": [
+     "Infinite ETB",
+     "Infinite creature tokens",
+     "Infinite landfall triggers"
+    ],
+    "needs": [],
+    "identity": "RGW",
+    "description": "Play Boros Garrison.\nWhen Boros Garrison enters the battlefield, it, Down in the Valley, and Kodama of the East Tree trigger.\nResolve the Kodama of the East Tree trigger, choosing not to put anything from your hand onto the battlefield.\nResolve the Boros Garrison trigger, returning it from the battlefield to your hand.\nResolve the Down in the Valley trigger, creating a token.\nWhen the token enters the battlefield, Kodama of the East Tree triggers, putting Boros Garrison from your hand onto the battlefield.\nWhen Boros Garrison enters the battlefield, it and Down in the Valley trigger.\nRepeat from step 4."
+   }
+  ]
+ },
+ "cards": {
+  "n_distinct": 7362,
+  "top_by_variant_count": [
+   [
+    "Ashnod's Altar",
+    6063
+   ],
+   [
+    "Phyrexian Altar",
+    5167
+   ],
+   [
+    "Pitiless Plunderer",
+    2646
+   ],
+   [
+    "Mortuary",
+    2580
+   ],
+   [
+    "Thermopod",
+    2563
+   ],
+   [
+    "Sensei's Divining Top",
+    2392
+   ],
+   [
+    "Altar of Dementia",
+    2220
+   ],
+   [
+    "Animation Module",
+    2100
+   ],
+   [
+    "Breath of Fury",
+    2031
+   ],
+   [
+    "Goblin Bombardment",
+    1896
+   ],
+   [
+    "Viscera Seer",
+    1814
+   ],
+   [
+    "Krark-Clan Ironworks",
+    1803
+   ],
+   [
+    "Displacer Kitten",
+    1796
+   ],
+   [
+    "Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight",
+    1796
+   ],
+   [
+    "Carrion Feeder",
+    1773
+   ],
+   [
+    "Bartolomé del Presidio",
+    1674
+   ],
+   [
+    "Shilgengar, Sire of Famine",
+    1648
+   ],
+   [
+    "Woe Strider",
+    1602
+   ],
+   [
+    "Yahenni, Undying Partisan",
+    1567
+   ],
+   [
+    "Bloodflow Connoisseur",
+    1566
+   ],
+   [
+    "Blasting Station",
+    1559
+   ],
+   [
+    "Crystalline Crawler",
+    1552
+   ],
+   [
+    "Umbral Collar Zealot",
+    1514
+   ],
+   [
+    "Phantom Train",
+    1484
+   ],
+   [
+    "Ghostly Flicker",
+    1332
+   ],
+   [
+    "Intruder Alarm",
+    1332
+   ],
+   [
+    "Stridehangar Automaton",
+    1321
+   ],
+   [
+    "Ashaya, Soul of the Wild",
+    1263
+   ],
+   [
+    "Magda, Brazen Outlaw",
+    1263
+   ],
+   [
+    "Kodama of the East Tree",
+    1244
+   ],
+   [
+    "Ant Queen",
+    1216
+   ],
+   [
+    "Cryptolith Rite",
+    1183
+   ],
+   [
+    "Voltaic Construct",
+    1172
+   ],
+   [
+    "Jaheira, Friend of the Forest",
+    1145
+   ],
+   [
+    "Deadeye Navigator",
+    1137
+   ],
+   [
+    "Mikaeus, the Unhallowed",
+    1130
+   ],
+   [
+    "Falco Spara, Pactweaver",
+    1075
+   ],
+   [
+    "Thornbite Staff",
+    1042
+   ],
+   [
+    "Springheart Nantuko",
+    1031
+   ],
+   [
+    "Mana Echoes",
+    927
+   ]
+  ]
+ }
+}
