@@ -53,7 +53,55 @@ _EVENT_MAP = [
     # from the map entirely rather than singular-only -- "Whenever you gain
     # life"/"...lose life"/"...an opponent loses life"/"When Toluz dies"
     # were all reaching the tag stage with zero `event` output.
-    (re.compile(r'\bdies?\b', re.I), 'DIES'),
+    # The optional `s` is LOAD-BEARING -- it is the A6 plural-verb widening
+    # ("Whenever one or more creatures you control die"), so this is guarded
+    # by lookbehind rather than by dropping `s?`, which would silently undo
+    # that fix.
+    #
+    # `die` is also a NOUN in MTG (the polyhedron), and the noun always sits
+    # behind a determiner or a size adjective while the verb never does.
+    # Four fixed-width lookbehinds cover every live instance, verified as
+    # exactly 5 cards corpus-wide after reminder stripping:
+    #   -sided   "roll a six-sided die"   Velukan Dragon, Arden Angel,
+    #                                      Mr. House (twice in one clause)
+    #   planar   "Roll the planar die"    Fractured Powerstone
+    #   a        "roll a die's highest natural result"  Netherese Puzzle-Ward
+    #            (\bdie\b does match inside "die's" -- the apostrophe is a
+    #            word boundary, which is why this one slipped through)
+    # `the` is included for symmetry with `a`; no card currently needs it.
+    #
+    # The `\b` inside the `a`/`the` lookbehinds is NOT decoration and was
+    # added after the unguarded version regressed 8 real cards. `(?<!a )`
+    # tests two CHARACTERS, so it also blocks any subject whose name merely
+    # ENDS in "a" -- "When Cormela dies", "When Keiga dies", "When Elenda
+    # dies", "When Child of Alara dies", "God-Eternal Oketra dies", "The
+    # Balrog of Moria dies", Kura, Orca. Anchoring to a word boundary keeps
+    # the article sense ("roll a die's ...", where a space precedes the "a")
+    # and releases the name sense (no boundary inside "Cormela"). Caught by
+    # diffing old-vs-new matches across the corpus rather than by the
+    # emission count alone, which showed only a net -6 and would have looked
+    # like a plausible over-count of the 5 known dice cards.
+    #
+    # ONE of the five is a live defect in shipped output, not a latent
+    # producer-side one: Netherese Puzzle-Ward is a TRIGGER and already
+    # mis-emits DIES today (1 of 1,089 DIES emissions). The other four are
+    # ACTION clauses that emit nothing yet and would have become false
+    # producers the moment producer emission landed.
+    #
+    # NOT NEEDED, deliberately: no would/did discriminator. All 86 `would
+    # ... die` clauses in the corpus (Anger of the Gods, Bleed Dry, Torch
+    # the Tower, Vren, ... -- near-uniformly "If that creature would die
+    # this turn, exile it instead") type REPLACEMENT, and zero type TRIGGER
+    # or CONDITION. So clause_type ALREADY encodes the distinction the spec
+    # draws as AS_DIES vs WHEN_DIES and XMage as DESTROY_PERMANENT vs
+    # DESTROYED_PERMANENT -- derived from a field we have, exactly as
+    # producer/consumer direction is. Checked before writing this, because
+    # any TRIGGER/CONDITION residue would have been a real conflation:
+    # tagging an interceptor identically to a payoff would let the graph
+    # match Rest in Peace to a sac outlet as a death PAYOFF rather than a
+    # death INTERCEPTOR -- a structurally false edge that looks correct, so
+    # no false-positive rate would catch it. That is what T3 tests.
+    (re.compile(r'(?<!\ba )(?<!\bthe )(?<!-sided )(?<!planar )\bdies?\b', re.I), 'DIES'),
     (re.compile(r'\bgains? life\b', re.I), 'LIFE_GAINED'),
     (re.compile(r'\bloses? life\b', re.I), 'LIFE_LOST'),
     # Found by the new A6 corpus check (validate_corpus_invariants.py),

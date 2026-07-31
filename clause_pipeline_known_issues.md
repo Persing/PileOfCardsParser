@@ -3284,3 +3284,82 @@ deliberate quoted-only exclusions 175 -> 222.
 clean (6x PASS, 3x PASS); corpus A1 PASS, A2 PASS, A3 28, A4 24, A5 33, A6
 366 all unchanged; 0 crashes / 101,741 clauses / 29,601 cards; snapshot
 identical. A7 adds a check and changes no pipeline output.
+
+---
+
+## 2026-07-31, same session — `\bdies?\b` matched the NOUN (RESOLVED, own commit)
+
+Pulled forward ahead of the producer emitter deliberately, for snapshot
+attribution: the emitter's diff will be thousands of clauses, and a 5-card
+correction buried inside it is unattributable afterwards. `check_corpus_
+snapshot.py`'s own rule is that a red result must be *explained*, and two
+changes in one commit means two explanations tangled together.
+
+**The defect.** `die` is a noun in MTG (the polyhedron) and `\bdies?\b`
+matched it. Five live cards after reminder stripping — Velukan Dragon,
+Arden Angel, Fractured Powerstone, Mr. House (`roll a six-sided die`),
+Netherese Puzzle-Ward (`roll a die's highest natural result`; `\bdie\b`
+matches inside `die's` because the apostrophe is a word boundary). Seven
+raw, but Pokey and Critical Hit are parenthetical-only and the splitter
+already eats them.
+
+**One is shipped, four are latent.** Netherese Puzzle-Ward is a TRIGGER and
+mis-emitted DIES today, 1 of 1,089 emissions. The other four are ACTION
+clauses that emit nothing yet and would have become false *producers* the
+moment producer emission landed.
+
+**Fixed by lookbehind, NOT by dropping `s?`.** The optional `s` is
+load-bearing — it is the A6 plural-verb widening ("Whenever one or more
+creatures you control die") and dropping it would silently undo that fix.
+The noun always sits behind a determiner or size adjective and the verb
+never does, so `(?<!\ba )(?<!\bthe )(?<!-sided )(?<!planar )` separates
+them.
+
+### The `\b` is not decoration — the unguarded version regressed 8 cards
+
+`(?<!a )` tests two CHARACTERS, so it also blocked every subject whose name
+merely ENDS in "a": Cormela, Keiga, Kura, Elenda, Orca, Child of Alara,
+God-Eternal Oketra, The Balrog of Moria. All eight silently lost their
+death trigger.
+
+**How it was caught matters.** The emission count alone showed 1,089 ->
+1,083, a net -6 that looks like a plausible over-count of five known dice
+cards — it would have passed a casual read. It was caught by diffing
+OLD-matched vs NEW-matched spans across the whole corpus, which showed 13
+affected clauses, not 5. Anchoring to `\b` keeps the article sense (a space
+precedes the "a" in `roll a die's`) and releases the name sense (no
+boundary inside `Cormela`). Final: exactly the 5 intended cards, DIES
+emissions 1,089 -> 1,088.
+
+### No would/did discriminator, and that was checked rather than assumed
+
+`would ... die` is the semantically heavier population — 86 cards, 17x the
+dice sense, near-uniformly "If that creature would die this turn, exile it
+instead" (Anger of the Gods, Bleed Dry, Torch the Tower, Vren, Anafenza,
+Agate Assault). Tagging the would-form indistinguishably from the did-form
+would let the graph match Rest in Peace to a sac outlet as a death PAYOFF
+rather than a death INTERCEPTOR — a structurally false edge that produces a
+wrong explanation which *looks right*, so no false-positive rate would
+catch it. That is precisely what T3 exists to test.
+
+**Query run before writing the fix: all 86 type REPLACEMENT, one clause per
+card, zero TRIGGER and zero CONDITION.** So `clause_type` ALREADY encodes
+the distinction the CDL spec draws as `AS_DIES` vs `WHEN_DIES` and XMage as
+`DESTROY_PERMANENT` vs `DESTROYED_PERMANENT` — derived from a field we
+already have, exactly as producer/consumer direction is. No new tag key, no
+new event value, no discriminator. Had any clause typed TRIGGER or
+CONDITION, that residue would have been a real conflation and would have
+had to land in this same commit.
+
+**Verified:** 6 gold validators at exact baseline; both `--gold` controls
+clean (6x/3x PASS); A1 PASS, A2 PASS, A3 28, A4 24, A5 33 unchanged; 0
+crashes / 101,741 clauses; snapshot diff was exactly 1 card (Netherese
+Puzzle-Ward) at +0 clause delta, then regenerated clean.
+
+**A6 moved 366 -> 367, and the +1 is the correct outcome, not drift.**
+Netherese Puzzle-Ward's TRIGGER previously carried a WRONG event; it now
+carries none, because no `DIE_ROLLED` event exists in the vocabulary. A6 is
+the "a trigger fired and we never said on what" queue, so removing a wrong
+answer must raise it by exactly one. The four ACTION cards do not appear in
+the snapshot diff at all — they emitted nothing before and emit nothing
+now; the fix is latent for them until producers emit.
