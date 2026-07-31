@@ -13,6 +13,7 @@ silent wrongness (fabricated spans, silently dropped text, enum drift).
   A4  no CHOICE mode is emitted empty
   A5  tag co-occurrence rules
   A6  eventless TRIGGER clauses (review queue, not zero-tolerance)
+  A7  eventless PRODUCER clauses -- ACTION/COST (review queue; sizing)
 
 Run:  python validate_corpus_invariants.py [--check A1,A3] [--verbose]
 Exit: 0 clean, 1 findings.
@@ -28,6 +29,11 @@ from clause_vocabulary import (
     PIPELINE_ONLY_VALUE_FIELDS, GOLD_ONLY_TAG_KEYS, OBSERVED_UNDECLARED,
 )
 from corpus_review_queue import normalize_text
+# A7 checks producer clauses against the SAME patterns the emitter uses, on
+# purpose: the check must not drift from the vocabulary it is auditing, and a
+# second copy of the lexicon here would be exactly the kind of divergence
+# clause_vocabulary.py's own docstring exists to prevent.
+from tag_extractor import _EVENT_MAP
 
 ALLOWED_TAG_KEYS = KNOWN_TAG_KEYS | PIPELINE_ONLY_TAG_KEYS
 ALLOWED_VALUE_FIELDS = BASE_VALUE_FIELDS | {'multiplier'} | PIPELINE_ONLY_VALUE_FIELDS
@@ -437,6 +443,129 @@ def check_eventless_triggers(corpus):
                      findings, n, unit='TRIGGER clauses', examples=30)
 
 
+# ─────────────────────────────────── A7: eventless PRODUCER (ACTION / COST)
+
+# Clause types that PRODUCE an event when they name one. Direction is derived
+# from clause_type rather than from a second tag key: a TRIGGER's `event` is
+# what it listens FOR, an ACTION's or COST's is what it CAUSES, and the type
+# field already distinguishes them (and is the pipeline's strongest field --
+# type_classifier is 158/159 on gold, better than the event tag it annotates).
+#
+# REPLACEMENT is deliberately NOT here. It is genuinely bidirectional -- "If a
+# creature would die, exile it instead" CONSUMES zone_change(BF,GY) and
+# PRODUCES zone_change(BF,EXILE) -- so one key plus type-derived polarity
+# cannot represent it, and it is the one clause type where a second key would
+# earn its keep. Scoped out of this slice entirely rather than half-modelled.
+_PRODUCER_TYPES = ('ACTION', 'COST')
+
+# Quoted spans are granted abilities: in `Creatures you control have "When
+# this creature dies, draw a card"`, the death event belongs to the GRANTEE,
+# not to the outer clause, so type-derived polarity is wrong in BOTH
+# directions there. The emitter will not emit from quoted text, so this check
+# must not count quoted text either -- otherwise A7 carries a permanent floor
+# of findings that are correct-by-design and can never be closed. Counted
+# separately below rather than silently skipped.
+_QUOTED = re.compile(r'["“”][^"“”]*["“”]')
+_ANY_QUOTE = re.compile(r'["“”]')
+
+
+def _strip_quoted(text):
+    """Remove granted-ability text. Balanced pairs first, then everything
+    from any REMAINING quote to the end of the span.
+
+    The second step is not belt-and-braces -- it is the common case, and
+    leaving it out understates nothing but silently MIS-attributes 146
+    producer clauses. Clause spans routinely end mid-quote, because the
+    splitter cuts inside a granted ability: `It gains "When this creature
+    dies, draw a card` (Clavileno) has one quote and no partner, so a
+    balanced-pair regex strips nothing and the grantee's death event is read
+    as the outer clause's own. Truncating at the first orphan quote is the
+    conservative direction -- it can only ever discard text that is inside a
+    quotation, never text outside one."""
+    text = _QUOTED.sub(' ', text)
+    m = _ANY_QUOTE.search(text)
+    return text[:m.start()] if m else text
+
+
+def check_eventless_producers(corpus):
+    """A7: ACTION/COST clauses whose text names an event verb but that emit
+    no `event` tag -- the producer-side twin of A6.
+
+    Like A6 this is a REVIEW QUEUE, not a zero-tolerance invariant, and for
+    the moment its count is a SIZING MEASUREMENT rather than a defect list:
+    `extract_tags` consults _EVENT_MAP only in its TRIGGER branch, so at the
+    time this check was written EVERY producer clause is eventless and A7
+    reports the full population. The number is expected to fall as producer
+    emission lands, exactly as A6's did.
+
+    WHY THIS EXISTS: A6's own history is the argument. It found ~2,000
+    invisible eventless triggers on first run, not because extraction was
+    absent but because nothing had ever asked "this clause has other tags
+    and is missing precisely one." The UNCLASSIFIED stratum cannot see that
+    -- a clause with target_type and restriction is `confidence: RULE` and
+    looks healthy. This is that same blind spot one direction over.
+
+    KNOWN BLIND SPOT, and it matters for reading the number: A7 can only
+    flag text that matches a pattern _EVENT_MAP ALREADY HAS. Verbs with no
+    entry are invisible to it -- `destroy` most importantly (there is no
+    DESTROY pattern; only DIES via \\bdies?\\b), plus the events deliberately
+    out of the slice's scope (TAP/UNTAP/MANA_ADDED, EXILE, RETURN_TO_HAND,
+    MILL, COUNTER_ADDED, SEARCH_LIBRARY). So A7's total is a LOWER BOUND on
+    producer-side work, never a coverage claim. A clean A7 would not mean
+    producers are fully covered; it would mean they are covered for the
+    vocabulary that exists."""
+    n = 0
+    counts = Counter()
+    examples = {}
+    per_event = Counter()
+    per_event_cards = defaultdict(set)
+    by_type = Counter()
+    quoted_only = 0
+
+    for card, clauses in H.iter_pipeline_output(corpus):
+        for cl in clauses:
+            if cl.get('type') not in _PRODUCER_TYPES:
+                continue
+            n += 1
+            if 'event' in cl.get('tags', {}):
+                continue
+            raw = cl.get('text_span', '')
+            text = _strip_quoted(raw)
+            hits = {val for pat, val in _EVENT_MAP if pat.search(text)}
+            if not hits:
+                # Did it match ONLY inside a quoted granted ability? That is
+                # a correct non-emission, but worth counting so the exclusion
+                # is visible rather than a silent difference from A6.
+                if any(pat.search(raw) for pat, _ in _EVENT_MAP):
+                    quoted_only += 1
+                continue
+            by_type[cl['type']] += 1
+            for ev in hits:
+                per_event[ev] += 1
+                per_event_cards[ev].add(card['name'])
+            norm = normalize_text(raw)
+            counts[norm] += 1
+            examples.setdefault(norm, card['name'])
+
+    findings = [(examples[norm], f"eventless {'/'.join(_PRODUCER_TYPES)} x{count}: {norm!r}")
+                for norm, count in counts.most_common()]
+    rc = H.report("A7 eventless PRODUCER (review queue, not zero-tolerance)",
+                  findings, n, unit='ACTION/COST clauses', examples=30)
+
+    H.section("A7 SLICE SIZING -- clauses per event, the producer-side workload")
+    print(f"  {'event':24s} {'clauses':>8s} {'cards':>7s}")
+    for ev, c in per_event.most_common():
+        print(f"  {ev:24s} {c:>8,} {len(per_event_cards[ev]):>7,}")
+    print(f"  {'-' * 41}")
+    print(f"  {'clauses flagged':24s} {sum(counts.values()):>8,}"
+          f"   (by type: {dict(by_type.most_common())})")
+    print(f"  {'excluded, quoted only':24s} {quoted_only:>8,}"
+          f"   (granted abilities -- the event is the grantee's)")
+    print("  NOTE: lower bound only. Verbs absent from _EVENT_MAP -- `destroy`"
+          " above all -- are invisible here.")
+    return rc
+
+
 CHECKS = {
     'A1': ('schema/enum conformance', check_schema),
     'A2': ('span-is-substring', check_spans),
@@ -444,15 +573,40 @@ CHECKS = {
     'A4': ('empty modes', check_empty_modes),
     'A5': ('tag co-occurrence', check_cooccurrence),
     'A6': ('eventless TRIGGER', check_eventless_triggers),
+    'A7': ('eventless PRODUCER', check_eventless_producers),
 }
+
+
+# Checks that are NOT positive-control candidates yet, and are therefore
+# dropped from a bare `--gold` run (still runnable explicitly, e.g.
+# `--gold --check=A7`).
+#
+# A7 is here because gold has no ground truth for it to be checked against:
+# gold annotates `event` on TRIGGER clauses only -- 7 of them -- and on ZERO
+# ACTION/COST clauses. So A7 firing on gold does NOT mean the check is
+# wrong, which is what a red positive control is supposed to mean. It means
+# the schema does not describe producer events yet.
+#
+# Letting it run here would break that signal for every other check in the
+# suite, which is the one thing the positive controls exist to protect. A7
+# joins the control set the day gold annotates producer events -- and its
+# current gold output IS that annotation worklist (25 clauses across 17
+# cards, incl. Cabal Therapy's flashback sacrifice and Victimize's
+# standalone one).
+_NOT_YET_GOLD_CONTROLS = {'A7'}
 
 
 def main(argv):
     selected = list(CHECKS)
     gold_only = '--gold' in argv
+    explicit = False
     for arg in argv:
         if arg.startswith('--check'):
-            selected = arg.split('=', 1)[1].split(',') if '=' in arg else selected
+            if '=' in arg:
+                selected = arg.split('=', 1)[1].split(',')
+                explicit = True
+    if gold_only and not explicit:
+        selected = [k for k in selected if k not in _NOT_YET_GOLD_CONTROLS]
     corpus = H.load_corpus()
     if gold_only:
         # POSITIVE CONTROL: restrict to the 31 hand-verified gold cards.

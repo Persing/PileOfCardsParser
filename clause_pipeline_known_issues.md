@@ -3162,3 +3162,125 @@ but it is out of the slice's declared scope. Same for `TAP`/`UNTAP`/
 `MANA_ADDED`, `EXILE`, `RETURN_TO_HAND`, `DRAW`, `COUNTER_ADDED`,
 `SEARCH_LIBRARY`. Noted here so the omission stays visible rather than
 reading as coverage later.
+
+---
+
+## 2026-07-31, same session — A7, the producer-side twin of A6 (NEW TOOLING + a finding that changes the slice)
+
+A6 asks "this TRIGGER fired on something — did we say what?" **A7 asks the
+same question one direction over: this ACTION/COST clause names an event
+verb — did we say it produces anything?** Built before any emitter, on the
+same reasoning that justified A6: the UNCLASSIFIED stratum cannot see a
+clause that has `target_type` and `restriction` and is missing exactly one
+field, because `confidence: RULE` only means "something was extracted."
+A6 found ~2,000 invisible findings on first run for that reason.
+
+**Design: `event` is reused, direction derived from `type`.** No second tag
+key. A TRIGGER's `event` is what it listens FOR; an ACTION's or COST's is
+what it CAUSES, and `type` already separates them. This composes rather
+than adding a primitive, and `validate_corpus_invariants.py` already
+permits it — A5 type-restricts `phase`/`whose_turn` (TRIGGER),
+`cost_components` (COST) and `is_mana_ability` (ACTION), and `event` is
+deliberately absent from that list. The `keyword` widening in the
+2026-07-27 sweep is the direct precedent: same key, wider clause-type
+domain, no parallel key. Polarity is also derived from the pipeline's
+strongest field — type_classifier is 158/159 on gold.
+
+**REPLACEMENT is scoped out entirely**, not half-modelled. It is genuinely
+bidirectional ("If a creature would die, exile it instead" CONSUMES
+zone_change(BF,GY) and PRODUCES zone_change(BF,EXILE)), so one key plus
+type-derived polarity cannot hold both. It is the one clause type where a
+second key would earn its keep, scoped to one type rather than becoming the
+global design.
+
+### A7 is not a positive control yet, and must not become one by accident
+
+Running it under `--gold` reports 25 findings across 17 cards. **That is not
+the check being wrong**, which is what a red positive control is supposed to
+mean. Gold annotates `event` on TRIGGER clauses only — 7 of them — and on
+**zero** ACTION/COST clauses, so there is no ground truth for A7 to be
+checked against. A7 is therefore excluded from a bare `--gold` run via
+`_NOT_YET_GOLD_CONTROLS` (still runnable as `--gold --check=A7`), because
+letting it fire would destroy the signal for every other check in the suite.
+Its current gold output IS the gold-annotation worklist for when the
+emitter lands — including Cabal Therapy's flashback sacrifice and
+Victimize's standalone one.
+
+### Sizing: 13,607 producer clauses, 11,578 ACTION / 2,029 COST
+
+Slice-scoped events only: TOKEN_CREATED **3,240**, SACRIFICE **2,857**,
+LIFE_GAINED 170, LEAVES_BATTLEFIELD 120, LIFE_LOST 85, ETB 31, DIES 14,
+PUT_INTO_GRAVEYARD 1 — **6,518** clauses. Out-of-slice but flagged: DRAW
+3,216, DISCARD 1,462, CAST 1,237, DAMAGE_DEALT 564, SCRY 410, SURVEIL 201.
+
+The COST/ACTION split matters for build order and confirms the brief's §3:
+SACRIFICE is **1,704 COST vs 1,200 ACTION** — the only event that is
+majority-cost — against Spellbook's 63,242 of 76,997 SACRIFICE steps coming
+from cost steps. TOKEN_CREATED inverts it completely (35 COST / 3,205
+ACTION).
+
+**A7's total is a LOWER BOUND, never a coverage claim.** It can only flag
+text matching a pattern `_EVENT_MAP` already has, so `destroy` is invisible
+to it — there is no DESTROY pattern, only DIES via `\bdies?\b` — as are the
+deliberately-deferred events (TAP/UNTAP/MANA_ADDED, EXILE, RETURN_TO_HAND,
+MILL, COUNTER_ADDED, SEARCH_LIBRARY).
+
+### The finding: DIES and LEAVES_BATTLEFIELD have ZERO genuine producers
+
+Both populations are small enough to read end to end, and doing so is the
+substantive result of this pass. **Not one of the 14 DIES and not one of the
+120 LEAVES_BATTLEFIELD producer clauses is a real producer.**
+
+DIES (14), every one a false positive in one of four ways:
+- **`die` the OBJECT, not the verb** — `roll a six-sided die` (Velukan
+  Dragon, Arden Angel), `Roll the planar die` (Fractured Powerstone), Mr.
+  House. `\bdies?\b` matches "die".
+- **an ability NAME containing "Die"** — The Golden Throne's `A Thousand
+  Souls Die Every Day`.
+- **delayed/granted TRIGGER text typed ACTION** — `Until end of turn,
+  whenever a creature you control dies` (Waltz of Rage, Infested Thrinax,
+  Shriveling Rot, Electric Seaweed). Real event, but CONSUMER polarity;
+  type-derived polarity is wrong here.
+- **splitter fragments of trigger text** — Valkyrie's Call, The Great Goblin.
+
+LEAVES_BATTLEFIELD (120): **115 are `until X leaves the battlefield`** — a
+DURATION on an exile effect (`exile target creature until this creature
+leaves the battlefield`, Trapjaw Tyrant), not a produced event. The
+remaining 5 are delayed/granted trigger text.
+
+**Why this matters more than the counts.** MTG oracle text never says a
+permanent "dies" or "leaves the battlefield" as an action a card performs —
+those are always *consequences* of sacrifice, destruction, or damage. So the
+zone lattice is not an optimization that improves recall; it is the **only**
+path by which any DIES or LEAVES_BATTLEFIELD consumer ever acquires an
+inbound edge. This was reached independently of the brief's §3 argument
+(3.2% LTB prose mention over 62,434 variants) and agrees with it.
+
+Three emitter rules follow, all confirmed against real cards:
+1. `\bdies?\b` must not match the noun — exclude `(sided|planar|the) die`
+   and `roll ... die`. **This is a live bug in shipped code, not only a
+   producer-side concern**: one TRIGGER clause already mis-emits DIES today
+   (Netherese Puzzle-Ward, `Whenever you roll a die's highest natural
+   result`) out of 1,089 DIES emissions. Small, but real, and it grows to
+   5+ the moment producers emit.
+2. `until ... leaves the battlefield` is a duration; exclude `until`-scoped
+   matches from production.
+3. A clause whose text contains `when`/`whenever` is quoting or delaying a
+   TRIGGER even when typed ACTION — do not treat it as a producer.
+
+### Defect found and fixed in A7 itself before commit
+
+The first `_strip_quoted` removed only BALANCED quote pairs, which is the
+wrong model: clause spans routinely END mid-quote because the splitter cuts
+inside a granted ability (`It gains "When this creature dies, draw a card`,
+Clavileno). **146 producer clauses leaked a grantee's event into the outer
+clause** that way. Now truncates at the first orphan quote too — the
+conservative direction, since it can only discard text inside a quotation.
+Effect: DIES 18 -> 14, SACRIFICE 2,904 -> 2,857, total 13,654 -> 13,607,
+deliberate quoted-only exclusions 175 -> 222.
+
+**Verified:** all 6 gold validators at exact baseline (36/36 F1 1.000,
+62/62, 158/159, 145/159, 29/30, 0 problems); both `--gold` positive controls
+clean (6x PASS, 3x PASS); corpus A1 PASS, A2 PASS, A3 28, A4 24, A5 33, A6
+366 all unchanged; 0 crashes / 101,741 clauses / 29,601 cards; snapshot
+identical. A7 adds a check and changes no pipeline output.
