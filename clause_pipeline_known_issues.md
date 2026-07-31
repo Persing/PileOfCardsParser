@@ -3448,3 +3448,122 @@ get recorded as they are made, not afterwards.
 clean (6x/3x PASS) and A7 confirmed absent from a bare `--gold` run; A1
 PASS, A2 PASS, A3 28, A4 24, A5 33, A6 367 all unchanged; snapshot
 identical. A7 is a check -- no pipeline output changed.
+
+---
+
+## 2026-07-31, same session — COST-side producer emission LANDED (1,903 cards)
+
+First stage of the producer/consumer slice. COST clauses now emit `event`,
+reusing the same key with direction derived from `clause_type`. Build order
+was decided by measurement, not assumption: SACRIFICE is the only
+majority-COST event (1,704 COST vs 1,200 ACTION at A7 time), matching
+Spellbook's 63,242 of 76,997 SACRIFICE steps being cost steps.
+
+**Policy basis, not a new decision.** `_decisions.synergy_vs_rules_accuracy_tiebreak`
+already ruled for Cabal Therapy (#3b) that a sacrifice cost IS the card's
+synergy rather than a payment, and gave it effect-shaped tags on that basis.
+This extends that ruling from the keyword-cost line to ordinary COST
+clauses; the produced event is the same ruling one field further.
+
+### `_COST_PRODUCIBLE` — a cost can only produce what a cost can PAY
+
+`{SACRIFICE, DISCARD}`. A semantic constraint, not a convenience filter, and
+validated against the corpus before being written — every event it excludes
+was read and is a false positive with a traced cause:
+
+| excluded | n | why |
+|---|---|---|
+| TOKEN_CREATED | 34 | **all 34 read**; every one a mis-typed ACTION (`create a 1/1 red Mercenary creature token with "{T}` — Prosperity Tycoon, Ertha Jo, Prickly Pair, We Ride at Dawn). Not one is a real cost. |
+| ETB | 7 | mis-typed effect text — `You may have this creature enter as a copy ... except it has "{T}` (Mercurial Pretender, Gigantoplasm, Sakashima, Evil Twin), `it enters with a +1/+1 counter` (Anavolver, Degavolver) |
+| ATTACKS/BLOCKS | 2 | `Enchanted creature can't attack or block and has "{7}` — a PROHIBITION, mis-cut besides (Hold for Ransom, Heliod's Punishment) |
+| DIES | 1 | the ability NAME `A Thousand Souls Die Every Day` (The Golden Throne). Its SACRIFICE is correct and still emits; only the spurious DIES drops. |
+| DRAW | 1 | the ability NAME `Draw Arcanum` (Urianger Augurelt) |
+| CAST | 1 | Light Up the Night's flashback line |
+
+All 46 trace to the same root cause: **the splitter cutting on a colon
+INSIDE a quoted granted ability**, which types effect text as COST. They are
+real findings of a different kind and stay visible in A7 as `excluded,
+unpayable COST` rather than being silently dropped — but they are not event
+gaps and never will be, so counting them as such would give A7 a permanent
+un-closeable floor.
+
+**An em-dash "ability name" guard was considered and REJECTED.** Only 2 of 7
+dash-prefixed matches are genuine ability names; the other 5 are hyphens
+inside card names (`{2}, Sacrifice ED` from ED-E, `Sacrifice Spectacular
+Spider` from Spider-Man, `Sacrifice a non`). A general guard would have
+destroyed real costs to fix 2 clauses. Those 2 are instead handled by
+`_COST_PRODUCIBLE` as a side effect, and documented.
+
+**DISCARD is included on evidence, not symmetry** — sampled and all genuine
+costs (`{2}{R}, {T}, Discard a card`). It sits OUTSIDE the graph slice's
+declared event scope, so the slice will not consume it yet; suppressing a
+correct tag to match a consumer's current appetite would be the wrong kind
+of scoping.
+
+**Multi-event holds on the producer side**: 17 COST clauses emit two events,
+nearly all `Discard a card, Sacrifice this creature` (Insolent Neonate,
+Bomat Courier, Diamond Lion, Masked Meower), ordered by position exactly as
+the TRIGGER branch orders compound triggers.
+
+**Guards that do NOT fire on COST**, measured: `until ... leaves the
+battlefield` (0 — an ACTION-side shape only) and continuation spans (0).
+`when/whenever` fires once (Skeletonize, itself a mis-typed clause) and
+quoted-only 38. The until-guard is therefore deliberately NOT implemented in
+the COST path; it belongs to the ACTION stage.
+
+### Gold: two adjudications recorded, not assumed
+
+`strip_granted_ability_text` moved from `validate_corpus_invariants.py` into
+`tag_extractor.py` (the emitter needs it and the validator now imports it) so
+there is exactly one definition — same discipline as sharing `_EVENT_MAP`.
+
+Two gold COST clauses gained `event`, dropping tag_extractor 145 → 143 until
+gold was annotated — i.e. the pipeline was briefly AHEAD of gold, the
+expected shape for a deliberate capability addition:
+
+- **Cabal Therapy** `Flashback—Sacrifice a creature` → SACRIFICE. **SETTLED,
+  not arguable** — #3b already ruled this sacrifice is the card's synergy.
+- **Myriad Landscape** `{2}, {T}, Sacrifice this land` → SACRIFICE. **The
+  arguable kind**, resolved by the tiebreak: the rules-accurate reading calls
+  it an incidental price for the ramp, the synergy-relevant reading calls it
+  a real sacrifice a death/LTB payoff can consume, and policy says synergy
+  wins. Same shape as Victimize's standalone `Sacrifice a creature`. Note the
+  event is a property of the WHOLE cost clause — `{2}` and `{T}` produce
+  nothing and are not separately tagged.
+
+Both adjudications are written into the gold clauses' own `note` fields, as
+they were made rather than afterwards.
+
+**Verified:** all 6 gold validators back to exact baseline after annotation
+(36/36 F1 1.000, 62/62, 158/159, **145/159**, 29/30, 0 gold-schema problems);
+both `--gold` positive controls clean (6× PASS, 3× PASS); 0 crashes /
+101,741 clauses / 29,601 cards; corpus A1 PASS, A2 PASS, A3 28, A4 24, A5 33,
+A6 367 **all unchanged** — note A5 in particular, which confirms `event` on a
+COST clause violates no co-occurrence rule. A7 COST population **2,029 → 0**
+(46 reclassified as unpayable), ACTION untouched at 11,510.
+
+**Snapshot: 1,903 cards changed, 0 added/removed, every one a `+0` clause
+delta** — tags-only, exactly right for a tag-emission change. A 15-card
+RANDOM spot-check (`random.seed(42)` over the changed set, not cherry-picked)
+was correct in all 15: Boros Locket, Slobad, Aetherjacket, Liliana's Steward,
+Heart of Ramos, Rakdos Riteknife, Fungus Elemental, Thelonite Monk, Felidar
+Cub, Eerie Gravestone, Nemata (both cost lines), Engineered Explosives and
+Reckless Reveler all SACRIFICE; Pardic Lancer and Skirge Familiar DISCARD.
+Snapshot regenerated and re-verified clean.
+
+### Reconciliation, so two true numbers do not look contradictory later
+
+**1,704** (A7) counts DISTINCT COST CLAUSES across 29,601 cards. **63,242**
+(`spellbook_chains.md`) counts sacrifice-from-cost STEP OCCURRENCES across
+103,536 Spellbook variants. Different denominators entirely — the eval should
+exercise the same ~1,700 clauses many times over. The final emitting figure
+is 1,660 SACRIFICE + 337 DISCARD (17 clauses carry both), lower than 1,704
+because A7's original count predated the continuation and unpayable-COST
+guards.
+
+### Still open
+
+ACTION-side emission (11,510 clauses) is next and is the larger half. The
+splitter-flag proposal for quoted continuations remains unruled; until it
+lands, 64 producer clauses corpus-wide will attribute a grantee's event to
+the outer clause, and 46 mis-typed COST clauses will keep their wrong type.

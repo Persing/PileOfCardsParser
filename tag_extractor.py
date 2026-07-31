@@ -176,6 +176,106 @@ _EVENT_MAP = [
     (re.compile(r'\bcreates?\b.{0,100}?\btokens?\b', re.I), 'TOKEN_CREATED'),
 ]
 
+# ─────────────────────────────────────────── producer-side event emission
+#
+# `event` is REUSED for producers rather than a second key being added, with
+# direction derived from clause_type: a TRIGGER's event is what it listens
+# FOR, an ACTION's or COST's is what it CAUSES. A5's co-occurrence rules
+# already permit this (it type-restricts phase/whose_turn, cost_components
+# and is_mana_ability, and deliberately not `event`), and the 2026-07-27
+# `keyword` widening is the precedent: same key, wider clause-type domain.
+#
+# REPLACEMENT deliberately does NOT emit. It is genuinely bidirectional
+# ("If a creature would die, exile it instead" consumes zone_change(BF,GY)
+# and produces zone_change(BF,EXILE)) and one key plus type-derived polarity
+# cannot carry both.
+
+# What a COST can actually PRODUCE. This is a semantic constraint, not a
+# convenience filter: a cost is something you PAY, so the only events it can
+# cause are the ones that are payable. Nothing enters the battlefield,
+# attacks, blocks, dies, draws or gets cast AS A COST.
+#
+# Verified against the corpus before being written, and it drops nothing
+# real. Every event it excludes was a false positive traced to a specific
+# cause:
+#   ETB (7)            mis-typed effect text -- "You may have this creature
+#                      enter as a copy ... except it has \"{T}" (Mercurial
+#                      Pretender, Gigantoplasm, Sakashima, Evil Twin) and
+#                      "it enters with a +1/+1 counter" (Anavolver,
+#                      Degavolver). The splitter typed these COST because it
+#                      cut on the colon INSIDE the quoted granted ability.
+#   TOKEN_CREATED (34) same mis-cut, every single one -- "create a 1/1 red
+#                      Mercenary creature token with \"{T}" (Prosperity
+#                      Tycoon, Ertha Jo, Prickly Pair, We Ride at Dawn...).
+#                      Read all 34: not one is a real cost.
+#   ATTACKS/BLOCKS (2) "Enchanted creature can't attack or block and has
+#                      \"{7}" -- a PROHIBITION, and mis-cut besides (Hold
+#                      for Ransom, Heliod's Punishment).
+#   DIES (1)           the ability NAME "A Thousand Souls Die Every Day"
+#                      (The Golden Throne). Its SACRIFICE is correct and
+#                      still emits; only the spurious DIES is dropped.
+#   DRAW (1)           the ability NAME "Draw Arcanum" (Urianger Augurelt).
+#   CAST (1)           Light Up the Night's flashback line.
+#
+# DISCARD is in the list on evidence, not symmetry: all 337 were read as a
+# sample and are genuine costs ("{2}{R}, {T}, Discard a card"). It is
+# OUTSIDE the graph slice's declared event scope, so the slice will not
+# consume it yet -- but emitting it is correct, and suppressing a correct
+# tag to match a consumer's current appetite would be the wrong kind of
+# scoping.
+#
+# Grow this set when a genuinely payable event enters _EVENT_MAP: EXILE,
+# MILL, TAPPED and LIFE_LOST (pay life) are all real costs and all
+# currently out of scope.
+_COST_PRODUCIBLE = {'SACRIFICE', 'DISCARD'}
+
+_ANY_QUOTE = re.compile(r'["“”]')
+_QUOTED_PAIR = re.compile(r'["“”][^"“”]*["“”]')
+
+
+def strip_granted_ability_text(text):
+    """Remove quoted granted-ability text before event matching.
+
+    In `Creatures you control have "When this creature dies, draw a card"`
+    the death event belongs to the GRANTEE, not to the outer clause, so
+    type-derived polarity is wrong in both directions there.
+
+    Balanced pairs first, then everything from any REMAINING quote to the
+    end of the span. The second step is the common case, not a fallback:
+    clause spans routinely END mid-quote because the splitter cuts inside a
+    granted ability (`It gains "When this creature dies, draw a card`,
+    Clavileno), so a balanced-pair regex alone strips nothing there.
+    Truncating at the first orphan quote can only ever discard text that is
+    inside a quotation.
+
+    KNOWN LIMIT -- the symmetric case is NOT handled here and cannot be.
+    A span that BEGINS inside a granted ability (the continuation fragment
+    after a cut) often carries no quote character at all: `Hold for Ransom's
+    controller sacrifices it and draws a card`. Nothing local can detect
+    that; it needs the clause's position, which extract_tags never sees.
+    Measured at 64 producer clauses corpus-wide. A7 guards it by tracking
+    per-card quote parity, and the durable fix is a splitter-provided flag
+    (proposed in clause_pipeline_known_issues.md, not yet ruled on)."""
+    text = _QUOTED_PAIR.sub(' ', text)
+    m = _ANY_QUOTE.search(text)
+    return text[:m.start()] if m else text
+
+
+def _events_in(text):
+    """Matched events, ordered by position in the text -- the same
+    reading-order rule the TRIGGER branch uses (Engulfing Slagwurm:
+    'blocks or becomes blocked' -> [BLOCKS, BECOMES_BLOCKED])."""
+    matches = [(m.start(), val) for pat, val in _EVENT_MAP
+               for m in [pat.search(text)] if m]
+    seen = set()
+    out = []
+    for _, val in sorted(matches):
+        if val not in seen:
+            seen.add(val)
+            out.append(val)
+    return out
+
+
 _PHASE_MAP = [
     (re.compile(r'\bcombat\b', re.I), 'COMBAT'),
     (re.compile(r'\bupkeep\b', re.I), 'UPKEEP'),
@@ -589,6 +689,25 @@ def extract_tags(text: str, clause_type: str, kind_hint: str = None,
                         tags[key] = effect_tags[key]
         elif segment_kind != 'LOYALTY_ABILITY':
             tags['cost_components'] = split_cost_components(text)
+
+        # PRODUCED event. A cost that sacrifices or discards is not merely a
+        # price -- it is the card's synergy, which is exactly the ruling
+        # _decisions.synergy_vs_rules_accuracy_tiebreak already made for
+        # Cabal Therapy's flashback sacrifice (known-issues #3b). This
+        # extends that ruling from the keyword-cost line to ordinary COST
+        # clauses; 84% of Commander Spellbook chains OPEN on a cost step and
+        # 63,242 of their 76,997 SACRIFICE steps are costs, so a cost that
+        # emits nothing leaves those chains with no first edge.
+        produced = [e for e in _events_in(strip_granted_ability_text(text))
+                    if e in _COST_PRODUCIBLE]
+        if len(produced) == 1:
+            tags['event'] = produced[0]
+        elif len(produced) > 1:
+            # Genuinely two produced events from one cost line -- "Discard a
+            # card, Sacrifice this creature" (Insolent Neonate, Bomat
+            # Courier, Diamond Lion, 17 clauses corpus-wide). Same
+            # EVENTS-list idiom gold already declares for compound triggers.
+            tags['event'] = produced
         return tags  # COST clauses carry no other tags in gold
 
     # ---- STATIC bare keyword / ACTION bare keyword-action ----

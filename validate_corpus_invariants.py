@@ -33,7 +33,8 @@ from corpus_review_queue import normalize_text
 # purpose: the check must not drift from the vocabulary it is auditing, and a
 # second copy of the lexicon here would be exactly the kind of divergence
 # clause_vocabulary.py's own docstring exists to prevent.
-from tag_extractor import _EVENT_MAP
+from tag_extractor import (_EVENT_MAP, _COST_PRODUCIBLE,
+                           strip_granted_ability_text as _strip_quoted)
 
 ALLOWED_TAG_KEYS = KNOWN_TAG_KEYS | PIPELINE_ONLY_TAG_KEYS
 ALLOWED_VALUE_FIELDS = BASE_VALUE_FIELDS | {'multiplier'} | PIPELINE_ONLY_VALUE_FIELDS
@@ -465,51 +466,7 @@ _PRODUCER_TYPES = ('ACTION', 'COST')
 # must not count quoted text either -- otherwise A7 carries a permanent floor
 # of findings that are correct-by-design and can never be closed. Counted
 # separately below rather than silently skipped.
-_QUOTED = re.compile(r'["“”][^"“”]*["“”]')
 _ANY_QUOTE = re.compile(r'["“”]')
-
-
-def _opens_inside_quote_note():
-    """Why quote parity is tracked over CLAUSE SPANS, not the raw oracle text.
-
-    _strip_quoted handles spans that END mid-quote. The symmetric case is a
-    span that BEGINS mid-quote -- the continuation fragment after the
-    splitter cut inside a granted ability. That fragment often contains no
-    quote character at all (`Hold for Ransom's controller sacrifices it and
-    draws a card`; Splinter Twin's `Create a token that's a copy of this
-    creature, except it has haste`), so NOTHING LOCAL can detect it. It has
-    to be decided from position.
-
-    The obvious implementation -- count quotes in card['oracle_text'] before
-    the span -- is wrong, and measurably so: 724 of the 1,773 quote-bearing
-    cards (41%) carry a quote inside PARENTHETICAL REMINDER TEXT, which the
-    splitter never emits as a clause. Raw-text parity therefore counts
-    quotes the pipeline never saw (Greta, Sweettooth Scourge: `(It's an
-    artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")`).
-
-    Counting over the concatenated spans instead uses exactly the text the
-    pipeline produced -- reminder text appears in no span, so it cannot
-    corrupt the parity. Both derivations were run and agree on the leak
-    count (64), which is the reason to trust it.
-    """
-
-
-def _strip_quoted(text):
-    """Remove granted-ability text. Balanced pairs first, then everything
-    from any REMAINING quote to the end of the span.
-
-    The second step is not belt-and-braces -- it is the common case, and
-    leaving it out understates nothing but silently MIS-attributes 146
-    producer clauses. Clause spans routinely end mid-quote, because the
-    splitter cuts inside a granted ability: `It gains "When this creature
-    dies, draw a card` (Clavileno) has one quote and no partner, so a
-    balanced-pair regex strips nothing and the grantee's death event is read
-    as the outer clause's own. Truncating at the first orphan quote is the
-    conservative direction -- it can only ever discard text that is inside a
-    quotation, never text outside one."""
-    text = _QUOTED.sub(' ', text)
-    m = _ANY_QUOTE.search(text)
-    return text[:m.start()] if m else text
 
 
 def check_eventless_producers(corpus):
@@ -547,6 +504,7 @@ def check_eventless_producers(corpus):
     by_type = Counter()
     quoted_only = 0
     continuations = 0
+    not_payable = 0
 
     for card, clauses in H.iter_pipeline_output(corpus):
         # Running quote parity across THIS CARD's spans, in document order.
@@ -574,6 +532,21 @@ def check_eventless_producers(corpus):
                 continue
             text = _strip_quoted(raw)
             hits = {val for pat, val in _EVENT_MAP if pat.search(text)}
+            if cl['type'] == 'COST':
+                # A cost can only produce what a cost can PAY -- see
+                # tag_extractor._COST_PRODUCIBLE. Events outside that set on
+                # a COST clause are not missing annotations and never will
+                # be, so counting them here would leave A7 with a permanent
+                # un-closeable floor, exactly the failure mode the quoted-
+                # span exclusion avoids. They are real findings of a
+                # DIFFERENT kind (mis-typed clauses, nearly all from the
+                # splitter cutting on a colon inside a quoted ability), so
+                # they stay counted and visible, just not as event gaps.
+                unpayable = hits - _COST_PRODUCIBLE
+                hits = hits & _COST_PRODUCIBLE
+                if unpayable and not hits:
+                    not_payable += 1
+                    continue
             if not hits:
                 # Did it match ONLY inside a quoted granted ability? That is
                 # a correct non-emission, but worth counting so the exclusion
@@ -605,6 +578,8 @@ def check_eventless_producers(corpus):
           f"   (granted abilities -- the event is the grantee's)")
     print(f"  {'excluded, continuations':24s} {continuations:>8,}"
           f"   (span OPENS inside a quote; undetectable locally)")
+    print(f"  {'excluded, unpayable COST':24s} {not_payable:>8,}"
+          f"   (event a cost cannot cause; mis-typed clause, not a gap)")
     print("  NOTE: lower bound only. Verbs absent from _EVENT_MAP -- `destroy`"
           " above all -- are invisible here.")
     return rc
