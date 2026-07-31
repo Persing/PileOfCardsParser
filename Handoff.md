@@ -32,6 +32,15 @@ Earlier revisions of this document described a workflow of copying the spec and 
 Spec at **v0.69**. Two measurements now exist, and they mean different things:
 
 - **294-card hand corpus** (`cards.json`, verify with `python parser.py --all`): **106 SPEC_GAP + 6 UNKNOWN_KEYWORD markers, 74.1% fully clean (218/294)** — the SPEC_GAP count ticked up by one (Kaalia of the Vast's previously-silently-dropped `"attacks an opponent"` qualifier, now an honest gap; see the tenth pass), % clean unchanged. Keep using it as the fast day-to-day regression check (see "Regression-checking a change" below), but stop treating its % as "how good is the parser" — see the next point.
+> **CORRECTION 2026-07-31:** the full-pool clean rate below (36.1%/10,807) is
+> superseded — it is now **35.8% (10,708)**. `_find_cost_colon` was fixed to
+> ignore colons inside quoted granted abilities, reclassifying 319
+> ability-granting lines (`Creatures you control have "{T}: ..."`) that CDL
+> had been reading as activated abilities. The 117 cards lost were clean only
+> under that wrong reading; `check_confirmed_encodings` stayed 42/42. CDL has
+> no encoding for ability-granting STATIC lines — a newly-visible gap, logged
+> in `clause_pipeline_known_issues.md`, not yet addressed.
+
 - **Full Scryfall oracle-cards pool** (`scryfall_corpus_full.json`, gitignored — regenerate with `python scryfall_import.py` after `scryfall_cache/` has a fresh bulk download; verify with `python analyze_full_pool.py`): **~29,911 real single-faced cards, 36.1% fully clean (10,807)**. Dipped to 32.2% mid-tenth-pass (fixing a silent-data-loss bug surfaced previously-invisible gaps), climbed and jumped repeatedly reusing composition work across self-referential clusters and the event-trigger investigation, then climbed steadily through a dedicated `effect not matched` push (the biggest gap category, ~45% of the pool) working toward an explicit 40/50/60% clean-rate goal — see the tenth pass below for the full trajectory and current status against that goal. This is still the number that actually reflects parser quality against real MTG — see the ninth pass below for why this exists and how to use it. `analyze_full_pool.py`'s report also ranks gap categories and clusters by frequency across the full pool, which is what "next highest-leverage thing" should be answered from now, not eyeballing the 294-sample's gap list.
 
 **New this pass**: `confirmed_encodings.json` + `check_confirmed_encodings.py`/`confirm_encoding.py` — a byte-for-byte snapshot check for hand-verified card outputs, run alongside (not instead of) the gap-list diff. See "Regression-checking a change" below; it exists because the gap-list diff *cannot* catch a line that keeps matching but silently starts rendering something wrong (this bit us for real this session — see the ninth pass).

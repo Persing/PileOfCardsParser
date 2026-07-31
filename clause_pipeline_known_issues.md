@@ -3651,3 +3651,89 @@ Moonstone Harbinger — all `+0` clause delta. Only 3 because the other 2,397
 matches are on ACTION/STATIC clauses whose branches do not emit `event` yet.
 That is the whole argument for the separate commit: the diff is 3 cards and
 fully explainable, instead of vanishing into thousands.
+
+---
+
+## 2026-07-31, same session — `_find_cost_colon` ignored quotes (RESOLVED; shared `parser.py`, CDL baseline restated)
+
+**Root cause of three separately-measured symptoms, fixed in one place.**
+
+`_find_cost_colon` tracked PARENTHESIS depth but not QUOTE state, so the
+colon inside a GRANTED ability was taken as the outer line's cost/effect
+colon:
+
+```
+Cryptolith Rite:  Creatures you control have "{T}: Add one mana of any color."
+                  -> cost = 'Creatures you control have "{T}'     (!)
+```
+
+`Creatures you control have "{T}` ends in a mana symbol, so it satisfies
+`_looks_like_cost` and the line was classified ACTIVATED. It is a STATIC
+ability-GRANTING effect; the colon is the grantee's.
+
+**This supersedes the splitter-flag proposal from earlier today.** No schema
+field is needed — the flag would have marked clauses as "inside a quoted
+ability" so consumers could skip them, but the clauses should never have
+been cut that way in the first place. Fixing the cut is strictly better than
+labelling the damage, and it composes rather than adding a primitive.
+
+### What it fixed, measured
+
+| symptom | before | after |
+|---|---|---|
+| quoted-continuation E2 leaks | 65 | **9** |
+| mis-typed COST clauses (`unpayable COST`) | 46 | **2** |
+| A5 co-occurrence findings | 33 | **32** |
+| quoted-only exclusions | 221 | 198 |
+| total clauses | 101,741 | 101,422 |
+
+322 oracle lines across 319 cards changed classification, every one an
+ability-granting line: `All Slivers have "{B}: Regenerate this permanent."`
+(Sedge Sliver), `Enchanted creature has "{2}, Sacrifice this creature: You
+gain 2 life."` (Compulsory Rest), Magma Sliver, Phenax, Food Fight, Divergent
+Growth, Jiang Yanggu.
+
+**Snapshot: 319 cards, net −319 clauses** (221 cards −1, 46 cards −2, plus a
+tail) as bogus COST/effect splits collapse back into one clause. **12 cards
+GAINED clauses and all 12 were hand-read — every one an improvement**, because
+the spurious inner-colon cut had been mangling the surrounding split:
+Glimpse the Impossible **2 → 7** (the colon in `"Sacrifice this token: Add
+{C}."` had collapsed the whole card), Skeletonize 2 → 3 (now correctly
+damage / death-trigger / token-creation), Adverse Conditions 3 → 5, Princess
+Yue 5 → 7, Defiling Tears, Brenard, Replicating Ring.
+
+### CDL baseline RESTATED: 36.2% → 35.8%, and why that is not a regression
+
+`parser.py` is shared with CDL, and the CDL full-pool clean count fell
+**10,825 (36.2%) → 10,708 (35.8%), −117 cards**. Ruled by Nick, 2026-07-31,
+with the trade stated first: **keep the fix, correctness over the metric.**
+
+The reasoning matters more than the number. Those 117 cards were "fully
+clean" *because CDL had an encoding for the WRONG reading* — it could encode
+Cryptolith Rite as an activated ability with cost `Creatures you control have
+"{T}`, and could not encode it as the ability-granting STATIC line it
+actually is. The 36.2% baseline was therefore partly built on a
+misclassification. The drop **exposes a pre-existing CDL gap rather than
+creating one**, and that gap is now visible instead of hidden inside a
+headline number.
+
+`check_confirmed_encodings.py` stays **42/42** — the hand-verified ground
+truth is entirely unaffected, which is the strongest evidence that this
+moved a coverage statistic and not correctness.
+
+**NEW CDL KNOWN GAP, not fixed here:** CDL has no encoding for
+ability-granting STATIC lines (`<subject> ha(s|ve) "<ability>"`). ~319 cards
+present it; 117 of them previously passed only via the misclassification.
+This is CDL work, out of the graph slice's scope, and is logged rather than
+attempted.
+
+**Doc baselines updated** in `clause_pipeline_handoff.md`'s verification
+block and flagged in `Handoff.md`. Anything still quoting 36.1%/36.2% for the
+CDL pool predates this commit.
+
+**Verified:** all 6 gold validators at exact baseline (36/36 F1 1.000, 62/62,
+158/159, 145/159, 29/30, 0 problems) — note clause_splitter holds F1 1.000,
+which was the specific risk of touching this path; both `--gold` controls
+clean (6× PASS, 3× PASS); 0 crashes / 101,422 clauses / 29,601 cards; A1
+PASS, A2 PASS, A3 28, A4 24, A6 366 unchanged, A5 33 → 32. Snapshot
+regenerated and re-verified clean.

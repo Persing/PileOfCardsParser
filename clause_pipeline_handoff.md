@@ -311,8 +311,13 @@ python check_corpus_snapshot.py                # PASS: identical to snapshot
 python corpus_review_queue.py                  # 98.4% RULE / 1.6% UNCLASSIFIED
 
 # --- CDL side, because parser.py is shared ---
-python analyze_full_pool.py            # Fully clean: 10817 (36.2%)
-python check_confirmed_encodings.py    # All match. (41/41)
+python analyze_full_pool.py            # Fully clean: 10708 (35.8%)
+python check_confirmed_encodings.py    # All match. (42/42)
+# NOTE 2026-07-31: the pool figure DROPPED 36.2% -> 35.8% deliberately, on a
+# ruling. _find_cost_colon now ignores colons inside quoted granted abilities,
+# which reclassifies 319 ability-granting lines correctly. The 117 cards lost
+# were clean only under the WRONG reading; confirmed encodings stayed 42/42.
+# See clause_pipeline_known_issues.md, 2026-07-31 _find_cost_colon entry.
 ```
 
 Interpreting a deviation:

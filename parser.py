@@ -500,15 +500,38 @@ def _find_cost_colon(line: str) -> Optional[int]:
     if line.strip().startswith('•'):
         return None
 
-    # Find first colon outside parentheses
+    # Find first colon outside parentheses AND outside double quotes.
+    #
+    # The quote half was missing and is a real defect: a colon inside a
+    # GRANTED ability's quoted text belongs to that embedded ability, never
+    # to the outer line describing it. Squirrel Nest --
+    #   Enchanted creature has "{T}: Create a 1/1 green Squirrel token."
+    # -- was being cut at the inner colon, because `Enchanted creature has
+    # "{T}` ends in a mana symbol and so satisfies _looks_like_cost. That
+    # produced a bogus COST clause plus an orphaned effect fragment, and it
+    # is the single root cause behind three separate symptoms measured
+    # downstream: 46 mis-typed COST clauses, the quoted-continuation spans
+    # whose events belong to the grantee, and assorted A3 coverage findings.
+    #
+    # This mirrors the paren rule exactly and is correct for BOTH consumers
+    # of this function (CDL's ability-type classification and the clause
+    # pipeline's splitter) -- text inside quotes is another ability's, for
+    # either reading.
+    #
+    # Quote tracking is PARITY, not depth: MTG nests single quotes inside
+    # double quotes for doubly-granted abilities ('... has "... has \'{T}:
+    # ...\'"'), but a second double-quote always CLOSES rather than nests.
     depth = 0
+    in_quote = False
     first_colon = None
     for i, ch in enumerate(line):
-        if ch == '(':
+        if ch in '"“”':
+            in_quote = not in_quote
+        elif ch == '(':
             depth += 1
         elif ch == ')':
             depth -= 1
-        elif ch == ':' and depth == 0:
+        elif ch == ':' and depth == 0 and not in_quote:
             first_colon = i
             break
 
