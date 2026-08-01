@@ -9,7 +9,9 @@ import sys
 
 import corpus_harness as H
 from event_lattice import (subsumes, matches, entailed, explain, term_for,
-                           ZONE_TERMS, DEFEASIBLE)
+                           ZONE_TERMS, DEFEASIBLE, Interceptor,
+                           GRAVEYARD, EXILE)
+from interceptor_scope import interceptors_for
 
 findings = []
 checks = 0
@@ -70,9 +72,17 @@ check(matches({'DESTROY'}, 'DIES'), "T3 destroy => dies when unobstructed")
 check(('DESTROY', 'DIES') in DEFEASIBLE, "T3 destroy=>dies is marked DEFEASIBLE")
 # Rest in Peace in play: "If a card or token would be put into a graveyard
 # from anywhere, exile it instead." The destroy no longer produces a death.
-rip = {('DESTROY', 'DIES')}
+rip = [Interceptor(GRAVEYARD, EXILE)]
 check(not matches({'DESTROY'}, 'DIES', interceptors=rip),
       "T3 destroy does NOT produce dies under a graveyard-replacement (Rest in Peace)")
+# ...and the SUBSUMPTION route is intercepted by the same mechanism. This is
+# the real ruling and the reason interception acts on the DESTINATION rather
+# than on edges: a sacrificed creature under Rest in Peace still LEAVES THE
+# BATTLEFIELD, it just never reaches a graveyard, so it never dies.
+check(not matches({'SACRIFICE'}, 'DIES', interceptors=rip),
+      "T3 sacrifice does NOT produce dies under Rest in Peace (subsumption route)")
+check(matches({'SACRIFICE'}, 'LEAVES_BATTLEFIELD', interceptors=rip),
+      "T3 sacrifice STILL leaves the battlefield under Rest in Peace")
 # The explanation must SAY it was defeasible, not just return True.
 why = explain({'DESTROY'}, 'DIES')
 check(why is not None and why['entailed'] and why['defeasible'],
@@ -155,6 +165,45 @@ check('ETB' in entailed({'TOKEN_CREATED'}), "T6 ETB reachable only by entailment
 # consumer must not require damage, and damage must not be invented here.
 check(not matches({'LIFE_LOST'}, 'DAMAGE_DEALT'), "T6 life loss does NOT entail damage (trap #1)")
 check(matches({'DAMAGE_DEALT'}, 'LIFE_LOST'), "T6 damage DOES entail life loss (CR 120.3a)")
+
+# ── T3 END TO END, on real cards ─────────────────────────────────────────
+# Everything above hands the lattice an interceptor it was told to honour.
+# That proves the lattice, not the SYSTEM: the real risk is that the wrong
+# cards produce one. This section drives interceptor_scope over actual
+# oracle text and checks the death edge survives or dies as it should.
+#
+# Rest in Peace must SUPPRESS. Toshiro Umezawa must NOT -- its "that spell"
+# is scoped to one object it already named, and treating it as global would
+# silently kill real chains (a false NEGATIVE, which an FP rate cannot see).
+import corpus_harness as _H
+from clause_pipeline import process_card as _pc
+
+_want = {'Rest in Peace': True, 'Toshiro Umezawa': False,
+         'Dryad Militant': True, 'Puncturing Blow': False}
+_got = {}
+for _card in _H.cards_with_oracle():
+    if _card['name'] not in _want:
+        continue
+    _cl = _pc(_card['oracle_text'], is_spell=_H.is_spell(_card),
+              card_name=_card['name'])
+    _got[_card['name']] = interceptors_for(_cl, _card['name'])
+    if len(_got) == len(_want):
+        break
+
+for _name, _should_suppress in _want.items():
+    _ic = _got.get(_name)
+    check(_ic is not None, f"T3-real: {_name} found in corpus")
+    if _ic is None:
+        continue
+    # A sacrifice outlet feeding a death-trigger payoff, with this card out.
+    _death_edge = matches({'SACRIFICE'}, 'DIES', interceptors=_ic)
+    check(_death_edge != _should_suppress,
+          f"T3-real: {_name} {'suppresses' if _should_suppress else 'does NOT suppress'} "
+          f"the sacrifice->dies edge")
+    # Whatever it does to deaths, leaving the battlefield always survives.
+    check(matches({'SACRIFICE'}, 'LEAVES_BATTLEFIELD', interceptors=_ic),
+          f"T3-real: {_name} never suppresses leaves-the-battlefield")
+
 
 sys.exit(H.report("event lattice T1-T5", findings, checks, unit='assertions',
                   passing_note="subsumption, disjoint siblings, defeasible destroy, "

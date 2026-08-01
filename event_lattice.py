@@ -210,30 +210,79 @@ ENTAILMENTS = [
 DEFEASIBLE = {(a, b) for a, b, _, d in ENTAILMENTS if d}
 
 
+# ───────────────────────────────────────────────── replacement interceptors
+
+#: A replacement effect that REDIRECTS a zone change. Rest in Peace is
+#: Interceptor(GRAVEYARD, EXILE): anything heading for a graveyard goes to
+#: exile instead.
+Interceptor = namedtuple('Interceptor', 'destination replacement')
+
+#: Redirect to a destination no consumer can name -- used when a replacement
+#: stops the move without naming a new zone.
+VOID = 'VOID'
+
+
+def redirect(event_name, interceptors):
+    """Apply zone redirects to one produced event, returning a term.
+
+    Interception operates on the DESTINATION, not on named edges, and that
+    is the whole point. Under Rest in Peace a sacrificed creature still
+    LEAVES THE BATTLEFIELD but never reaches a graveyard, so:
+        sacrifice still satisfies a leaves-the-battlefield consumer
+        sacrifice NO LONGER satisfies a dies consumer
+    An edge-suppression model cannot express that split, because `dies` is
+    reached from `sacrifice` by SUBSUMPTION rather than by an edge. This is
+    the real ruling, not a simplification -- CR 700.4 defines dying as being
+    put into a GRAVEYARD from the battlefield, and if the card is exiled
+    instead it never happened.
+    """
+    term = term_for(event_name)
+    if term is None:
+        return None
+    for icept in interceptors:
+        if _param_subsumes(term.destination, icept.destination):
+            term = term._replace(destination=icept.replacement)
+    return term
+
+
 def entailed(events, interceptors=()):
     """Close a producer's event set under entailment.
 
-    `interceptors` are replacement effects that break specific edges -- see
-    `intercepts`. A broken edge is DROPPED, not marked: if Rest in Peace is
-    on the battlefield, a destroy simply does not produce a death, and a
-    death-trigger payoff must not fire. That is T3.
+    Interception is NOT applied here, deliberately. It acts on the
+    DESTINATION of a zone term (see `redirect`), not on edges, so that a
+    single mechanism covers both the entailment route (destroy => dies) and
+    the subsumption route (sacrifice <= dies). An edge-suppression model
+    handled only the first, and under Rest in Peace a SACRIFICED creature
+    must also stop satisfying a dies consumer while still satisfying a
+    leaves-the-battlefield one. `interceptors` is accepted and ignored so
+    callers need not special-case it.
     """
     out = set(events)
     changed = True
     while changed:                       # transitive closure; the edge set is
         changed = False                  # tiny, so a fixpoint loop is fine
         for src, dst, _, _ in ENTAILMENTS:
-            if src in out and dst not in out and (src, dst) not in interceptors:
+            if src in out and dst not in out:
                 out.add(dst)
                 changed = True
     return out
 
 
+def _term_subsumes(p, c):
+    return p is not None and c is not None and all(
+        _param_subsumes(a, b) for a, b in zip(p, c))
+
+
 def matches(produced_events, consumed_event, interceptors=()):
-    """Does any produced event satisfy this consumer, directly or by
-    entailment then subsumption?"""
+    """Does any produced event satisfy this consumer, after entailment
+    closure and zone redirection?"""
+    c = term_for(consumed_event)
     for e in entailed(produced_events, interceptors):
-        if subsumes(e, consumed_event):
+        if c is None:
+            if e == consumed_event:
+                return True
+            continue
+        if _term_subsumes(redirect(e, interceptors), c):
             return True
     return False
 
