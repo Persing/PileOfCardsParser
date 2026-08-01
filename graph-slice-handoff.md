@@ -11,17 +11,23 @@ several of its numbers are corrected below and in-file.
 **All of it is on branch `worktree-producer-consumer-slice`, in the worktree at
 `.claude/worktrees/producer-consumer-slice`. It is NOT on `master`.**
 
-The remote-control session was started from the main checkout on `master`, so a
-session opened from the phone lands in the **main checkout and will not see any
-of this**. To pick up the work:
+`master` carries only the first commit (`eb797d3`, the TOKEN_CREATED vocab fix).
+The other 16 are worktree-only and unmerged.
+
+Confirm where you are before doing anything:
 
 ```bash
-cd C:/Users/nick/PycharmProjects/PileOfCardsParser/.claude/worktrees/producer-consumer-slice
-git log --oneline -16
+pwd && git branch --show-current && git log --oneline -3
 ```
 
-`master` carries only the first commit (`eb797d3`, the TOKEN_CREATED vocab fix).
-The other 15 commits are worktree-only and unmerged.
+You want `worktree-producer-consumer-slice`. If you are on `master`, the work is
+not there — `cd` to the worktree path above.
+
+The remote-control session (`claude rc`) was observed serving the **worktree**,
+so a session opened from the phone should already land in the right place. An
+earlier version of this file claimed it served the main checkout on `master`;
+that was wrong and is corrected here. Verify with the command above rather than
+trusting either statement.
 
 The worktree has its own copies of two gitignored inputs
 (`scryfall_corpus_full.json`, `spellbook_eval_set.json`) — already present, do
