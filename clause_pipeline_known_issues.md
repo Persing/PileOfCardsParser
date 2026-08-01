@@ -4034,3 +4034,60 @@ window by eye is now 0 for 2 this session.
 annotations -- the widened window changed no gold clause), both `--gold`
 controls clean, 0 crashes / 101,422 clauses, lattice 57 assertions and 23
 hand-graded interceptor cards passing.
+
+---
+
+## 2026-08-01 - Two representation changes: granted-ability capability, keyword engines
+
+Both live in `chain_detector`, NOT `tag_extractor`, and that placement is the
+design point. ATTRIBUTION and CAPABILITY are different questions. The emitter
+answers attribution and must stay surface-faithful -- it tags what the card
+SAYS, which is what makes it auditable clause-by-clause against oracle text.
+Capability is a property of the CARD, and a Profile is what models that.
+
+**Granted abilities.** `strip_granted_ability_text` correctly stops an outer
+clause claiming the grantee's events, but the granting card is still WHY that
+ability is on the board. Deadeye Navigator forced it: its whole engine is a
+blink it GRANTS, so it profiled P=[] C=[] while being one of the most common
+combo pieces in the eval. Quoted text is now re-run through the full
+five-stage pipeline as its own oracle text -- same stages as a printed
+ability, no second divergent parser.
+
+**Keyword engines.** persist/undying/evoke/exploit/modular are defined by the
+CR as fixed trigger+effect pairs, so the capability is fully determined.
+Expansions are the keywords' own reminder text (702.79a, 702.92a, 702.74a,
+702.110a, 702.43a), nothing inferred. Putrid Goblin was the motivating case
+-- P=[] C=[] on a standard persist combo piece. Deliberately excluded:
+keywords needing game state, and pure statics.
+
+One bug caught in the corpus run rather than the smoke test: `keyword` is
+LIST-valued on cards carrying several, so the dict lookup raised
+`TypeError: unhashable type: 'list'`. Normalised through the same `_events`
+helper the event tags use.
+
+### Eval, same seed 20260801, cumulative
+
+| step | LINKED TP | LINKED FP | CYCLE TP | CYCLE FP | CYCLE FP/TP |
+|---|---|---|---|---|---|
+| detector as first built | 43.6% | 12.4% | 3.1% | 0.2% | 0.08 |
+| + PUT_ONTO_BATTLEFIELD  | 48.1% | 15.9% | 8.1% | 0.5% | 0.06 |
+| + window {0,60}->{0,120}| 48.3% | 16.2% | 8.5% | 0.6% | 0.07 |
+| + granted abilities     | 57.7% | 17.1% | 9.3% | 0.7% | 0.07 |
+| + keyword engines       | **62.6%** | 17.5% | **10.5%** | 0.7% | **0.06** |
+
+**Cycle recall 3.1% -> 10.5%, a 3.4x improvement, with the false-positive
+ratio unchanged at 0.06-0.08 throughout.** Every step so far has bought
+recall without costing discrimination, which keeps saying the same thing:
+the bottleneck is coverage, not the representation.
+
+Still the third pre-registered branch -- 10.5% on variants that are by
+construction infinite loops is not a pass. But five consecutive coverage
+additions have moved it 3.4x on a flat ratio, and the remaining misses are
+now dominated by things that are genuinely outside a producer/consumer model
+(trigger-meta effects like Panharmonicon, counter-based state locks like
+Solemnity) or need a NEW EDGE TYPE (cost satisfaction for mana loops), not
+more events.
+
+**Verified:** both `--gold` controls clean, lattice 57 assertions and 23
+hand-graded interceptor cards passing, snapshot identical. Detector-only --
+no pipeline output changed by either addition.

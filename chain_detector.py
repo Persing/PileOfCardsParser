@@ -103,6 +103,42 @@ def _granted_capabilities(oracle_text, name, is_spell):
     return produces, consumes
 
 
+#: Keyword abilities that ARE whole engines, expanded to (consumes, produces).
+#:
+#: The pipeline tags these correctly as `keyword: persist` and emits no
+#: events, which is right -- the keyword IS what the card says, and inventing
+#: events at tag time would break surface-faithfulness. But each of these
+#: keywords is defined by the CR as a fixed trigger-plus-effect pair, so the
+#: capability is fully determined and belongs in the profile.
+#:
+#: Putrid Goblin is the motivating case: it profiled P=[] C=[] and is a
+#: standard persist combo piece. Each expansion below is the keyword's CR
+#: reminder text, nothing inferred:
+#:
+#:   persist  702.79a  "When this permanent dies, if it had no -1/-1 counters
+#:                      on it, return it to the battlefield under its owner's
+#:                      control with a -1/-1 counter on it."
+#:   undying  702.92a  same shape with a +1/+1 counter
+#:   evoke    702.74a  "...you may cast this card by paying its evoke cost.
+#:                      If you do, it's sacrificed when it enters."
+#:   exploit  702.110a "When this creature enters, you may sacrifice a
+#:                      creature."
+#:   modular  702.43a  "When this creature dies, you may put a +1/+1 counter
+#:                      on target artifact creature for each +1/+1 counter on
+#:                      this creature."
+#:
+#: DELIBERATELY NOT INCLUDED: keywords whose expansion needs game state the
+#: card text cannot settle, or that are pure statics (flying, trample,
+#: hexproof). Only self-contained trigger+effect pairs qualify.
+KEYWORD_ENGINES = {
+    'persist': ({'DIES'}, {'PUT_ONTO_BATTLEFIELD'}),
+    'undying': ({'DIES'}, {'PUT_ONTO_BATTLEFIELD'}),
+    'evoke':   ({'ETB'},  {'SACRIFICE'}),
+    'exploit': ({'ETB'},  {'SACRIFICE'}),
+    'modular': ({'DIES'}, set()),
+}
+
+
 def profile_card(card):
     """Build one card's Profile from live pipeline output."""
     name = card['name']
@@ -125,6 +161,18 @@ def profile_card(card):
             span = cl.get('text_span', '')
             if 'one or more' in span.lower():
                 batch.update(evs)
+    # Keyword abilities that are whole engines (persist, undying, evoke,
+    # exploit, modular). Same layer and same reasoning as granted abilities:
+    # the emitter correctly tags `keyword: persist` and invents no events;
+    # the CAPABILITY that keyword confers belongs to the card's profile.
+    for cl in clauses:
+        # `keyword` is list-valued on cards carrying several (Kitchen Finks
+        # is persist + a keyword line), so normalise the same way events are.
+        for kw in _events(cl.get('tags', {}).get('keyword')):
+            if kw in KEYWORD_ENGINES:
+                kw_cons, kw_prod = KEYWORD_ENGINES[kw]
+                consumes |= kw_cons
+                produces |= kw_prod
     return Profile(name, produces, consumes, batch,
                    tuple(interceptors_for(clauses, name)))
 
