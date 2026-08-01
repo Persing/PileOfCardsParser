@@ -261,7 +261,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "TARGET",
-        "target_type": "PLAYER"
+        "target_type": "PLAYER",
+        "event": "DRAW"
        },
        "values": [
         {
@@ -286,7 +287,8 @@
         "target_scope": "TARGET",
         "target_type": "PLAYER",
         "refers_to_prior": true,
-        "refers_to": "c_cerebral_0_0"
+        "refers_to": "c_cerebral_0_0",
+        "event": "DAMAGE_DEALT"
        },
        "values": [
         {
@@ -345,7 +347,8 @@
         "target_type": [
          "PLAYER",
          "PLANESWALKER"
-        ]
+        ],
+        "event": "DAMAGE_DEALT"
        },
        "values": [
         {
@@ -852,7 +855,8 @@
         "restriction": "DEFENDING_PLAYER",
         "chooser": "DEFENDING_PLAYER",
         "refers_to_prior": true,
-        "refers_to": "c_shuttle_0_1"
+        "refers_to": "c_shuttle_0_1",
+        "event": "SACRIFICE"
        },
        "values": [],
        "confidence": "RULE",
@@ -995,7 +999,8 @@
        "tags": {
         "target_scope": "NONE",
         "target_type": "CREATURE",
-        "restriction": "YOU"
+        "restriction": "YOU",
+        "event": "SACRIFICE"
        },
        "values": [],
        "confidence": "RULE",
@@ -1070,7 +1075,8 @@
         "target_type": [
          "CREATURE",
          "TOKEN"
-        ]
+        ],
+        "event": "TOKEN_CREATED"
        },
        "values": [
         {
@@ -1150,7 +1156,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "TARGET",
-        "target_type": "ANY"
+        "target_type": "ANY",
+        "event": "DAMAGE_DEALT"
        },
        "values": [
         {
@@ -1172,7 +1179,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "TARGET",
-        "target_type": "PLAYER"
+        "target_type": "PLAYER",
+        "event": "LIFE_GAINED"
        },
        "values": [
         {
@@ -1196,7 +1204,8 @@
        "tags": {
         "target_scope": "NONE",
         "target_type": "PERMANENT",
-        "restriction": "YOU"
+        "restriction": "YOU",
+        "event": "SACRIFICE"
        },
        "values": [],
        "confidence": "RULE",
@@ -1206,7 +1215,9 @@
        "clause_id": "c_lorehold_0_7",
        "text_span": "then draw two cards",
        "type": "ACTION",
-       "tags": {},
+       "tags": {
+        "event": "DRAW"
+       },
        "values": [
         {
          "role": "count",
@@ -1343,7 +1354,9 @@
        "clause_id": "c_orchard_1_3",
        "text_span": "You gain 3 life for each harvest vote",
        "type": "ACTION",
-       "tags": {},
+       "tags": {
+        "event": "LIFE_GAINED"
+       },
        "values": [
         {
          "role": "life",
@@ -1549,7 +1562,8 @@
         "target_type": "PLANESWALKER",
         "restriction": "THAT_PLAYER",
         "refers_to_prior": true,
-        "refers_to": "c_questing_3_0"
+        "refers_to": "c_questing_3_0",
+        "event": "DAMAGE_DEALT"
        },
        "values": [
         {
@@ -1684,7 +1698,8 @@
         "target_type": [
          "CREATURE",
          "TOKEN"
-        ]
+        ],
+        "event": "TOKEN_CREATED"
        },
        "values": [
         {
@@ -2037,7 +2052,9 @@
        "parent_mode_id": "m_inscription_1_0_1",
        "text_span": "Scry 2",
        "type": "ACTION",
-       "tags": {},
+       "tags": {
+        "event": "SCRY"
+       },
        "values": [
         {
          "role": "count",
@@ -2056,7 +2073,9 @@
        "parent_mode_id": "m_inscription_1_0_1",
        "text_span": "then draw two cards",
        "type": "ACTION",
-       "tags": {},
+       "tags": {
+        "event": "DRAW"
+       },
        "values": [
         {
          "role": "count",
@@ -2077,7 +2096,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "TARGET",
-        "target_type": "PLAYER"
+        "target_type": "PLAYER",
+        "event": "TOKEN_CREATED"
        },
        "values": [
         {
@@ -2189,7 +2209,8 @@
         "target_type": [
          "CREATURE",
          "TOKEN"
-        ]
+        ],
+        "event": "TOKEN_CREATED"
        },
        "values": [],
        "confidence": "RULE"
@@ -2364,7 +2385,8 @@
        "type": "ACTION",
        "tags": {
         "restriction": "YOU",
-        "target_scope": "NONE"
+        "target_scope": "NONE",
+        "event": "DISCARD"
        },
        "values": [],
        "confidence": "RULE"
@@ -2374,7 +2396,9 @@
        "parent_mode_id": "m_ruinous_1_1_0",
        "text_span": "then draw a card",
        "type": "ACTION",
-       "tags": {},
+       "tags": {
+        "event": "DRAW"
+       },
        "values": [],
        "confidence": "RULE"
       },
@@ -2386,7 +2410,8 @@
        "tags": {
         "target_scope": "TARGET",
         "target_type": "PLAYER",
-        "restriction": "OPPONENT"
+        "restriction": "OPPONENT",
+        "event": "LIFE_LOST"
        },
        "values": [
         {
@@ -2421,7 +2446,8 @@
        "tags": {
         "target_scope": "EACH_PLAYER",
         "target_type": "CREATURE",
-        "chooser": "EACH_PLAYER"
+        "chooser": "EACH_PLAYER",
+        "event": "SACRIFICE"
        },
        "values": [],
        "confidence": "RULE",
@@ -2505,7 +2531,8 @@
        "tags": {
         "target_scope": "EACH_PLAYER",
         "target_type": "CREATURE",
-        "chooser": "EACH_PLAYER"
+        "chooser": "EACH_PLAYER",
+        "event": "SACRIFICE"
        },
        "values": [],
        "confidence": "RULE"
@@ -2515,7 +2542,9 @@
        "parent_mode_id": "m_season_0_0_1",
        "text_span": "Draw a card for each creature that died under your control this turn",
        "type": "ACTION",
-       "tags": {},
+       "tags": {
+        "event": "DRAW"
+       },
        "values": [
         {
          "role": "count",
@@ -2536,7 +2565,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "EACH_OPPONENT",
-        "target_type": "PLAYER"
+        "target_type": "PLAYER",
+        "event": "LIFE_LOST"
        },
        "values": [
         {
@@ -2848,7 +2878,8 @@
        "tags": {
         "target_scope": "NONE",
         "restriction": "YOU",
-        "target_type": "PLAYER"
+        "target_type": "PLAYER",
+        "event": "DAMAGE_DEALT"
        },
        "values": [
         {
@@ -2910,7 +2941,8 @@
         "target_type": "CREATURE",
         "refers_to_prior": true,
         "refers_to": "c_hatemirage_0_0",
-        "distributive": true
+        "distributive": true,
+        "event": "TOKEN_CREATED"
        },
        "values": [],
        "confidence": "RULE",
@@ -3164,7 +3196,9 @@
        "parent_mode_id": "m_magus_1_0_1",
        "text_span": "You gain 3 life",
        "type": "ACTION",
-       "tags": {},
+       "tags": {
+        "event": "LIFE_GAINED"
+       },
        "values": [
         {
          "role": "life",
@@ -3295,7 +3329,8 @@
        "type": "ACTION",
        "tags": {
         "refers_to_prior": true,
-        "refers_to": "c_slagwurm_0_0"
+        "refers_to": "c_slagwurm_0_0",
+        "event": "LIFE_GAINED"
        },
        "values": [
         {
@@ -3358,7 +3393,8 @@
         "target_type": [
          "ARTIFACT",
          "TOKEN"
-        ]
+        ],
+        "event": "TOKEN_CREATED"
        },
        "values": [],
        "confidence": "RULE"
@@ -3415,7 +3451,9 @@
        "parent_clause_id": null,
        "text_span": "You draw a card",
        "type": "ACTION",
-       "tags": {},
+       "tags": {
+        "event": "DRAW"
+       },
        "values": [
         {
          "role": "count",
@@ -3526,7 +3564,8 @@
         "target_type": "PLAYER",
         "zone": "HAND",
         "refers_to_prior": true,
-        "refers_to": "c_cabal_0_0"
+        "refers_to": "c_cabal_0_0",
+        "event": "DISCARD"
        },
        "values": [],
        "confidence": "RULE",
@@ -3587,7 +3626,8 @@
         "target_scope": "TARGET",
         "target_type": "CREATURE",
         "restriction": "YOU",
-        "distributive": true
+        "distributive": true,
+        "event": "DAMAGE_DEALT"
        },
        "values": [
         {
@@ -3697,7 +3737,8 @@
         "target_type": [
          "CREATURE",
          "TOKEN"
-        ]
+        ],
+        "event": "TOKEN_CREATED"
        },
        "values": [
         {
@@ -3937,7 +3978,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "TARGET",
-        "target_type": "PLAYER"
+        "target_type": "PLAYER",
+        "event": "DAMAGE_DEALT"
        },
        "values": [
         {
@@ -4000,7 +4042,8 @@
         "target_type": [
          "PLAYER",
          "PLANESWALKER"
-        ]
+        ],
+        "event": "DAMAGE_DEALT"
        },
        "values": [
         {
@@ -4061,7 +4104,8 @@
         "target_type": [
          "PLAYER",
          "PLANESWALKER"
-        ]
+        ],
+        "event": "DAMAGE_DEALT"
        },
        "values": [
         {
@@ -4472,6 +4516,15 @@
     "Discerning Financier (c_discerning_0_2)",
     "Unfortunate Accident (c_accident_1_2, new card)"
    ]
+  },
+  "producer_side_event_emission": {
+   "found_during": "Producer/consumer graph slice, 2026-08-01.",
+   "policy": "`event` is emitted on producer clauses (COST and ACTION) using the SAME tag key as consumer clauses, with direction derived from `type`: a TRIGGER's event is what it listens FOR, an ACTION's or COST's is what it CAUSES. No second key. Permitted because A5 type-restricts phase/whose_turn/cost_components/is_mana_ability and deliberately NOT event; the 2026-07-27 `keyword` widening is the same-key/wider-domain precedent.",
+   "replacement_excluded": "REPLACEMENT never emits. It is genuinely bidirectional -- 'If a creature would die, exile it instead' CONSUMES zone_change(BF,GY) and PRODUCES zone_change(BF,EXILE) -- which one key plus type-derived polarity cannot represent. STATIC never emits either: a continuous effect is not an occurrence.",
+   "lattice_only_events": "DIES, LEAVES_BATTLEFIELD, ETB, BECOMES_TARGET and COMBAT_DAMAGE_DEALT are NEVER emitted by a producer clause. Graded exhaustively across 157 candidate clauses: ZERO are genuine producers. These are consequences, not actions -- no card 'dies' or 'enters' as something it does. They can only be reached through the zone lattice (sacrifice subsumes dies subsumes leaves-battlefield) and the token_created => zone_change(*, BATTLEFIELD) entailment.",
+   "empirical_gate": "An event joins the ACTION emit set only if a hand-graded random sample found it clean. Excluded on measurement, not taste: CAST ~70% FP over 1,209 clauses (mana restrictions, cost definitions, timing rules), ATTACKS ~33% over 91 (permissions like 'can attack as though it didn't have defender'), BLOCKS ~25% over 63, BECOMES_BLOCKED 3/9. All are outside the slice's declared event scope, so excluding them costs the slice nothing and each needs its own shape pass.",
+   "gold_annotation_method": "The 37 ACTION and 2 COST clauses annotated here were EACH READ and confirmed correct by inspection before being written -- not copied wholesale from pipeline output. Gold rubber-stamping pipeline output would destroy its value as independent ground truth.",
+   "cost_side": "Extends _decisions.synergy_vs_rules_accuracy_tiebreak from the keyword-cost line to ordinary COST clauses: a sacrifice/discard cost IS the card's synergy. Gated by 'a cost can only produce what a cost can PAY' -- {SACRIFICE, DISCARD} today."
   }
  }
 }

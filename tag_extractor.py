@@ -273,6 +273,64 @@ _EVENT_MAP = [
 # currently out of scope.
 _COST_PRODUCIBLE = {'SACRIFICE', 'DISCARD'}
 
+# What an ACTION clause may emit. Unlike COST there is no semantic shortcut
+# -- an action can cause almost anything -- so this set is EMPIRICAL: an
+# event is in it only if a hand-graded random sample found it clean. That
+# rule is the whole policy. Everything excluded below was measured, not
+# guessed, and the measurement is recorded so the decision can be revisited
+# rather than re-derived.
+#
+# EXCLUDED (1) -- LATTICE-ONLY CONSEQUENCES. These are never things a card
+# DOES; they are what happens as a RESULT of something else, so no surface
+# text produces them and every apparent producer is a false positive. Graded
+# exhaustively, not sampled: DIES 0/14, LEAVES_BATTLEFIELD 0/120 (115 of
+# them `until X leaves the battlefield`, a DURATION), ETB 0/23,
+# BECOMES_TARGET 0/1, COMBAT_DAMAGE_DEALT 0/3. **157 clauses read, zero
+# genuine producers.**
+#
+# This is the central finding of the slice and it is what makes the zone
+# lattice load-bearing rather than an optimisation: a DIES/LTB/ETB consumer
+# can NEVER acquire an inbound edge from matching surface text, only from
+# `sacrifice -> dies -> leaves_bf` subsumption and the `token_created =>
+# zone_change(*, BATTLEFIELD)` entailment. ETB is the neatest case -- where
+# a card really does cause something to enter, it is creating a token, and
+# TOKEN_CREATED already covers it.
+#
+# EXCLUDED (2) -- MEASURED DIRTY, and all outside the slice's declared event
+# scope, so excluding them costs the slice nothing:
+#   CAST     ~70% FP over 1,209 clauses. Only "you may cast X" (373) is a
+#            real production; the rest are mana restrictions ("Spend this
+#            mana only to cast"), cost definitions ("As an additional cost
+#            to cast this spell"), timing rules ("Cast this spell only
+#            before attackers are declared") and count references.
+#   ATTACKS  ~33% FP over 91 -- "can attack this turn as though it didn't
+#            have defender" is a PERMISSION; "didn't attack this turn" a
+#            count reference. The forcing shapes ("attacks this turn if
+#            able") are genuine, which is why this needs its own pass.
+#   BLOCKS   ~25% FP over 63. BECOMES_BLOCKED 3/9 FP over 9.
+# Each needs dedicated shape work before it is worth emitting; doing that
+# here would mix out-of-scope vocabulary growth into the slice.
+#
+# EXCLUDED (3) -- single-clause trigger fragments: PUT_INTO_GRAVEYARD (1),
+# LEAVES_GRAVEYARD (1). Both are ACTION-typed pieces of trigger text, a
+# type_classifier issue rather than an emitter one.
+_ACTION_PRODUCIBLE = {
+    'SACRIFICE', 'TOKEN_CREATED', 'LIFE_GAINED', 'LIFE_LOST',
+    'DRAW', 'DISCARD', 'SCRY', 'SURVEIL', 'DAMAGE_DEALT',
+}
+
+# A clause containing when/whenever is QUOTING or DELAYING a trigger even
+# when typed ACTION ("Until end of turn, whenever a creature you control
+# dies, ..." -- Waltz of Rage, Infested Thrinax, Shriveling Rot). The event
+# is real but its polarity is CONSUMER, so type-derived direction is wrong.
+_DELAYED_TRIGGER = re.compile(r'\b(?:when|whenever)\b', re.I)
+
+# "exile target creature until this creature leaves the battlefield"
+# (Trapjaw Tyrant) -- the LTB names the exile's DURATION, not something the
+# clause produces. 115 of the 120 LTB matches on ACTION are this shape.
+# Measured to fire 0 times on COST, which is why it lives only here.
+_LTB_DURATION = re.compile(r'\buntil\b.{0,60}?\bleaves? the battlefield', re.I)
+
 _ANY_QUOTE = re.compile(r'["“”]')
 _QUOTED_PAIR = re.compile(r'["“”][^"“”]*["“”]')
 
@@ -919,6 +977,22 @@ def extract_tags(text: str, clause_type: str, kind_hint: str = None,
         tags['distributive'] = True
 
     _add_anaphora(tags, text, card_name)
+
+    # ---- ACTION: PRODUCED event ----
+    # Scoped to ACTION only, deliberately: this tail is shared with STATIC
+    # and REPLACEMENT, and neither may emit. A STATIC clause describes a
+    # continuous effect rather than an occurrence, and REPLACEMENT is
+    # genuinely bidirectional (it CONSUMES the event it replaces and
+    # PRODUCES a different one), which one key plus type-derived direction
+    # cannot represent -- see _ACTION_PRODUCIBLE's note.
+    if clause_type == 'ACTION':
+        stripped = strip_granted_ability_text(text)
+        if not (_DELAYED_TRIGGER.search(stripped) or _LTB_DURATION.search(stripped)):
+            produced = [e for e in _events_in(stripped) if e in _ACTION_PRODUCIBLE]
+            if len(produced) == 1:
+                tags['event'] = produced[0]
+            elif len(produced) > 1:
+                tags['event'] = produced
 
     return tags
 

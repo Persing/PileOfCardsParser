@@ -3790,3 +3790,72 @@ validators at exact baseline; both `--gold` controls clean; 0 crashes; A5 32
 unchanged; **A6 366 -> 358** (13 TRIGGER gained the event; 8 had been
 eventless, 5 already carried another). **Snapshot exactly 13 cards, all +0
 clause delta.**
+
+---
+
+## 2026-08-01 - ACTION-side producer emission LANDED; T6 closes
+
+Second and larger half of the producer/consumer slice. 13,899 ACTION clauses
+now emit `event`, same key, direction from clause_type.
+
+THE WORKED CHAIN CLOSES. Every edge in the brief's T6 example now exists:
+  Shadowborn Apostle  COST    -> SACRIFICE            (the producer IS the cost)
+  Zulaport Cutthroat  TRIGGER -> DIES                 (matches via sacrifice subsumes dies)
+                      ACTION  -> [LIFE_LOST, LIFE_GAINED]
+  Exquisite Blood     TRIGGER -> LIFE_LOST  -> ACTION LIFE_GAINED
+  Sanguine Bond       TRIGGER -> LIFE_GAINED -> ACTION LIFE_LOST
+Both traps the brief flagged are handled: the producer is a COST clause, and
+Zulaport emits life LOSS rather than DAMAGE.
+
+_ACTION_PRODUCIBLE is an EMPIRICAL gate, not a semantic one -- an action can
+cause almost anything, so an event joins the set only if a hand-graded random
+sample found it clean. Everything excluded was measured:
+
+LATTICE-ONLY CONSEQUENCES, graded exhaustively rather than sampled -- DIES
+0/14, LEAVES_BATTLEFIELD 0/120 (115 are "until X leaves the battlefield", a
+DURATION), ETB 0/23, BECOMES_TARGET 0/1, COMBAT_DAMAGE_DEALT 0/3. 157 clauses
+read, ZERO genuine producers. These are consequences, not actions: no card
+"dies" or "enters" as something it does. This is the finding that makes the
+zone lattice load-bearing rather than an optimisation -- a DIES/LTB/ETB
+consumer can never get an inbound edge from surface text, only from
+subsumption and the token_created => zone_change(*, BATTLEFIELD) entailment.
+ETB is the neatest case: where a card really does cause something to enter,
+it is creating a token, and TOKEN_CREATED already covers it.
+
+MEASURED DIRTY, all outside the slice's declared scope so excluding them
+costs nothing: CAST ~70% FP over 1,209 (mana restrictions "Spend this mana
+only to cast", cost definitions "As an additional cost to cast this spell",
+timing rules, count references -- only "you may cast X", 373, is real);
+ATTACKS ~33% over 91 ("can attack as though it didn't have defender" is a
+PERMISSION); BLOCKS ~25% over 63; BECOMES_BLOCKED 3/9. Each needs its own
+shape pass.
+
+Guards: quoted granted-ability text (E2), when/whenever (a delayed or quoted
+TRIGGER even when typed ACTION), and until-X-leaves-the-battlefield
+(duration). The until guard lives only on the ACTION path -- measured to fire
+0 times on COST. STATIC and REPLACEMENT share this code tail and neither
+emits: a continuous effect is not an occurrence, and REPLACEMENT is
+bidirectional.
+
+Gold: 36 ACTION clauses annotated, each READ and confirmed correct by
+inspection rather than copied from pipeline output -- gold rubber-stamping
+the pipeline would destroy its value as independent ground truth. Policy
+recorded as _decisions.producer_side_event_emission. Validators returned to
+exact baseline (145/159) after annotation.
+
+A grading-script defect corrected along the way: it matched _EVENT_MAP
+against `text_span`, which is UN-masked on the way out, so card names leaked
+in. Cast into the Fire / Growth Cycle / Enter the God-Eternals were reported
+as card-name false positives and are not -- clause_pipeline already masks
+names before any stage runs. Real random-60 FP is 3/60 = 5.0% (Wilson 95% CI
+[1.7%, 13.7%]), not 4/60, and no card-name guard is needed.
+
+Verified: 6 gold validators at exact baseline, both --gold controls clean, 0
+crashes / 101,422 clauses, A1 PASS/A2 PASS/A3 28/A4 24/A5 32/A6 358 all
+unchanged. A7 ACTION 11,510 -> 1,650; that residue is deliberately left
+flagged, since unlike the COST case it is genuinely unfinished work
+(CAST/ATTACKS/BLOCKS) rather than semantically impossible output. Snapshot
+10,959 cards, 0 added/removed, every one +0 clause delta; 18-card random
+spot-check (seed 99) correct in all 18.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
