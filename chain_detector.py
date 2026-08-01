@@ -26,6 +26,7 @@ cap. A cycle is the FINDING, not an error -- detect it, name the pumped
 event, stop. An unbounded loop inside the cycle DETECTOR is the one failure
 this design exists to prevent.
 """
+import re
 from collections import namedtuple
 
 import corpus_harness as H
@@ -39,9 +40,51 @@ from interceptor_scope import interceptors_for
 #:  batch     -- consumers written "one or more X", which fire ONCE for a
 #:               simultaneous set rather than per object (T4). Carried as a
 #:               separate axis, never as an event subtype.
-Profile = namedtuple('Profile', 'name produces consumes batch interceptors')
+Profile = namedtuple('Profile',
+                     'name produces consumes batch interceptors '
+                     'mana_out mana_in untaps needs_untap')
 
-Edge = namedtuple('Edge', 'src dst event via entailed defeasible')
+Edge = namedtuple('Edge', 'src dst event via entailed defeasible kind')
+
+# ─────────────────────────────────────────── the SECOND edge type: resources
+#
+# Every edge so far has been EVENT -> TRIGGER: something happens, something
+# else listens. Mana loops do not close that way and the corpus says so
+# loudly -- 4,552 `{T}` costs against 150 tap-family TRIGGER consumers. The
+# canonical infinite-mana engine is
+#
+#     Basalt Monolith        {T}: Add {C}{C}{C}          (3 out, needs untap)
+#     Rings of Brighthearth  {3}: untap target artifact  (3 in, untaps)
+#
+# and NOTHING in it is a triggered ability. The loop closes because the mana
+# one card PRODUCES PAYS the other's activation COST, and because the untap
+# RE-ENABLES a tapped source. Those are two relations the event graph cannot
+# express at all, so they are added as distinct edge KINDS rather than
+# smuggled in as pseudo-events.
+#
+#   RESOURCE  A's mana output covers B's mana cost
+#   ENABLE    A untaps, and B has a {T} cost that untapping refreshes
+#
+# Every Edge now carries `kind`, so a cycle can be attributed to the relation
+# that actually carried it instead of all three being reported as one number.
+EDGE_EVENT, EDGE_RESOURCE, EDGE_ENABLE = 'event', 'resource', 'enable'
+
+_MANA_SYMBOL = re.compile(r'\{([WUBRGCS]|[0-9]+|X)\}')
+_ADD_MANA = re.compile(r'\badds?\b', re.I)
+_UNTAP_VERB = re.compile(r'\buntaps?\b', re.I)
+
+
+def _mana_value(text):
+    """Total mana denoted by the symbols in a span. {2} counts 2, {G} counts
+    1, {X} counts 0 -- X is unknowable from card text and counting it as
+    anything else would invent resources."""
+    total = 0
+    for sym in _MANA_SYMBOL.findall(text):
+        if sym.isdigit():
+            total += int(sym)
+        elif sym != 'X':
+            total += 1
+    return total
 
 PRODUCER_TYPES = ('COST', 'ACTION')
 CONSUMER_TYPES = ('TRIGGER',)
@@ -57,7 +100,7 @@ def _events(tag_value):
 
 
 #: Text a card GRANTS to another object: `... has "{1}{U}: do a thing"`.
-_GRANTED = __import__('re').compile(r'["“]([^"“”]{8,})["”]')
+_GRANTED = re.compile(r'["“]([^"“”]{8,})["”]')
 
 
 def _granted_capabilities(oracle_text, name, is_spell):
@@ -145,11 +188,25 @@ def profile_card(card):
     clauses = process_card(card['oracle_text'], is_spell=H.is_spell(card),
                            card_name=name)
     produces, consumes, batch = set(), set(), set()
+    mana_out = mana_in = 0
+    untaps = needs_untap = False
     g_prod, g_cons = _granted_capabilities(card['oracle_text'], name,
                                            H.is_spell(card))
     produces |= g_prod
     consumes |= g_cons
     for cl in clauses:
+        span = cl.get('text_span', '')
+        if cl['type'] == 'ACTION':
+            if _ADD_MANA.search(span):
+                mana_out = max(mana_out, _mana_value(span))
+            if _UNTAP_VERB.search(span):
+                untaps = True
+        elif cl['type'] == 'COST':
+            v = _mana_value(span)
+            # cheapest activation is the one a loop has to afford
+            mana_in = v if mana_in == 0 else min(mana_in, v)
+            if '{T}' in span:
+                needs_untap = True
         evs = _events(cl.get('tags', {}).get('event'))
         if not evs:
             continue
@@ -174,7 +231,8 @@ def profile_card(card):
                 consumes |= kw_cons
                 produces |= kw_prod
     return Profile(name, produces, consumes, batch,
-                   tuple(interceptors_for(clauses, name)))
+                   tuple(interceptors_for(clauses, name)),
+                   mana_out, mana_in, untaps, needs_untap)
 
 
 def build_profiles(cards):
@@ -214,7 +272,21 @@ def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
                 why = explain(src.produces, want, interceptors=pooled) or {}
                 edges.append(Edge(src.name, dst.name, want,
                                   why.get('via'), why.get('entailed', False),
-                                  why.get('defeasible', False)))
+                                  why.get('defeasible', False), EDGE_EVENT))
+
+    # RESOURCE and ENABLE edges -- the second relation. Both are strictly
+    # about capability, so neither consults the lattice or the interceptors:
+    # a graveyard replacement does not stop mana being produced.
+    for src in profiles:
+        for dst in profiles:
+            if src.name == dst.name:
+                continue
+            if src.mana_out and dst.mana_in and src.mana_out >= dst.mana_in:
+                edges.append(Edge(src.name, dst.name, 'MANA', None, False,
+                                  False, EDGE_RESOURCE))
+            if src.untaps and dst.needs_untap:
+                edges.append(Edge(src.name, dst.name, 'UNTAP', None, False,
+                                  False, EDGE_ENABLE))
 
     adj = {}
     for e in edges:
@@ -229,7 +301,13 @@ def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
         members = set(cycle)
         pumped = {e.event for e in edges if e.src in members and e.dst in members}
 
+    kinds = {k: sum(1 for e in edges if e.kind == k)
+             for k in (EDGE_EVENT, EDGE_RESOURCE, EDGE_ENABLE)}
+    cycle_kinds = sorted({e.kind for e in edges
+                          if cycle and e.src in set(cycle) and e.dst in set(cycle)})
     return {
+        'edge_kinds': kinds,
+        'cycle_kinds': cycle_kinds,
         'linked': bool(edges),
         'cycle': cycle,
         'pumped': sorted(pumped),
