@@ -146,7 +146,27 @@ _EVENT_MAP = [
     # and "deals damage to a player" -- non-combat -- fire only
     # DAMAGE_DEALT; both cases checked against real corpus examples, not
     # just the shape of the regex).
-    (re.compile(r'\bdeals? (?:combat damage(?! to (?:a player|an opponent|you)\b)|damage)\b', re.I), 'DAMAGE_DEALT'),
+    # Same numeral gap the LIFE_GAINED/LIFE_LOST patterns had, and BIGGER:
+    # "deals 1 damage", "deals 3 damage to target creature", "deals X damage"
+    # were all missed because the amount sits between the verb and the noun.
+    # 3,127 clauses, and unlike the life gap this one is SHIPPED-WRONG rather
+    # than producer-only -- 696 of them are TRIGGER (2,311 ACTION, 99 STATIC,
+    # 15 REPLACEMENT, 6 CONDITION). Found by hand-grading, via Cast into the
+    # Fire, whose "deals 1 damage to each of up to two target creatures"
+    # emitted no damage event at all.
+    #
+    # The filler EXCLUDES "combat" deliberately. Without `(?!combat\b)` the
+    # {0,3} window would swallow "combat" as an ordinary token and then match
+    # the bare `damage` branch, bypassing the negative lookahead that keeps
+    # "deals combat damage to a player" exclusively COMBAT_DAMAGE_DEALT --
+    # i.e. the widening would silently undo the very distinction the original
+    # pattern was written to protect.
+    #
+    # COMBAT_DAMAGE_DEALT is deliberately NOT widened the same way: measured,
+    # a numeral NEVER precedes "combat damage" anywhere in the corpus (0
+    # clauses), so it has no gap to close.
+    (re.compile(r'\bdeals?\b(?:\s+(?!combat\b)[\w{}/+-]+){0,3}?\s+'
+                r'(?:combat damage(?! to (?:a player|an opponent|you)\b)|damage)\b', re.I), 'DAMAGE_DEALT'),
     (re.compile(r'\b(?:is|are) dealt (?:combat )?damage\b', re.I), 'DAMAGE_TAKEN'),
     # PUT_INTO_GRAVEYARD/LEAVES_GRAVEYARD -- the templated phrase MTG uses
     # for non-creature permanents (DIES is creature-only by rule 700.4;

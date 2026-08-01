@@ -3737,3 +3737,56 @@ which was the specific risk of touching this path; both `--gold` controls
 clean (6× PASS, 3× PASS); 0 crashes / 101,422 clauses / 29,601 cards; A1
 PASS, A2 PASS, A3 28, A4 24, A6 366 unchanged, A5 33 → 32. Snapshot
 regenerated and re-verified clean.
+
+---
+
+## 2026-08-01 — DAMAGE_DEALT had the SAME numeral gap as the life events (RESOLVED, own commit)
+
+Fifth instance of one recurring bug shape: **a regex matching the wrong
+sense, or too narrow a sense, of a word**. `deals? damage` required the
+verb and noun to be adjacent, so every amount-carrying form was invisible:
+
+```
+deals 1 damage to each of up to two target creatures   (Cast into the Fire)
+deals 3 damage to target creature                      (Goblin Barrage)
+deals X damage to target creature                      (End-Blaze Epiphany)
+```
+
+**2,370 clauses**: 2,271 ACTION, 69 STATIC, 13 REPLACEMENT, **13 TRIGGER**,
+4 CONDITION. The 13 TRIGGER are shipped-wrong today; the ACTION mass is
+latent until producer emission covers ACTION.
+
+Found by hand-grading a random 60 of would-be ACTION emissions — Cast into
+the Fire surfaced as a *card-name* false positive for CAST, and reading it
+showed its damage clause emitted nothing at all.
+
+### A number I published and then had to correct
+
+An initial probe reported **3,127 clauses / 696 TRIGGER**. That was wrong, and
+wrong for an instructive reason: the probe's filler token allowed `combat`,
+so it counted `deals combat damage to a player` clauses as misses when
+COMBAT_DAMAGE_DEALT already handles them correctly. **The probe contained the
+exact bug the real fix has to guard against.** True figures are 2,370 and 13.
+
+### The guard that makes it safe
+
+```python
+(?:\s+(?!combat)[\w{}/+-]+){0,3}?
+```
+
+Without `(?!combat)` the `{0,3}` window swallows "combat" as an ordinary
+token and then matches the bare `damage` branch, **bypassing the negative
+lookahead that keeps "deals combat damage to a player" exclusively
+COMBAT_DAMAGE_DEALT** — i.e. the widening would silently undo the very
+distinction the original pattern existed to protect.
+
+COMBAT_DAMAGE_DEALT is deliberately NOT widened: measured, a numeral never
+precedes "combat damage" anywhere in the corpus (0 clauses), so it has no gap.
+
+**Verified: 0 regressions** by explicit old-vs-new diff across all 101,422
+clauses, and the combat/non-combat split checked case by case ("deals combat
+damage to a player" -> CDD only; "...to a creature" -> DD only). 6 gold
+validators at exact baseline; both `--gold` controls clean; 0 crashes; A5 32
+unchanged; **A6 366 -> 358** (13 TRIGGER gained the event; 8 had been
+eventless, 5 already carried another). **Snapshot exactly 13 cards, all +0
+clause delta.**
