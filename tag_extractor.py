@@ -248,6 +248,33 @@ _EVENT_MAP = [
     # not match "destroyed". One clause today; a consumer-side pass, not this
     # producer-side one.
     (re.compile(r'\bdestroys?\b', re.I), 'DESTROY'),
+    # PUT_ONTO_BATTLEFIELD -- the ETB PRODUCER, and its absence was the single
+    # largest cause of the chain detector's low cycle recall.
+    #
+    # The earlier finding "ETB has zero genuine producers, 0/23 read
+    # exhaustively" was TRUE OF THE `\benters?\b` PATTERN and FALSE about the
+    # game concept. A card almost never causes an ETB using the word "enter";
+    # it says "return it to the battlefield" or "put it onto the battlefield".
+    # The exhaustive read that justified excluding ETB from _ACTION_PRODUCIBLE
+    # was therefore measuring the wrong text. Measured: 1,557 ACTION clauses
+    # use this shape and only 3 of 1,606 carried ANY event.
+    #
+    # Emitted under its OWN name rather than as ETB, keeping the emitter
+    # surface-faithful: the card says "put onto the battlefield", so that is
+    # what is tagged. event_lattice maps it to the SAME term as ETB --
+    # zone_change(*, BATTLEFIELD) -- so the equating happens in the one place
+    # that is allowed to reason about subsumption. This is why the emitter can
+    # still be audited clause-by-clause against oracle text.
+    #
+    # Empirical gate, same as the rest of _ACTION_PRODUCIBLE: a random 18
+    # graded 17/18 (Woodland Bellower, Illicit Masquerade, Scrollshift,
+    # Unbreakable Bond, Misty Rainforest, ...). The one miss is a NEGATED
+    # relative clause -- Knickknack Ouphe's "put all cards revealed this way
+    # THAT WEREN'T PUT ONTO THE BATTLEFIELD on the bottom of your library".
+    # One observed instance is too thin to justify a general negation guard,
+    # so it is recorded as known residue rather than fixed speculatively.
+    (re.compile(r'\b(?:returns?|puts?)\b[^.]{0,60}?\b(?:to|onto)\s+the\s+battlefield\b', re.I),
+     'PUT_ONTO_BATTLEFIELD'),
 ]
 
 # ─────────────────────────────────────────── producer-side event emission
@@ -355,6 +382,9 @@ _ACTION_PRODUCIBLE = {
     # conditionality T3 exists to test. The defeasible destroy=>dies edge
     # belongs to the lattice.
     'DESTROY',
+    # The ETB producer. Graded 17/18. See its _EVENT_MAP note: excluding ETB
+    # was right about the `enters` pattern and wrong about the concept.
+    'PUT_ONTO_BATTLEFIELD',
 }
 
 # A clause containing when/whenever is QUOTING or DELAYING a trigger even

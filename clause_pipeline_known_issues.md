@@ -3901,3 +3901,68 @@ clauses (each read: Austere Command x4, Requisition Raid x2, Elspeth,
 Ruinous Wrecking Crew, Engulfing Slagwurm, Unfortunate Accident); both
 `--gold` controls clean; 0 crashes / 101,422 clauses; A5 32 unchanged, A6 358
 -> 357. Snapshot 1,558 cards, all +0 clause delta.
+
+---
+
+## 2026-08-01 - PUT_ONTO_BATTLEFIELD, the missing ETB producer; cycle recall 3.1% -> 8.1%
+
+The single largest cause of the chain detector's low cycle recall, found by
+reading missed eval variants rather than by any check.
+
+**This corrects an earlier finding of my own.** "ETB has zero genuine
+producers, 0/23 read exhaustively" was TRUE OF THE `enters?` PATTERN and
+FALSE about the game concept. A card almost never causes an ETB using the
+word "enter" -- it says "return it to the battlefield" or "put it onto the
+battlefield". The exhaustive read that justified excluding ETB from
+`_ACTION_PRODUCIBLE` was measuring the wrong text. Measured: **1,557 ACTION
+clauses use this shape and only 3 of 1,606 carried ANY event.**
+
+The diagnosis came from profiling 8 missed variants: Emiel the Blessed,
+Deadeye Navigator, Luminous Broodmoth and Verdant Succession all showed
+`P=[]` -- no producers at all -- because blink and recursion are written in
+exactly these words.
+
+Emitted under its OWN name rather than as ETB, which keeps the emitter
+surface-faithful: the card says "put onto the battlefield", so that is what
+is tagged, and `event_lattice` maps it to the SAME term as ETB --
+`zone_change(*, BATTLEFIELD)` -- so the equating happens in the one module
+allowed to reason about subsumption. That is what preserves clause-by-clause
+auditability against oracle text.
+
+Empirical gate as usual: random 18 graded **17/18**. The miss is a NEGATED
+relative clause (Knickknack Ouphe, "put all cards revealed this way THAT
+WEREN'T PUT ONTO THE BATTLEFIELD on the bottom of your library"); one
+instance is too thin for a general negation guard, so it is recorded as
+known residue rather than fixed speculatively.
+
+### Eval, same seed (20260801), 3,000 slice-eligible vs 3,000 random tuples
+
+| criterion | TP before | TP after | FP before | FP after | FP/TP before | FP/TP after |
+|---|---|---|---|---|---|---|
+| LINKED | 43.6% | 48.1% | 12.4% | 15.9% | 0.28 | 0.33 |
+| CYCLE  | 3.1%  | **8.1%** | 0.2% | 0.5% | 0.08 | **0.06** |
+
+The prediction made BEFORE the change was that cycle recall would rise
+substantially, FP would rise too, and FP/TP was the thing to watch. All
+three held: recall 2.6x, FP up but recall grew faster, so the ratio
+IMPROVED. ETB is now the dominant pumped event on detected cycles (210 of
+them), which confirms the diagnosis was the right one.
+
+**Still the third pre-registered branch: recall low, FP low -> the lattice is
+too narrow rather than wrong.** 8.1% on variants that are BY CONSTRUCTION
+infinite loops is better, not a pass. But the direction of travel is itself
+the finding: ONE missing producer nearly tripled cycle recall while the
+false-positive ratio improved, which says the bottleneck is vocabulary
+COVERAGE and not the representation. Both branch 2 and branch 3 therefore
+point at the same next action -- extend to the section 6 deferred set, where
+TAP/UNTAP/MANA_ADDED is explicitly "the single biggest deferred chunk"
+(ranked #2/#9/#4 by corpus volume) and is the mechanism most combos actually
+run on.
+
+**Verified:** 6 gold validators at exact baseline after annotating 2 gold
+clauses (Myriad Landscape "put them onto the battlefield tapped"; Victimize
+"return the chosen cards to the battlefield tapped" -- the aristocrats
+reanimation itself); both `--gold` controls clean; 0 crashes / 101,422
+clauses; A5 32 unchanged, A6 357 -> 351; lattice 57 assertions and 23
+hand-graded interceptor cards still passing. Snapshot 1,510 cards, all +0
+clause delta.

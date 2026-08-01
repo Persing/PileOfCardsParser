@@ -223,7 +223,8 @@
        "tags": {
         "zone": "BATTLEFIELD",
         "refers_to_prior": true,
-        "refers_to": "c_myriad_2_1"
+        "refers_to": "c_myriad_2_1",
+        "event": "PUT_ONTO_BATTLEFIELD"
        },
        "values": [],
        "confidence": "RULE",
@@ -1028,7 +1029,8 @@
        "tags": {
         "zone": "BATTLEFIELD",
         "refers_to_prior": true,
-        "refers_to": "c_victimize_0_0"
+        "refers_to": "c_victimize_0_0",
+        "event": "PUT_ONTO_BATTLEFIELD"
        },
        "values": [],
        "confidence": "RULE",

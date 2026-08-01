@@ -108,6 +108,12 @@ ZONE_TERMS = {
     'DISCARD':            ZoneChange(HAND,        GRAVEYARD, DISCARDED),
     'MILL':               ZoneChange(LIBRARY,     GRAVEYARD, MILLED),
     'ETB':                ZoneChange(ANY,         BATTLEFIELD, ANY),
+    # The PRODUCER form of the same event. Deliberately an identical term:
+    # "return it to the battlefield" and "whenever a creature enters" are the
+    # same zone change seen from the two ends, so they must unify exactly.
+    # Keeping them as separate NAMES lets tag_extractor stay surface-faithful
+    # (it tags the words the card used) while this table does the equating.
+    'PUT_ONTO_BATTLEFIELD': ZoneChange(ANY,       BATTLEFIELD, ANY),
     'EXILE':              ZoneChange(ANY,         EXILE,     ANY),
     'ZONE_CHANGE':        ZoneChange(ANY,         ANY,       ANY),   # CR 400.7 top
 }
