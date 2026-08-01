@@ -3966,3 +3966,71 @@ reanimation itself); both `--gold` controls clean; 0 crashes / 101,422
 clauses; A5 32 unchanged, A6 357 -> 351; lattice 57 assertions and 23
 hand-graded interceptor cards still passing. Snapshot 1,510 cards, all +0
 clause delta.
+
+---
+
+## 2026-08-01 - TAP/UNTAP/MANA investigated and NOT built; the misses are structural, not vocabulary
+
+Ran the section 6 "biggest deferred chunk" recommendation to ground before
+building it, and the measurement killed it.
+
+**The recommendation was wrong, and section 6's ranking is why.** It ranks
+TAP/UNTAP/MANA_ADDED #2/#9/#4 by CORPUS EVENT VOLUME. Volume is not leverage
+on this slice's recall, for two reasons measured here:
+
+1. Mana combos are largely EXCLUDED from slice-eligibility in the first
+   place -- "Infinite colorless mana" is not a slice noun -- so the events
+   cannot help the metric directly.
+2. Of 556 missed slice-eligible variants, only **6.7%** have the untap+mana
+   loop shape at all. **46.8% contain no tap, untap or mana text whatsoever.**
+
+There is also a structural reason the vocabulary alone would not have
+worked: the corpus has **4,552 `{T}` costs against 150 tap-family TRIGGER
+consumers** (TAPPED 98, UNTAPPED 31, TAPPED_FOR_MANA 21). Mana loops do not
+close through triggers -- they close through COST SATISFACTION, mana
+produced paying an activation cost. That is a different EDGE TYPE, not a
+missing event, and the detector has no such edge.
+
+### What the 46.8% actually need, from reading them
+
+- **Granted abilities are engines.** Deadeye Navigator's blink lives inside a
+  quoted ability it grants (`each of those creatures has "{1}{U}: Exile this
+  creature, then return it..."`). E2 correctly refuses to attribute the event
+  to the outer clause, but the capability is then lost entirely. Attribution
+  and capability are different questions and the model currently answers only
+  the first.
+- **Keyword abilities encode whole engines.** Putrid Goblin profiles P=[]
+  C=[] because `persist` is tagged `keyword: persist` and expands to no
+  events. Same for undying, evoke, exploit, modular.
+- **Trigger-meta effects are outside the model.** Panharmonicon ("that
+  ability triggers an additional time") is not a producer or a consumer of
+  anything; it modifies the trigger graph itself. Same category as the 415
+  static locks section 6 already excluded.
+- **Counter-based state locks.** Solemnity and Vizier of Remedies enable
+  persist loops by preventing counters -- a static interaction, not an event.
+
+### A window-sizing bug caught by the miss analysis
+
+Sun Titan profiled `P=[]` while obviously being a recursion engine. The
+PUT_ONTO_BATTLEFIELD window was `{0,120}` too tight at `{0,60}`: MTG
+routinely puts a long qualifier between verb and destination ("return target
+permanent card WITH MANA VALUE 3 OR LESS FROM YOUR GRAVEYARD to the
+battlefield" is 64 chars). **198 clauses**, every one a recursion engine
+(Sun Titan, Bishop of Rebirth, Muxus, Dewdrop Cure, General Leo Cristophe).
+Found by the detector's own miss analysis, not by any validator -- sizing a
+window by eye is now 0 for 2 this session.
+
+### Eval after the window fix (same seed 20260801)
+
+| criterion | before ETB | after ETB | after window |
+|---|---|---|---|
+| LINKED TP | 43.6% | 48.1% | **48.3%** |
+| LINKED FP | 12.4% | 15.9% | 16.2% |
+| CYCLE TP  | 3.1%  | 8.1%  | **8.5%** |
+| CYCLE FP  | 0.2%  | 0.5%  | 0.6% |
+| CYCLE FP/TP | 0.08 | 0.06 | **0.07** |
+
+**Verified:** 6 gold validators at exact baseline (gold needed no new
+annotations -- the widened window changed no gold clause), both `--gold`
+controls clean, 0 crashes / 101,422 clauses, lattice 57 assertions and 23
+hand-graded interceptor cards passing.

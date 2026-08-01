@@ -273,7 +273,15 @@ _EVENT_MAP = [
     # THAT WEREN'T PUT ONTO THE BATTLEFIELD on the bottom of your library".
     # One observed instance is too thin to justify a general negation guard,
     # so it is recorded as known residue rather than fixed speculatively.
-    (re.compile(r'\b(?:returns?|puts?)\b[^.]{0,60}?\b(?:to|onto)\s+the\s+battlefield\b', re.I),
+    # Window is {0,120}, NOT the {0,60} first shipped. Sizing it by eye cost
+    # 198 clauses, every one a recursion engine, because MTG routinely puts a
+    # long qualifier between the verb and the destination: Sun Titan's
+    # "return target permanent card WITH MANA VALUE 3 OR LESS FROM YOUR
+    # GRAVEYARD to the battlefield" is 64 chars and fell just outside.
+    # Caught by the chain detector's own miss analysis (Sun Titan profiled
+    # P=[] while obviously being a recursion engine), not by any validator.
+    # `[^.]` still prevents the match crossing a sentence boundary.
+    (re.compile(r'\b(?:returns?|puts?)\b[^.]{0,120}?\b(?:to|onto)\s+the\s+battlefield\b', re.I),
      'PUT_ONTO_BATTLEFIELD'),
 ]
 
