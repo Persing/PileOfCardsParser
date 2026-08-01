@@ -56,12 +56,63 @@ def _events(tag_value):
     return tag_value if isinstance(tag_value, list) else [tag_value]
 
 
+#: Text a card GRANTS to another object: `... has "{1}{U}: do a thing"`.
+_GRANTED = __import__('re').compile(r'["“]([^"“”]{8,})["”]')
+
+
+def _granted_capabilities(oracle_text, name, is_spell):
+    """Events contributed by abilities this card GRANTS to other objects.
+
+    ATTRIBUTION vs CAPABILITY -- these are different questions and the
+    pipeline deliberately answers only the first. `strip_granted_ability_text`
+    stops the outer clause claiming the grantee's events, which is right: in
+    `Creatures you control have "When this creature dies, draw a card"` the
+    death belongs to the creature, not to the enchantment.
+
+    But the enchantment is still WHY that ability exists on the board, and a
+    chain detector asking "can these cards loop?" must see it. Deadeye
+    Navigator is the case that forced this: its entire engine is a blink
+    ability it GRANTS (`each of those creatures has "{1}{U}: Exile this
+    creature, then return it to the battlefield"`), so it profiled as P=[]
+    C=[] -- no producers at all -- while being one of the most common combo
+    pieces in the eval set.
+
+    Handled HERE rather than in tag_extractor on purpose. The emitter stays
+    surface-faithful and clause-by-clause auditable against oracle text;
+    capability is a property of the CARD, which is what a Profile models.
+
+    The quoted text is re-run through the full pipeline as if it were its own
+    oracle text, so a granted ability is parsed by exactly the same five
+    stages as a printed one -- no second, divergent parser.
+    """
+    produces, consumes = set(), set()
+    for m in _GRANTED.finditer(oracle_text):
+        inner = m.group(1).strip()
+        try:
+            sub = process_card(inner, is_spell=is_spell, card_name=name)
+        except Exception:
+            continue          # a fragment that will not parse is not a crash
+        for cl in sub:
+            evs = _events(cl.get('tags', {}).get('event'))
+            if not evs:
+                continue
+            if cl['type'] in PRODUCER_TYPES:
+                produces.update(evs)
+            elif cl['type'] in CONSUMER_TYPES:
+                consumes.update(evs)
+    return produces, consumes
+
+
 def profile_card(card):
     """Build one card's Profile from live pipeline output."""
     name = card['name']
     clauses = process_card(card['oracle_text'], is_spell=H.is_spell(card),
                            card_name=name)
     produces, consumes, batch = set(), set(), set()
+    g_prod, g_cons = _granted_capabilities(card['oracle_text'], name,
+                                           H.is_spell(card))
+    produces |= g_prod
+    consumes |= g_cons
     for cl in clauses:
         evs = _events(cl.get('tags', {}).get('event'))
         if not evs:
