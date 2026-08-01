@@ -1,0 +1,178 @@
+"""Producer -> consumer chain detection over a set of cards.
+
+Consumes clause-pipeline output and `event_lattice`; contains no vocabulary
+of its own. A card's PROFILE is what it produces, what it consumes, and any
+global replacement it puts on the board.
+
+TWO CRITERIA, REPORTED SEPARATELY, because they are not the same claim and
+they have very different false-positive profiles:
+
+  LINKED  some card's producer satisfies another card's consumer. A single
+          edge. Necessary for a combo and nowhere near sufficient -- any
+          sac outlet plus any death trigger is "linked", and there are
+          thousands of each.
+
+  CYCLE   the edges close a loop, so the chain feeds itself. This is what
+          Commander Spellbook's "Infinite <X>" labels actually assert, and
+          it is the criterion the go/no-go should be read against.
+
+Collapsing the two would let a large LINKED recall stand in for combo
+detection while the FP rate quietly came from single edges. Both numbers are
+emitted so the difference stays visible.
+
+GUARDRAILS, per T5 and Spellbook's own prior art (DEFAULT_CARD_LIMIT=5,
+DEFAULT_VARIANT_LIMIT=10000): the cycle walk is iterative with a hard step
+cap. A cycle is the FINDING, not an error -- detect it, name the pumped
+event, stop. An unbounded loop inside the cycle DETECTOR is the one failure
+this design exists to prevent.
+"""
+from collections import namedtuple
+
+import corpus_harness as H
+from clause_pipeline import process_card, _NAME_SENTINEL
+from event_lattice import matches, explain
+from interceptor_scope import interceptors_for
+
+#: What one card contributes to a chain.
+#:  produces  -- events its COST/ACTION clauses emit
+#:  consumes  -- events its TRIGGER clauses listen for
+#:  batch     -- consumers written "one or more X", which fire ONCE for a
+#:               simultaneous set rather than per object (T4). Carried as a
+#:               separate axis, never as an event subtype.
+Profile = namedtuple('Profile', 'name produces consumes batch interceptors')
+
+Edge = namedtuple('Edge', 'src dst event via entailed defeasible')
+
+PRODUCER_TYPES = ('COST', 'ACTION')
+CONSUMER_TYPES = ('TRIGGER',)
+
+#: Matches T5's discipline: bound the walk, do not trust the graph to be small.
+DEFAULT_STEP_LIMIT = 4096
+
+
+def _events(tag_value):
+    if not tag_value:
+        return []
+    return tag_value if isinstance(tag_value, list) else [tag_value]
+
+
+def profile_card(card):
+    """Build one card's Profile from live pipeline output."""
+    name = card['name']
+    clauses = process_card(card['oracle_text'], is_spell=H.is_spell(card),
+                           card_name=name)
+    produces, consumes, batch = set(), set(), set()
+    for cl in clauses:
+        evs = _events(cl.get('tags', {}).get('event'))
+        if not evs:
+            continue
+        if cl['type'] in PRODUCER_TYPES:
+            produces.update(evs)
+        elif cl['type'] in CONSUMER_TYPES:
+            consumes.update(evs)
+            # "Whenever ONE OR MORE creatures die" -- a batch consumer.
+            span = cl.get('text_span', '')
+            if 'one or more' in span.lower():
+                batch.update(evs)
+    return Profile(name, produces, consumes, batch,
+                   tuple(interceptors_for(clauses, name)))
+
+
+def build_profiles(cards):
+    """Profiles for many cards, keyed by name.
+
+    Deliberately separate from `detect` so the eval can compute this ONCE
+    over the corpus and then run tens of thousands of tuples against it --
+    re-running the pipeline per tuple would be the difference between
+    minutes and days.
+    """
+    return {c['name']: profile_card(c) for c in cards}
+
+
+def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
+    """Find producer->consumer edges and any cycle among these cards.
+
+    `profiles` is a list of Profile. Returns a dict with `linked`, `cycle`,
+    `pumped`, `edges` and `explanations`.
+
+    Interceptors are pooled across the WHOLE tuple: a global replacement on
+    any card is on the battlefield for all of them, so Rest in Peace breaks
+    death edges between two other cards. Scoping this per-card would miss
+    exactly the interaction T3 is about.
+    """
+    pooled = tuple(i for p in profiles for i in p.interceptors)
+
+    edges = []
+    for src in profiles:
+        if not src.produces:
+            continue
+        for dst in profiles:
+            if src.name == dst.name:
+                continue          # self-edges are not a multi-card chain
+            for want in dst.consumes:
+                if not matches(src.produces, want, interceptors=pooled):
+                    continue
+                why = explain(src.produces, want, interceptors=pooled) or {}
+                edges.append(Edge(src.name, dst.name, want,
+                                  why.get('via'), why.get('entailed', False),
+                                  why.get('defeasible', False)))
+
+    adj = {}
+    for e in edges:
+        adj.setdefault(e.src, []).append(e.dst)
+    cycle = _find_cycle(adj, step_limit)
+
+    # The pumped event is what the cycle actually generates without bound --
+    # the events carried on edges BETWEEN cycle members, not every event in
+    # the tuple.
+    pumped = set()
+    if cycle:
+        members = set(cycle)
+        pumped = {e.event for e in edges if e.src in members and e.dst in members}
+
+    return {
+        'linked': bool(edges),
+        'cycle': cycle,
+        'pumped': sorted(pumped),
+        'edges': edges,
+        'defeasible': any(e.defeasible for e in edges),
+    }
+
+
+def _find_cycle(adj, step_limit):
+    """A node list forming a cycle, or None. Iterative with a hard step cap.
+
+    Returns None on hitting the cap rather than raising: a tuple too tangled
+    to resolve is 'no cycle found', never a crash in the middle of a 44,000
+    variant eval.
+    """
+    colour = {}
+    parent = {}
+    steps = 0
+    for start in adj:
+        if colour.get(start):
+            continue
+        stack = [(start, iter(adj.get(start, ())))]
+        colour[start] = 1
+        while stack:
+            steps += 1
+            if steps > step_limit:
+                return None
+            node, it = stack[-1]
+            nxt = next(it, None)
+            if nxt is None:
+                colour[node] = 2
+                stack.pop()
+            elif colour.get(nxt) == 1:
+                path, cur = [nxt], node
+                while cur != nxt and cur in parent:
+                    path.append(cur)
+                    cur = parent[cur]
+                if cur == nxt and len(path) > 1:
+                    path.append(nxt)
+                return list(reversed(path))
+            elif not colour.get(nxt):
+                colour[nxt] = 1
+                parent[nxt] = node
+                stack.append((nxt, iter(adj.get(nxt, ()))))
+    return None
