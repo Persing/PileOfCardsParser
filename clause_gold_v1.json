@@ -1818,7 +1818,8 @@
        "tags": {
         "target_scope": "TARGET",
         "target_type": "CREATURE",
-        "restriction": "OPPONENT"
+        "restriction": "OPPONENT",
+        "event": "DESTROY"
        },
        "values": [
         {
@@ -1875,7 +1876,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "ALL",
-        "target_type": "ARTIFACT"
+        "target_type": "ARTIFACT",
+        "event": "DESTROY"
        },
        "values": [],
        "confidence": "RULE"
@@ -1887,7 +1889,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "ALL",
-        "target_type": "ENCHANTMENT"
+        "target_type": "ENCHANTMENT",
+        "event": "DESTROY"
        },
        "values": [],
        "confidence": "RULE"
@@ -1899,7 +1902,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "ALL",
-        "target_type": "CREATURE"
+        "target_type": "CREATURE",
+        "event": "DESTROY"
        },
        "values": [
         {
@@ -1921,7 +1925,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "ALL",
-        "target_type": "CREATURE"
+        "target_type": "CREATURE",
+        "event": "DESTROY"
        },
        "values": [
         {
@@ -2433,7 +2438,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "TARGET",
-        "target_type": "TOKEN"
+        "target_type": "TOKEN",
+        "event": "DESTROY"
        },
        "values": [],
        "confidence": "RULE"
@@ -2672,7 +2678,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "TARGET",
-        "target_type": "ARTIFACT"
+        "target_type": "ARTIFACT",
+        "event": "DESTROY"
        },
        "values": [],
        "confidence": "RULE"
@@ -2684,7 +2691,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "TARGET",
-        "target_type": "ENCHANTMENT"
+        "target_type": "ENCHANTMENT",
+        "event": "DESTROY"
        },
        "values": [],
        "confidence": "RULE"
@@ -3317,7 +3325,8 @@
        "tags": {
         "target_type": "CREATURE",
         "refers_to_prior": true,
-        "refers_to": "c_slagwurm_0_0"
+        "refers_to": "c_slagwurm_0_0",
+        "event": "DESTROY"
        },
        "values": [],
        "confidence": "RULE"
@@ -3722,7 +3731,8 @@
        "type": "ACTION",
        "tags": {
         "target_scope": "TARGET",
-        "target_type": "CREATURE"
+        "target_type": "CREATURE",
+        "event": "DESTROY"
        },
        "values": [],
        "confidence": "RULE",

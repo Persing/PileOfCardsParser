@@ -218,6 +218,36 @@ _EVENT_MAP = [
     # the point of the event, and it stays unreachable until ACTION/COST
     # clauses emit too -- tracked separately, not fixed here.
     (re.compile(r'\bcreates?\b.{0,100}?\btokens?\b', re.I), 'TOKEN_CREATED'),
+    # DESTROY. Required by the zone lattice as a first-class CAUSE, not as a
+    # synonym for DIES: `destroy` and `sacrifice` are DISJOINT SIBLINGS under
+    # zone_change(BATTLEFIELD, GRAVEYARD, cause=?) -- CR 701.21a, "sacrificing
+    # a permanent doesn't destroy it, so regeneration or other effects that
+    # replace destruction can't affect this action". A lattice with
+    # sacrifice under destroy is simply wrong, and emitting DIES here instead
+    # would erase the distinction before the lattice ever sees it.
+    #
+    # Destroy is also an ATTEMPT, not an outcome -- `destroy => dies` holds
+    # only when the move actually lands (indestructible, regeneration, or a
+    # replacement to exile all break it). That conditionality lives on the
+    # lattice EDGE, which is why the emitter must stay surface-faithful and
+    # tag what the card SAYS. XMage models this correctly (fires
+    # DESTROYED_PERMANENT only inside `if (moveToZone(GRAVEYARD, ...))`);
+    # Forge fires `Destroyed` before the move and gets it wrong.
+    #
+    # ACTIVE VERB ONLY, on measurement. `\bdestroys?\b` is 1,647 ACTION
+    # clauses ("Destroy target creature") with no collision -- checked, no
+    # clause pairs it with "indestructible". `destroyed` is deliberately NOT
+    # matched: its 30 ACTION instances are COUNT REFERENCES ("You gain 2 life
+    # for each permanent destroyed this way" -- Fracturing Gust, Culling
+    # Ritual, Stench of Evil), which are not productions.
+    #
+    # LOGGED, not fixed: the PASSIVE consumer form is a separate gap.
+    # "Whenever a noncreature artifact is sacrificed or destroyed" (Jaws,
+    # Relentless Predator) emits nothing for either event, because
+    # `\bsacrifices?\b` does not match "sacrificed" and `\bdestroys?\b` does
+    # not match "destroyed". One clause today; a consumer-side pass, not this
+    # producer-side one.
+    (re.compile(r'\bdestroys?\b', re.I), 'DESTROY'),
 ]
 
 # ─────────────────────────────────────────── producer-side event emission
@@ -317,6 +347,14 @@ _COST_PRODUCIBLE = {'SACRIFICE', 'DISCARD'}
 _ACTION_PRODUCIBLE = {
     'SACRIFICE', 'TOKEN_CREATED', 'LIFE_GAINED', 'LIFE_LOST',
     'DRAW', 'DISCARD', 'SCRY', 'SURVEIL', 'DAMAGE_DEALT',
+    # DESTROY passed the same empirical gate: a random 16 of its 1,639
+    # post-guard ACTION clauses graded 16/16 clean (Rip Apart, Wispmare,
+    # In Garruk's Wake, Harsh Mercy, "destroy that planeswalker", ...).
+    # It is NOT generalised to DIES here -- destroy is an ATTEMPT and dies
+    # an OUTCOME, and collapsing them at tag time would destroy exactly the
+    # conditionality T3 exists to test. The defeasible destroy=>dies edge
+    # belongs to the lattice.
+    'DESTROY',
 }
 
 # A clause containing when/whenever is QUOTING or DELAYING a trigger even

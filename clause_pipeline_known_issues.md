@@ -3859,3 +3859,45 @@ flagged, since unlike the COST case it is genuinely unfinished work
 spot-check (seed 99) correct in all 18.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 2026-08-01 - DESTROY added as a first-class CAUSE (not a synonym for DIES)
+
+Required by the zone lattice. `destroy` and `sacrifice` are DISJOINT SIBLINGS
+under `zone_change(BATTLEFIELD, GRAVEYARD, cause=?)`, per CR 701.21a --
+"sacrificing a permanent doesn't destroy it, so regeneration or other effects
+that replace destruction can't affect this action." A lattice placing
+sacrifice under destroy is wrong, and emitting DIES here would erase the
+distinction before the lattice ever sees it. That is T2.
+
+Destroy is also an ATTEMPT, not an outcome: `destroy => dies` holds only when
+the move lands (indestructible, regeneration, replacement-to-exile all break
+it). That conditionality belongs on the lattice EDGE, which is exactly why
+the emitter stays surface-faithful and tags what the card SAYS. XMage models
+this correctly (fires DESTROYED_PERMANENT only inside `if
+(moveToZone(GRAVEYARD, ...))`); Forge fires `Destroyed` before the move and
+gets it wrong. That is T3.
+
+ACTIVE VERB ONLY, on measurement. `destroys?` = 1,647 ACTION clauses,
+1,639 after guards, no collision with "indestructible" in any clause.
+`destroyed` deliberately NOT matched: its 30 ACTION instances are COUNT
+REFERENCES ("You gain 2 life for each permanent destroyed this way" --
+Fracturing Gust, Culling Ritual, Stench of Evil), not productions.
+
+Passed the same empirical gate as the rest of `_ACTION_PRODUCIBLE`: a random
+16 graded **16/16 clean** (Rip Apart, Wispmare, In Garruk's Wake, Harsh
+Mercy, Spider Food, ...).
+
+**LOGGED, not fixed -- the PASSIVE consumer form is a separate gap.**
+"Whenever a noncreature artifact is sacrificed or destroyed" (Jaws,
+Relentless Predator) emits nothing for EITHER event, because
+`sacrifices?` does not match "sacrificed" and `destroys?` does not
+match "destroyed". This is the same wrong-word-sense family that has now
+appeared five times; it is consumer-side and wants its own pass.
+
+**Verified:** 6 gold validators at exact baseline after annotating 10 gold
+clauses (each read: Austere Command x4, Requisition Raid x2, Elspeth,
+Ruinous Wrecking Crew, Engulfing Slagwurm, Unfortunate Accident); both
+`--gold` controls clean; 0 crashes / 101,422 clauses; A5 32 unchanged, A6 358
+-> 357. Snapshot 1,558 cards, all +0 clause delta.
