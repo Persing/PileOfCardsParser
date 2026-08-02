@@ -40,9 +40,16 @@ from interceptor_scope import interceptors_for
 #:  batch     -- consumers written "one or more X", which fire ONCE for a
 #:               simultaneous set rather than per object (T4). Carried as a
 #:               separate axis, never as an event subtype.
+#:  persists      -- carries persist/undying, so it returns ITSELF to the
+#:                   battlefield, but bounded: the counter it comes back with
+#:                   is what stops the second return.
+#:  needs_fodder  -- has a `Sacrifice a creature` COST, so it consumes a body
+#:                   per activation the way a `{T}` cost consumes untapped-ness.
+#:  counter_lock  -- removes the bound on `persists` (see below).
 Profile = namedtuple('Profile',
                      'name produces consumes batch interceptors '
-                     'mana_out mana_in untaps needs_untap')
+                     'mana_out mana_in untaps needs_untap '
+                     'persists needs_fodder counter_lock')
 
 Edge = namedtuple('Edge', 'src dst event via entailed defeasible kind')
 
@@ -72,6 +79,71 @@ EDGE_EVENT, EDGE_RESOURCE, EDGE_ENABLE = 'event', 'resource', 'enable'
 _MANA_SYMBOL = re.compile(r'\{([WUBRGCS]|[0-9]+|X)\}')
 _ADD_MANA = re.compile(r'\badds?\b', re.I)
 _UNTAP_VERB = re.compile(r'\buntaps?\b', re.I)
+
+# ────────────────────────────────────────────── the COUNTER LOCK, and its gate
+#
+# A sac outlet consumes no EVENT -- Viscera Seer profiles C=[], because
+# `Sacrifice a creature:` is a COST. So the aristocrats loop cannot close
+# through the event graph at all, and the missing return edge is not an event:
+#
+#     Viscera Seer   Sacrifice a creature: Scry 1.     (needs a body)
+#     Kitchen Finks  persist                            (returns itself)
+#
+# `PUT_ONTO_BATTLEFIELD` REFRESHES the outlet's cost the same way an untap
+# refreshes a `{T}` cost. That is the existing ENABLE relation over different
+# fodder, so it is emitted as EDGE_ENABLE carrying event='FODDER' rather than
+# as a fourth edge kind -- the kind space describes RELATIONS (event, resource,
+# cost-refresh), not mechanisms.
+#
+# But persist is self-limiting: the creature returns with a -1/-1 counter, and
+# `if it had no -1/-1 counters on it` stops the second return. One iteration is
+# not a loop. The eval set is unambiguous about this -- `Kitchen Finks +
+# Viscera Seer` as a 2-card variant does not exist; all 12 variants over that
+# pair carry a THIRD card that removes the counter. So the FODDER edge is
+# gated on a counter lock being present somewhere in the tuple, pooled exactly
+# as interceptors are: a static that says "counters can't be put on creatures"
+# is on the battlefield for every card in the tuple, not just its own.
+#
+# ROUTE A -- the counter is prevented or reduced. Four cards corpus-wide
+# (Solemnity, Melira, Darksteel Angel, Vizier of Remedies); all four were
+# hand-graded, all four are genuine.
+#
+# Scoping is load-bearing and cost two wrong passes. `This creature can't have
+# counters put on it` (Melira's Keepers, Tatterkite) is SELF-only and locks
+# nothing else; `Creatures your opponents control ...` (Blightbeetle) is the
+# wrong side; `That player can't get counters` (Suncleanser) is an opponent
+# rider that a `players can't get counters` alternative written for Solemnity
+# swept in. The unscoped pattern ran 8 cards at 37.5% precision.
+#
+# ROUTE B, DELIBERATELY NOT BUILT -- a +1/+1 counter annihilates the -1/-1 as
+# a state-based action (CR 704.5q), so Good-Fortune Unicorn and Cathars'
+# Crusade are real locks by a completely different mechanism. It is the MAJORITY
+# route in the eval set and it was measured three times, tightening each round:
+#
+#     any `+1/+1 counter` text            1,282 cards   unusable
+#     + trigger fires inside the loop       265 cards   ~8% precision
+#     + effect not self, not hedged          10 cards   60% precision
+#
+# 40% FP is worse than BLOCKS, which section 6 excluded at 25%, so route B fails
+# the same empirical gate on the same rule. The failures are not noise: the
+# counter lands on the card ITSELF (Yorvo, Gimli, Marvel Boy) or sits behind a
+# cost or condition that a loop cannot pay indefinitely (Durable Handicraft's
+# `pay {1}`, Hulkling's power comparison). Both need a shape pass of their own.
+# Route B reaches 971 buildable eval variants against route A's 652 -- this is
+# the largest known deferred item in the slice, not a rounding error.
+_COUNTER_LOCK = re.compile(
+    r"creatures\s+you\s+control\s+can't\s+have\s+(?:-1/-1\s+)?counters?\s+put\s+on\s+them"
+    r"|counters?\s+can't\s+be\s+put\s+on\s+(?:artifacts|creatures|permanents)"
+    r"|-1/-1\s+counters?\s+would\s+be\s+put\s+on[^.]{0,80}?minus\s+one", re.I)
+
+#: A COST that eats a body. `another` matters only for self-targeting, which
+#: the loop does not depend on, so both forms count.
+_FODDER_COST = re.compile(r"sacrifice\s+(?:a|another)\s+(?:creature|permanent)\b", re.I)
+
+#: The two keywords whose return is bounded by a counter, and therefore the
+#: two the lock unlocks. Kept separate from KEYWORD_ENGINES, which answers a
+#: different question (what events the keyword contributes).
+_BOUNDED_RETURN = ('persist', 'undying')
 
 
 def _mana_value(text):
@@ -190,6 +262,11 @@ def profile_card(card):
     produces, consumes, batch = set(), set(), set()
     mana_out = mana_in = 0
     untaps = needs_untap = False
+    persists = needs_fodder = False
+    # The lock is a STATIC or a REPLACEMENT, and section 6 settled that neither
+    # emits -- so it is read off the card's text, not off a clause tag. That is
+    # capability, which is this layer's job.
+    counter_lock = bool(_COUNTER_LOCK.search(card['oracle_text']))
     g_prod, g_cons = _granted_capabilities(card['oracle_text'], name,
                                            H.is_spell(card))
     produces |= g_prod
@@ -207,6 +284,8 @@ def profile_card(card):
             mana_in = v if mana_in == 0 else min(mana_in, v)
             if '{T}' in span:
                 needs_untap = True
+            if _FODDER_COST.search(span):
+                needs_fodder = True
         evs = _events(cl.get('tags', {}).get('event'))
         if not evs:
             continue
@@ -230,9 +309,12 @@ def profile_card(card):
                 kw_cons, kw_prod = KEYWORD_ENGINES[kw]
                 consumes |= kw_cons
                 produces |= kw_prod
+            if kw in _BOUNDED_RETURN:
+                persists = True
     return Profile(name, produces, consumes, batch,
                    tuple(interceptors_for(clauses, name)),
-                   mana_out, mana_in, untaps, needs_untap)
+                   mana_out, mana_in, untaps, needs_untap,
+                   persists, needs_fodder, counter_lock)
 
 
 def build_profiles(cards):
@@ -258,6 +340,9 @@ def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
     exactly the interaction T3 is about.
     """
     pooled = tuple(i for p in profiles for i in p.interceptors)
+    # Pooled for the same reason interceptors are: a lock is on the battlefield
+    # for the whole tuple, not only for the card that brought it.
+    locked = any(p.counter_lock for p in profiles)
 
     edges = []
     for src in profiles:
@@ -287,6 +372,15 @@ def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
             if src.untaps and dst.needs_untap:
                 edges.append(Edge(src.name, dst.name, 'UNTAP', None, False,
                                   False, EDGE_ENABLE))
+            # A persist body refreshes a sacrifice cost, but ONLY while
+            # something in the tuple is holding the counter off -- otherwise
+            # it comes back once and the loop is a straight line. Marked
+            # defeasible for the same reason a lattice edge is: it is real
+            # under a condition another card supplies, and removing that card
+            # removes the edge.
+            if locked and src.persists and dst.needs_fodder:
+                edges.append(Edge(src.name, dst.name, 'FODDER', None, False,
+                                  True, EDGE_ENABLE))
 
     adj = {}
     for e in edges:
