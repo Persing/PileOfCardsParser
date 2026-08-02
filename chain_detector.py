@@ -145,6 +145,114 @@ _FODDER_COST = re.compile(r"sacrifice\s+(?:a|another)\s+(?:creature|permanent)\b
 #: different question (what events the keyword contributes).
 _BOUNDED_RETURN = ('persist', 'undying')
 
+# ───────────────────────────────────────── ROUTE B, and the repeatable-gate test
+#
+# A +1/+1 counter annihilates the -1/-1 as a state-based action (CR 704.5q), so
+# Good-Fortune Unicorn locks persist by a mechanism route A cannot see. Route B
+# is the MAJORITY route by eval reach and three regex rounds failed to isolate
+# it (1,282 cards -> 265 at ~8% precision -> 10 at 60%). It needed two ideas
+# that are not vocabulary:
+#
+# 1. ABILITY SEGMENTATION. Asking "has an in-loop trigger" and "has a +1/+1
+#    effect" of the same CARD pairs a trigger from one ability with an effect
+#    from another. That was most of the false positives -- Hollowmurk Siege
+#    triggers on counters and pumps on attack; Ezuri, Political Triumph and
+#    Shang-Chi all fail the same way. The pipeline emits clauses in source
+#    order and does not group them, so a TRIGGER owns the clauses after it.
+#
+# 2. THE REPEATABLE-GATE TEST, which is the real content. A gate between the
+#    trigger and the effect only matters if the loop cannot pay it EVERY pass:
+#
+#      pay {1} / discard a card       finite -- the loop stops when they run out
+#      if it has greater power        board state this layer cannot settle
+#      if it's the FIRST TIME this    repeatable: persist returns the creature
+#        turn                         as a NEW OBJECT, so it is true again each
+#                                     pass. This is why a blanket CONDITION
+#                                     filter is wrong -- it kills Stalwart
+#                                     Successor, which genuinely works.
+#
+#    No regex separates those, because the distinction is not syntactic. It is
+#    the same question the RESOURCE edge already asks about mana, generalised.
+#
+# The gate must also be read INSIDE the effect clause: Shelinda's condition is
+# a trailing `if its power is less than ...` on the effect span itself, and
+# checking only prior clauses let it through. It was the last false positive.
+#
+# 10 cards, every one hand-graded, no known false positive. Restriction-bearing
+# triggers are kept (Ivy Lane Denizen wants green, Kellan a legendary): the
+# restriction is satisfiable by choosing the partner, though the tuple-level
+# model cannot check that the persist creature actually satisfies it -- see the
+# handoff's residue.
+_B_EFFECT = re.compile(r'put\s+(?:a|one or more|that many|X)\s+\+1/\+1\s+counters?\s+on\s+', re.I)
+#: the counter must land on the RETURNING creature, or on everything.
+_B_TARGET = re.compile(r'^(?:that\s+creature|each\s+(?:other\s+)?creature\s+you\s+control'
+                       r'|(?:another\s+)?target\s+creature(?:\s+you\s+control)?)\b', re.I)
+#: fired by something that happens inside the loop. `(?!this\b)` is load-bearing
+#: twice: `When this creature enters` is the card's OWN etb and fires once, and
+#: `counter is put on this permanent` is a self-counter, not the returning body.
+_B_INLOOP = re.compile(
+    r'whenever\s+(?!this\b)(?:a|an|another|one or more)[^,]{0,60}?creature[^,]{0,40}?\benters\b'
+    r'|counters?\s+(?:are|is)\s+put\s+on\s+(?!this\b)'
+    r'|(?:leaves?|leave)\s+your\s+graveyard', re.I)
+#: gates that consume something finite. `you may` alone is NOT here -- free
+#: optionality is repeatable; it is the cost attached to it that is not.
+_B_GATE_COST = re.compile(r'\bpay\s+\{|\bdiscard\b|\bsacrifice\b|\bexile\b'
+                          r'|\bremove\s+\w+(?:\s+\w+)?\s+counter|\btap\s+', re.I)
+#: the one condition shape that resets, because the object does.
+_B_GATE_RESETS = re.compile(r"first\s+time\b[^.]{0,60}\bthis\s+turn\b", re.I)
+#: an inline condition on the effect clause itself.
+_B_INLINE_COND = re.compile(r'\b(?:if|unless)\b', re.I)
+
+
+def _abilities(clauses):
+    """Flat clause list -> abilities, by source order.
+
+    The pipeline does not group clauses, so a TRIGGER (or COST) owns every
+    clause until the next one. Anything before the first head -- keyword
+    STATICs, mostly -- belongs to no ability and is dropped.
+    """
+    out, cur = [], None
+    for cl in clauses:
+        if cl['type'] in ('TRIGGER', 'COST'):
+            cur = {'head': cl, 'body': []}
+            out.append(cur)
+        elif cur is not None:
+            cur['body'].append(cl)
+    return out
+
+
+def _is_route_b_lock(clauses, name):
+    """Does some ONE ability of this card annihilate the persist counter on
+    every pass of a loop?"""
+    def mask(s):
+        return s.replace(name, _NAME_SENTINEL) if name in s else s
+    for ab in _abilities(clauses):
+        if ab['head']['type'] != 'TRIGGER':
+            continue
+        if not _B_INLOOP.search(mask(ab['head'].get('text_span', ''))):
+            continue
+        for i, cl in enumerate(ab['body']):
+            span = mask(cl.get('text_span', ''))
+            m = _B_EFFECT.search(span)
+            if not (cl['type'] == 'ACTION' and m):
+                continue
+            rest = span[m.end():]
+            if not _B_TARGET.match(rest) or _B_INLINE_COND.search(rest):
+                continue
+            if all(_gate_is_repeatable(mask(p.get('text_span', '')), p['type'])
+                   for p in ab['body'][:i]):
+                return True
+    return False
+
+
+def _gate_is_repeatable(span, clause_type):
+    """Can a loop satisfy this gate on every pass?"""
+    if clause_type == 'CHOICE':
+        return False            # a mode chosen once is not chosen again
+    if clause_type == 'CONDITION':
+        return bool(_B_GATE_RESETS.search(span))
+    return not _B_GATE_COST.search(span)
+
 
 def _mana_value(text):
     """Total mana denoted by the symbols in a span. {2} counts 2, {G} counts
@@ -263,9 +371,10 @@ def profile_card(card):
     mana_out = mana_in = 0
     untaps = needs_untap = False
     persists = needs_fodder = False
-    # The lock is a STATIC or a REPLACEMENT, and section 6 settled that neither
+    # Route A is a STATIC or a REPLACEMENT, and section 6 settled that neither
     # emits -- so it is read off the card's text, not off a clause tag. That is
-    # capability, which is this layer's job.
+    # capability, which is this layer's job. Route B needs the clause structure
+    # and is computed below, once the pipeline has run.
     counter_lock = bool(_COUNTER_LOCK.search(card['oracle_text']))
     g_prod, g_cons = _granted_capabilities(card['oracle_text'], name,
                                            H.is_spell(card))
@@ -311,6 +420,11 @@ def profile_card(card):
                 produces |= kw_prod
             if kw in _BOUNDED_RETURN:
                 persists = True
+    # Route B. Guarded on the cheap text test first -- this runs over the whole
+    # corpus in build_profiles, and segmenting abilities for 29,601 cards to
+    # find 10 is not worth it.
+    if not counter_lock and '+1/+1 counter' in card['oracle_text']:
+        counter_lock = _is_route_b_lock(clauses, name)
     return Profile(name, produces, consumes, batch,
                    tuple(interceptors_for(clauses, name)),
                    mana_out, mana_in, untaps, needs_untap,

@@ -12,7 +12,7 @@ several of its numbers are corrected below and in-file.
 `.claude/worktrees/producer-consumer-slice`. It is NOT on `master`.**
 
 `master` carries only the first commit (`eb797d3`, the TOKEN_CREATED vocab fix).
-The other 16 are worktree-only and unmerged.
+Every other commit is worktree-only and unmerged; count them with `git log --oneline master..HEAD`.
 
 Confirm where you are before doing anything:
 
@@ -55,16 +55,19 @@ python eval_chain_detector.py --sample 3000     # seed 20260801, ~4 min
 | + granted abilities | 57.7% | 17.1% | 9.3% | 0.7% | 0.07 |
 | + keyword engines | 62.6% | 17.5% | 10.5% | 0.7% | 0.06 |
 | + RESOURCE/ENABLE edges | 67.5% | 20.6% | 16.1% | 1.0% | 0.06 |
-| **+ counter lock / FODDER** | **67.5%** | **20.6%** | **17.5%** | **1.0%** | **0.06** |
+| + counter lock A / FODDER | 67.5% | 20.6% | 17.5% | 1.0% | 0.06 |
+| **+ counter lock B (repeatable gate)** | **67.5%** | **20.6%** | **20.0%** | **1.0%** | **0.05** |
 
-**Cycle recall 3.1% → 17.5% (5.6×) with FP/TP flat at 0.06–0.08 throughout.**
+**Cycle recall 3.1% → 20.0% (6.5×) with FP/TP flat at 0.05–0.08 throughout.**
 
-The counter-lock step bought 1.4 points at *literally* zero FP cost — CYCLE FP
-stayed on the same 29 trials out of 3,000. LINKED is unchanged by construction:
-the FODDER edge only fires in tuples that already had a DIES edge.
+Both lock steps bought recall at *literally* zero FP cost — CYCLE FP sat on the
+same 29 trials of 3,000 before and after each. LINKED is unchanged by
+construction: the FODDER edge only fires in tuples that already had a DIES edge.
+Route A bought 1.4 points and route B 2.5, tracking their 652 / 971 estimated
+eval reach closely enough to trust that estimator next time.
 
 **Verdict, unchanged: the third pre-registered branch** — recall low, FP low, so
-the lattice is *too narrow rather than wrong*. 16.1% on variants that are by
+the lattice is *too narrow rather than wrong*. 20.0% on variants that are by
 construction infinite loops is **not a pass**, and should not be reported as
 one. Every addition so far bought recall without costing discrimination, which
 is the signature of a representation that needs more coverage, not rework.
@@ -105,7 +108,7 @@ Three edge kinds, reported separately and never collapsed:
 # new this slice
 python validate_event_lattice.py         # 58 assertions, T1-T5 + real-card T3
 python validate_interceptor_scope.py     # 23 hand-graded cards
-python validate_chain_detector.py        # 20 roster entries + gate tuples
+python validate_chain_detector.py        # 44 roster entries + gate tuples
 # existing suite
 python validate_clause_splitter.py       # macro F1 1.000, 36/36
 python validate_numeral_extractor.py     # 62/62
@@ -138,7 +141,7 @@ numerals 2,370, return-to-battlefield 1,557). The stale figure was never
 updated after those landed. The *exact* commit was not bisected — doing so needs
 the gitignored corpus inputs in a second worktree.
 
-## 5. THE recurring bug class — nine occurrences, read this before adding vocabulary
+## 5. THE recurring bug class — eleven occurrences, read this before adding vocabulary
 
 Every one was a regex matching the wrong or too-narrow sense of a word, and
 **not one was caught by an automated check**. A6 only sees TRIGGER; A7 only
@@ -170,10 +173,24 @@ while building the counter lock, by someone who had just read this section:
    discriminator is MTG's own templating: `When this creature enters` (self,
    once) versus `Whenever a/another creature enters` (repeatable).
 
-A third, smaller trap in the same work: the splitter puts a trigger's EFFECT on
-a separate ACTION clause, so a filter requiring effect text *on the TRIGGER
-clause* silently matched nothing — it returned 9 cards and none of the four
-known-good locks, which looked like a vocabulary miss rather than a bug.
+Two more from the same work, both about clause STRUCTURE rather than wording,
+and both worth reading before writing any card-level predicate:
+
+10. **Asking two questions of a CARD silently pairs different abilities.** "Has
+    an in-loop trigger" AND "has a +1/+1 effect" is true of Hollowmurk Siege,
+    which triggers on counters and pumps on attack — two unrelated abilities.
+    Ezuri, Political Triumph and Shang-Chi all pass the same way. Clauses come
+    back FLAT and in source order with no grouping key, so a card-level `any()`
+    over clause types is almost always the wrong shape; segment on TRIGGER/COST
+    heads first. This alone was most of route B's false positives.
+11. The splitter puts a trigger's EFFECT on a separate ACTION clause, so a
+    filter requiring effect text *on the TRIGGER clause* silently matched
+    nothing — 9 cards, none of the four known-good locks, which reads as a
+    vocabulary miss rather than a bug.
+
+And a rider on #10: a gate can live INSIDE the effect clause. Shelinda's `if
+its power is less than ...` trails the effect span, so inspecting only the
+clauses BEFORE it let it through.
 
 **Two rules that follow:**
 - **Hand-grade a random sample after any vocabulary change.** Every one of the
@@ -215,11 +232,27 @@ past the boundary. Measure the distribution.
   `Kitchen Finks + Viscera Seer` has **0** variants as a pair, against 12 that
   add a third card removing the counter. An ungated FODDER edge would call
   every persist-plus-outlet pair a combo.
-- **Route B of the counter lock (+1/+1 annihilation, CR 704.5q) is EXCLUDED on
-  measurement**, by the same empirical rule that excluded CAST/ATTACKS/BLOCKS.
-  Three tightening rounds: 1,282 cards unusable → 265 at ~8% precision → 10 at
-  60%. 40% FP is worse than BLOCKS at 25%. See section 7 — this is the largest
-  known deferred item, not a rounding error.
+- **Route B of the counter lock (+1/+1 annihilation, CR 704.5q) is BUILT, and
+  it needed two ideas that are not vocabulary.** Three regex rounds had
+  plateaued at 60% precision (1,282 cards → 265 at ~8% → 10 at 60%), which is
+  the signature of a missing distinction rather than a loose pattern:
+  - **Ability segmentation.** Asking "has an in-loop trigger" and "has a +1/+1
+    effect" of the same CARD pairs a trigger from one ability with an effect
+    from another. That was most of the FPs — Hollowmurk Siege triggers on
+    counters and pumps on attack; Ezuri, Political Triumph and Shang-Chi fail
+    identically. Clauses arrive flat and in source order, so a TRIGGER owns
+    everything after it until the next head.
+  - **The repeatable-gate test**, which is the real content. A gate only
+    matters if the loop cannot pay it EVERY pass: `pay {1}` and `discard a
+    card` are finite, a power comparison is board state, but `if it's the first
+    time ... this turn` **resets**, because persist returns the creature as a
+    NEW OBJECT. That is why a blanket CONDITION filter is wrong — it kills
+    Stalwart Successor, which genuinely works. This is the RESOURCE edge's
+    question ("can B afford it?") generalised past mana.
+
+  Result: 10 cards, hand-graded, no known FP. Note the gate must be read inside
+  the effect clause too — Shelinda's `if its power is less than` is a trailing
+  rider on the effect span and was the last FP standing.
 - **CDL baseline restated 36.2% → 35.8%** on Nick's explicit ruling. Those 117
   cards were clean only under a misclassification; `check_confirmed_encodings`
   stayed 42/42. **Do not "fix" this back.**
@@ -230,23 +263,30 @@ past the boundary. Measure the distribution.
   clause (down to ~9 after the colon fix). Undetectable locally.
 - CDL has no encoding for ability-granting STATIC lines (`X has "…"`), ~319
   cards. **CDL work, out of slice scope.**
-- Passive consumer forms miss: "is sacrificed or destroyed" (Jaws) emits nothing
-  for either — occurrence #7 of the §5 bug class, consumer-side.
+- Passive consumer forms: **measured, and much smaller than this file used to
+  claim.** 199 clauses carry `is sacrificed/destroyed`, and **182 already emit
+  correctly**. Of the 17 that do not, most are anaphoric CONDITION riders (`If
+  a creature is destroyed *this way*`) which are correctly eventless — they are
+  not consumers. The genuine misses are Jaws and Tide of War's two ACTION
+  clauses. **~4 cards, not a class**, so calling it occurrence #7 of §5
+  overstated it.
 - `Abandoned Sarcophagus` is a recorded borderline in the interceptor
   classifier (SCOPED by conservative default; arguably GLOBAL).
-- **Counter lock route B — the biggest single deferred item.** A +1/+1 counter
-  annihilates the persist counter as a state-based action, so Good-Fortune
-  Unicorn, Cathars' Crusade, Juniper Order Ranger, Ivy Lane Denizen, Thran
-  Vigil, Hardened Academic and Stalwart Successor are all real locks by a
-  mechanism route A cannot see. It reaches **971 buildable eval variants against
-  route A's 652**, so it is the majority route. It is excluded only because it
-  does not yet measure clean. The two failure modes are both specific and both
-  fixable with a shape pass: the counter lands on the card ITSELF (Yorvo,
-  Gimli, Marvel Boy — needs name-vs-self resolution, which the pipeline already
-  does via `_NAME_SENTINEL`), or it sits behind a cost or condition a loop
-  cannot pay indefinitely (Durable Handicraft's `pay {1}`, Hulkling's power
-  comparison). Excluding hedged effects is what took precision 8% → 60%; going
-  further needs the self-reference work, not more regex.
+- **A route-B lock's trigger restriction is not checked against the persist
+  creature.** Ivy Lane Denizen wants a GREEN creature and Kellan Joins Up a
+  LEGENDARY one. Both are kept because the restriction is satisfiable by
+  choosing the partner, but the tuple-level model cannot verify that the
+  persist creature in *this* tuple satisfies it — so Ivy Lane + a non-green
+  persist creature + an outlet is a false cycle. Narrow (it needs all three in
+  one tuple) and it did not move the measured FP, but it is the known soft spot
+  in route B.
+- **A self-sacrificing COST can close an event cycle it cannot actually
+  repeat.** Found while testing route B, and it PREDATES this work: Durable
+  Handicraft's `{5}{G}, Sacrifice this enchantment:` produces SACRIFICE → DIES,
+  a persist creature returns and entails ETB, which the same card consumes — a
+  two-card cycle from a cost that can only ever be paid once. The detector has
+  no notion of a cost that destroys its own source. Not fixed; logged because
+  it is a *class* (one-shot costs generally), not one card.
 
 ## 8. Where to go next
 
@@ -256,14 +296,26 @@ terminating condition, which is the same shape as the existing `enable` edge;
 trigger-meta (Panharmonicon) rewrites the trigger graph itself, a different
 order of object and genuinely outside a producer/consumer model.
 
-Route A of that ruling is built (§2, §6). **The live item is route B** — §7
-documents the mechanism, the numbers, and the two specific failure modes. It is
-the majority route by eval reach (971 variants vs 652), so it is the highest-
-value work left in the slice, and the next step is the self-reference shape pass
-rather than another regex round; three have already run.
+**Both routes are now built** (§2, §6). Trigger-meta stays out per the ruling,
+alongside the 415 static locks §6 excluded.
 
-Trigger-meta stays out per the ruling, alongside the 415 static locks §6
-excluded.
+What route B actually established is worth more than its 2.5 points: **the
+repeatable-gate question generalises.** "Can the loop pay this gate on every
+pass?" is what the RESOURCE edge already asks about mana, and route B answered
+it for costs and conditions. Two places it plausibly pays off next, both
+measurable before committing:
+
+- **One-shot costs**, per the Durable Handicraft finding in §7. A cost that
+  sacrifices or exiles its own source cannot repeat, and the detector currently
+  lets such costs carry cycle edges. This is a FALSE-POSITIVE reduction, not a
+  recall gain — the first such opportunity the slice has had, and CYCLE FP has
+  sat at 1.0% untouched through every step, so it is also the only lever on the
+  one number that has never moved.
+- **Restriction matching**, per the Ivy Lane residue: check a lock's trigger
+  restriction against the actual persist creature in the tuple.
+
+Neither is a vocabulary round. If the next context finds itself writing a
+fourth regex pass at anything, §5 #10 is the reason it will not work.
 
 Do NOT reach for TAP/UNTAP/MANA_ADDED as "the biggest deferred chunk" — that
 ranking is by *corpus event volume*, which is not leverage here. It was
