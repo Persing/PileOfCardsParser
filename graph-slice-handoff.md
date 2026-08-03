@@ -56,9 +56,16 @@ python eval_chain_detector.py --sample 3000     # seed 20260801, ~4 min
 | + keyword engines | 62.6% | 17.5% | 10.5% | 0.7% | 0.06 |
 | + RESOURCE/ENABLE edges | 67.5% | 20.6% | 16.1% | 1.0% | 0.06 |
 | + counter lock A / FODDER | 67.5% | 20.6% | 17.5% | 1.0% | 0.06 |
-| **+ counter lock B (repeatable gate)** | **67.5%** | **20.6%** | **20.0%** | **1.0%** | **0.05** |
+| + counter lock B (repeatable gate) | 67.5% | 20.6% | 20.0% | 1.0% | 0.05 |
+| **+ restriction-matched body edge** | **69.5%** | **20.6%** | **29.3%** | **1.0%** | **0.03** |
 
-**Cycle recall 3.1% → 20.0% (6.5×) with FP/TP flat at 0.05–0.08 throughout.**
+**Cycle recall 3.1% → 29.3% (9.5×) with FP/TP flat at 0.03–0.08 throughout.**
+
+The body-edge step is the largest single gain in the slice (+9.3 against the
+previous best of +5.6 for RESOURCE/ENABLE) and it cost nothing measurable:
+CYCLE FP sat on the same 29 trials of 3,000 that every step since the first
+has sat on. See §7 for the hand-graded residue, which is the part of this
+result that is NOT clean.
 
 Both lock steps bought recall at *literally* zero FP cost — CYCLE FP sat on the
 same 29 trials of 3,000 before and after each. LINKED is unchanged by
@@ -257,7 +264,80 @@ past the boundary. Measure the distribution.
   cards were clean only under a misclassification; `check_confirmed_encodings`
   stayed 42/42. **Do not "fix" this back.**
 
+- **Restriction matching generalised the FODDER edge, and needed NO new
+  primitive.** `persists`/`needs_fodder` became `Supply`/`Demand` records; the
+  rule became a verified match over three axes plus a payability check. Both
+  booleans are kept — the validator's census reads them and the lock gate
+  still reads `persists`. Each axis was added because it was a MEASURED
+  over-fire, never on principle:
+  - `kinds` — `Sacrifice a Goblin` is not paid by a Zombie. Xathrid
+    Necromancer fires on a HUMAN dying and makes a ZOMBIE, so the pair does
+    not loop; every listed variant carries a type-changer.
+  - `props` — One with the Kami needs a *modified* creature, and counters are
+    modifications. State predicates, not types, and unverifiable fails closed.
+  - `count` — Tooth and Claw eats TWO bodies and makes one. Net-negative is
+    never a loop.
+  - full-cost payability — Cauldron of Essence is `{1}{B}{G}, {T}, Sacrifice
+    a creature:`, and a body neither untaps it nor pays its mana.
+- **A supply's TRIGGER repeatability is a POOLED question and is deliberately
+  NOT a filter.** Sun Titan returns on enters-or-attacks and is not repeatable
+  alone — but the Aura in each listed variant is exactly what re-triggers it.
+  Gating on it removed the true positives with the false ones: recall −5.3
+  points and the share of variants whose third card was load-bearing fell
+  29.4% → 3.6%. This refutes the plan's assumption that the filter half was
+  separable from the pooled half on every axis. It is separable for kinds,
+  props and count; it is not for repeatability.
+
 ## 7. Known residue, logged not fixed
+
+- **THE OVER-FIRE RESIDUE, HAND-GRADED 2026-08-02. Read this before trusting
+  the recall number.** 380 distinct 2-card cores close a loop inside a listed
+  3-card variant without using the third card, and are not themselves listed.
+  30 were sampled (8 heaviest by variant weight + 22 random, seed 20260802)
+  and graded card-by-card.
+
+  **28 of 30 are genuine detector errors. Only 2 are listing artifacts** —
+  Avid Reclaimer + Freed from the Real and Forensic Researcher + Kelpie Guide
+  both cycle forever at net-zero mana and produce nothing, so Spellbook lists
+  them only with a payoff. So the over-fire is REAL and is not explained away
+  by Spellbook's coverage. That was the open question and the answer is the
+  unfavourable one.
+
+  **76.8% of the 380 cores (292) already over-fired at HEAD**, measured by
+  running the pre-change `chain_detector` over the same cores. 88 are new with
+  this change. So the residue is mostly a pre-existing debt this step made
+  visible, not damage it caused — but 88 new ones is not zero.
+
+  Failure classes, in descending count over the 30:
+  - **Self-ETB consumer (10).** `When this creature enters` is consumed as if
+    ANY ETB satisfies it, so two blink/return creatures form a bogus ETB↔ETB
+    pair. Pre-existing, and it is the same class as the FP autopsy's finding
+    that 69% of CYCLE false positives were pure-event ETB↔ETB. This is the
+    single biggest error class in the slice and it is now measured twice.
+  - **Cost payability on EVENT and RESOURCE edges (8).** The new check gates
+    only body edges. Emiel the Blessed's `{3}` blink and Redcap Thief's one
+    Treasure is net-negative; the listed variants all add a cost reducer.
+    Also `mana_in` takes the CHEAPEST activation, which is wrong when the
+    loop must pay a specific dearer one (Dino DNA's `{6}`, not its `{1}`),
+    and mana is a scalar with no COLOUR (Ashnod's `{C}{C}` does not pay
+    Bloodsoaked Champion's `{1}{B}`).
+  - **Unmodelled trigger restrictions on EVENT edges (5).** Same gap, other
+    half: restriction matching gates body edges only. Missy returns a
+    creature as an ARTIFACT and then wants a *nonartifact* death; Soul
+    Collector wants a creature *it damaged*; Jackdaw Savior wants *flying*
+    and *lesser mana value* — the latter strictly decreasing, so that loop
+    provably terminates.
+  - **Untap target scoping (4).** `untaps` is a boolean with no target.
+    Famished Paladin untaps ITSELF, so Soulmender stays tapped and there is
+    no loop. Blasting Station likewise.
+  - **New with this change (4).** A returned AURA counted as a body (Cass,
+    Hand of Vengeance); `Pay 1 life` is a finite gate the payability check
+    does not read; a token supply with an unmodelled precondition (Words of
+    Wilding needs a draw); and the deferred RETURN-repeatability case above.
+
+  Three of those five classes are ONE idea: restriction matching and cost
+  payability are gated on body edges but not on event or resource edges. That
+  is the obvious next move and it is a FP reduction, not a recall gain.
 
 - 64 quoted-*continuation* clauses attribute a grantee's event to the outer
   clause (down to ~9 after the colon fix). Undetectable locally.
@@ -305,14 +385,31 @@ pass?" is what the RESOURCE edge already asks about mana, and route B answered
 it for costs and conditions. Two places it plausibly pays off next, both
 measurable before committing:
 
-- **One-shot costs**, per the Durable Handicraft finding in §7. A cost that
-  sacrifices or exiles its own source cannot repeat, and the detector currently
-  lets such costs carry cycle edges. This is a FALSE-POSITIVE reduction, not a
-  recall gain — the first such opportunity the slice has had, and CYCLE FP has
-  sat at 1.0% untouched through every step, so it is also the only lever on the
-  one number that has never moved.
-- **Restriction matching**, per the Ivy Lane residue: check a lock's trigger
-  restriction against the actual persist creature in the tuple.
+**BOTH ITEMS THIS SECTION USED TO NAME ARE NOW RESOLVED OR DEAD.** Restriction
+matching is BUILT (§2, §6) and turned out to be far larger than the Ivy Lane
+residue that suggested it. One-shot costs are DEAD as a priority: the FP
+autopsy (2026-08-02) found 69% of the 29 CYCLE false positives are pure-event
+ETB↔ETB pairs, not cost-repeatability, and at FP/TP 0.03 the pre-registered
+rule points at narrowness anyway. Do not re-open it on the strength of the
+Durable Handicraft anecdote — one example is not a distribution, which is how
+it got named here in the first place.
+
+The real next step is named by §7's graded residue, and it is a
+FALSE-POSITIVE reduction:
+
+- **Gate EVENT and RESOURCE edges the way body edges are now gated.** Three of
+  the five graded failure classes are one idea — restriction matching and cost
+  payability exist but apply only to the body edge. Emiel + Redcap Thief is
+  net-negative mana; Missy wants a *nonartifact* death and returns an artifact.
+  Both checks are already written and just do not reach these edge kinds.
+- **Self-ETB consumers**, the largest single class (10 of 30 graded, and 69% of
+  the measured CYCLE FP). `When this creature enters` must not be satisfiable
+  by another card's ETB. `_B_INLOOP`'s `(?!this\b)` already encodes exactly
+  this distinction for route B — it needs to reach the consumer side of the
+  lattice. **Expect this to REDUCE recall**, and take that trade: the recall it
+  removes was never real.
+- **Untap target scoping** — `untaps` is a boolean with no target, so a card
+  that untaps ITSELF counts as untapping a partner (Famished Paladin).
 
 Neither is a vocabulary round. If the next context finds itself writing a
 fourth regex pass at anything, §5 #10 is the reason it will not work.

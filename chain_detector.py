@@ -46,10 +46,18 @@ from interceptor_scope import interceptors_for
 #:  needs_fodder  -- has a `Sacrifice a creature` COST, so it consumes a body
 #:                   per activation the way a `{T}` cost consumes untapped-ness.
 #:  counter_lock  -- removes the bound on `persists` (see below).
+#:  supplies      -- Supply records: every way this card can put a BODY onto
+#:                   the battlefield. Generalises `persists`, which is now one
+#:                   route among three.
+#:  demands       -- Demand records: every COST that eats a body, with what
+#:                   that cost NAMES. Generalises `needs_fodder`.
+#: `persists` and `needs_fodder` are kept alongside: they are what the
+#: validator's census counts, and the lock gate still reads `persists`.
 Profile = namedtuple('Profile',
                      'name produces consumes batch interceptors '
                      'mana_out mana_in untaps needs_untap '
-                     'persists needs_fodder counter_lock')
+                     'persists needs_fodder counter_lock '
+                     'supplies demands trigger_req')
 
 Edge = namedtuple('Edge', 'src dst event via entailed defeasible kind')
 
@@ -144,6 +152,209 @@ _FODDER_COST = re.compile(r"sacrifice\s+(?:a|another)\s+(?:creature|permanent)\b
 #: two the lock unlocks. Kept separate from KEYWORD_ENGINES, which answers a
 #: different question (what events the keyword contributes).
 _BOUNDED_RETURN = ('persist', 'undying')
+
+# ────────────────────────────────────── RESTRICTION MATCHING on the body edge
+#
+# The FODDER edge asked two booleans: does A persist, does B sacrifice a
+# creature. Measured against the eval set, that is too narrow in one direction
+# and too loose in the other.
+#
+# TOO NARROW: a body reaches a sac outlet three ways, not one -- persist, a
+# created TOKEN, and a blink/reanimate RETURN. Restricting to persist left
+# 758 one-edge-short variants unreachable, the largest single family.
+#
+# TOO LOOSE: `Sacrifice a Goblin` is not paid by a Zombie, and a supplier's
+# own re-trigger has to admit the body that flows back. Xathrid Necromancer
+# fires on a HUMAN dying and makes a ZOMBIE, so the pair does not loop -- and
+# every listed variant carries a third card making the token a Human. An
+# ungated edge calls that pair a combo.
+#
+# So both endpoints carry a RECORD instead of a bit, and the edge fires only
+# on a match this layer can VERIFY. Unverifiable fails closed. Three axes,
+# each of which was a measured over-fire before it was added:
+#
+#   kinds  creature types the body has / the cost names   (Goblin, Human)
+#   props  state predicates                (nontoken, token, modified)
+#   count  bodies yielded vs bodies eaten -- Tooth and Claw eats TWO and
+#          makes one, which is net-negative and never a loop
+#
+# NOT here, and deliberately: whether a supply's TRIGGER can re-fire every
+# pass. Sun Titan returns on enters-or-attacks and is not repeatable alone,
+# but the Aura in each listed variant is exactly what re-triggers it. Gating
+# on it as a filter removed the true positives with the false ones (recall
+# -5.3 points, and the share of variants whose third card was load-bearing
+# fell 29.4% -> 3.6%). Repeatability of a return is a POOLED question the
+# tuple answers, not a property of the card, so it belongs with the pooled
+# additive channel rather than here.
+Supply = namedtuple('Supply', 'route kinds props count bounded')
+Demand = namedtuple('Demand', 'kinds props count cost_span')
+
+PERSIST, TOKEN, RETURN = 'PERSIST', 'TOKEN', 'RETURN'
+
+#: State predicates a body can be REQUIRED to have. Anything here the supply
+#: cannot verifiably provide blocks the edge -- `modified` is the one that
+#: matters most (One with the Kami needs it; counters are modifications).
+_STATE_PREDS = ('modified', 'nontoken', 'token', 'tapped', 'attacking',
+                'legendary', 'enchanted', 'equipped')
+_NUMS = {'a': 1, 'an': 1, 'another': 1, 'one': 1, 'two': 2, 'three': 3,
+         'four': 4, 'x': 1}
+
+_TOKEN_PHRASE = re.compile(
+    r'create[s]?\s+(?:(\d+|a|an|one|two|three|four|X)\s+)?'
+    r'([^.;]{0,110}?\btokens?)\b', re.I)
+_RETURN_PHRASE = re.compile(
+    r'return[s]?\s+([^.;]{0,80}?)\bto\s+the\s+battlefield', re.I)
+_SAC_COST_ANY = re.compile(
+    r'sacrific\w+\s+(a|an|another|one|two|three|four|X|\d+)\s+'
+    r'([^:.\n]{0,40}?):', re.I)
+_OWN_TRIGGER = re.compile(
+    r'\bwhen(?:ever)?\s+([^,.]{0,90}?)\b(?:dies|die|enters|is\s+put\s+into)', re.I)
+#: `(?!this\b)` all over again: "When this creature enters" fires ONCE when the
+#: card arrives, so a token made there is not a loop supply. Bastion of
+#: Remembrance makes exactly one token, ever, and was the largest over-fire.
+_SELF_ETB = re.compile(r'^when\s+(?:this|[A-Z][^,]{0,30})\s+'
+                       r'(?:creature|enchantment|artifact|permanent)?\s*enters', re.I)
+_ATTACK_TRG = re.compile(r'^(?:whenever\s+this\s+\w+\s+attacks|mobilize)', re.I)
+_INLOOP_TRG = re.compile(
+    r'^whenever\s+(?:a|an|another|one or more)\b[^,]{0,70}?\b(?:dies|die|enters)'
+    r'|^whenever\s+(?:this\s+\w+\s+or\s+)?another\b[^,]{0,70}?\b(?:dies|die|enters)',
+    re.I)
+_ACTIVATED_LINE = re.compile(r'^[^"\n]{1,60}:\s')
+
+
+def _subtypes(card):
+    s = card.get('subtypes') or ''
+    return frozenset(x.strip().lower() for x in s.strip('[]').split(',') if x.strip())
+
+
+def _creature_types(corpus):
+    """Every creature subtype the corpus knows. STRUCTURED DATA, not a word
+    list -- which is what keeps this side of the match auditable."""
+    out = set()
+    for c in corpus:
+        if 'Creature' in (c.get('types') or ''):
+            out |= _subtypes(c)
+    return out - {''}
+
+
+#: filled by build_profiles; empty means "no type is verifiable", which fails
+#: closed rather than matching everything.
+CREATURE_TYPES = set()
+
+
+def _kinds_in(span):
+    words = set(re.findall(r"[A-Za-z][A-Za-z'-]+", span.lower()))
+    return frozenset(words & CREATURE_TYPES)
+
+
+def _props_in(span):
+    s = span.lower()
+    out = {p for p in _STATE_PREDS
+           if p not in ('token',) and re.search(r'\b' + p + r'\b', s)}
+    if re.search(r'\bnontoken\b', s):
+        out.discard('token')
+        out.add('nontoken')
+    elif re.search(r'\btokens?\b', s):
+        out.add('token')
+    return frozenset(out)
+
+
+def _num(word, default=1):
+    if not word:
+        return default
+    w = word.lower()
+    return _NUMS.get(w, int(w) if w.isdigit() else default)
+
+
+def _token_line_repeatable(line):
+    """Can the ability on this line fire on EVERY pass of a loop?"""
+    s = line.strip()
+    if _ACTIVATED_LINE.match(s):
+        return True                    # a cost is payable each pass
+    if _SELF_ETB.match(s) or _ATTACK_TRG.match(s):
+        return False
+    return bool(_INLOOP_TRG.match(s))
+
+
+def _supplies_of(card, persists):
+    out = []
+    if persists:
+        # persist/undying returns THIS card, so its kinds are its own type line
+        out.append(Supply(PERSIST, _subtypes(card), frozenset({'nontoken'}),
+                          1, True))
+    for line in card['oracle_text'].split('\n'):
+        if _token_line_repeatable(line):
+            for m in _TOKEN_PHRASE.finditer(line):
+                span = m.group(2)
+                if 'creature' not in span.lower():
+                    continue           # Treasure / Clue / Blood are not bodies
+                out.append(Supply(TOKEN, _kinds_in(span), frozenset({'token'}),
+                                  _num(m.group(1)), False))
+        for m in _RETURN_PHRASE.finditer(line):
+            # A return that ATTACHES A COUNTER is bounded for exactly persist's
+            # reason: Luminous Broodmoth brings a creature back with a flying
+            # counter and will not do it twice, which is why Solemnity is
+            # load-bearing in every listed Broodmoth variant.
+            tail = line[m.end():m.end() + 90]
+            bounded = bool(re.search(r'\bwith\s+[^.]{0,40}\bcounter', tail, re.I))
+            out.append(Supply(RETURN, _kinds_in(m.group(1)),
+                              frozenset({'nontoken'}), 1, bounded))
+    return tuple(out)
+
+
+def _demands_of(card):
+    """Body demands, each carrying the REST of the cost it sits in.
+
+    A body edge claims dst's cost becomes payable, and that is false when the
+    cost has other components the loop must pay every pass. Cauldron of
+    Essence is `{1}{B}{G}, {T}, Sacrifice a creature:` -- a body neither
+    untaps it nor pays its mana.
+    """
+    out = []
+    text = card['oracle_text']
+    for m in _SAC_COST_ANY.finditer(text):
+        span = m.group(2).lower()
+        k = _kinds_in(span)
+        if 'creature' in span or 'permanent' in span:
+            k = frozenset()            # generic: any body pays it
+        elif not k:
+            continue                   # sacrifices something that is not a body
+        line_start = text.rfind('\n', 0, m.start()) + 1
+        colon = text.find(':', m.end() - 1)
+        out.append(Demand(k, _props_in(span), _num(m.group(1)),
+                          text[line_start:colon]))
+    return tuple(out)
+
+
+def _trigger_req(card):
+    """What the card's OWN re-trigger requires of the body, or None.
+
+    This is the Xathrid check: the loop only re-arms if the body flowing
+    through it satisfies the restriction the supplier listens for.
+    """
+    ks, ps = set(), set()
+    for m in _OWN_TRIGGER.finditer(card['oracle_text']):
+        ks |= _kinds_in(m.group(1))
+        ps |= _props_in(m.group(1))
+    if not ks and not ps:
+        return None
+    return Demand(frozenset(ks), frozenset(ps), 1, '')
+
+
+def satisfies(supply, demand):
+    """Does `supply` VERIFIABLY meet `demand`? Unverifiable -> False."""
+    if demand.count > supply.count:
+        return False                   # eats more bodies than it yields
+    if demand.kinds and not (supply.kinds & demand.kinds):
+        return False                   # names a type this body lacks
+    for p in demand.props:
+        if p == 'nontoken' and 'token' in supply.props:
+            return False
+        if p == 'token' and 'nontoken' in supply.props:
+            return False
+        if p not in ('token', 'nontoken') and p not in supply.props:
+            return False               # `modified` etc -- cannot be verified
+    return True
 
 # ───────────────────────────────────────── ROUTE B, and the repeatable-gate test
 #
@@ -428,7 +639,9 @@ def profile_card(card):
     return Profile(name, produces, consumes, batch,
                    tuple(interceptors_for(clauses, name)),
                    mana_out, mana_in, untaps, needs_untap,
-                   persists, needs_fodder, counter_lock)
+                   persists, needs_fodder, counter_lock,
+                   _supplies_of(card, persists), _demands_of(card),
+                   _trigger_req(card))
 
 
 def build_profiles(cards):
@@ -439,7 +652,48 @@ def build_profiles(cards):
     re-running the pipeline per tuple would be the difference between
     minutes and days.
     """
+    # The creature-type vocabulary is derived from the corpus ONCE, before any
+    # card is profiled -- restriction matching reads it, and an empty set fails
+    # every type test closed rather than matching everything.
+    global CREATURE_TYPES
+    cards = list(cards)
+    CREATURE_TYPES = _creature_types(cards)
     return {c['name']: profile_card(c) for c in cards}
+
+
+def _rest_of_cost_payable(cost_span, dst, profiles):
+    """Everything in a body-eating cost that is NOT the body: can the tuple
+    pay it EVERY pass? Same question `resource` and `enable` already ask, so
+    it has to be answered from the same place -- another card in the tuple."""
+    if '{T}' in cost_span:
+        if not any(p.untaps for p in profiles if p.name != dst.name):
+            return False
+    need = _mana_value(cost_span)
+    if need:
+        if not any(p.mana_out >= need for p in profiles if p.name != dst.name):
+            return False
+    return True
+
+
+def _body_edge(src, dst, locked, profiles):
+    """Does `src` refresh a body `dst`'s COST can eat -- verifiably, and every
+    pass? The generalised FODDER edge; see the restriction-matching note."""
+    for s in src.supplies:
+        # A bounded route returns a body ONCE. Unchanged rule, unchanged
+        # reason: without a lock the loop is a straight line.
+        if s.bounded and not locked:
+            continue
+        for d in dst.demands:
+            if not satisfies(s, d):
+                continue
+            if not _rest_of_cost_payable(d.cost_span, dst, profiles):
+                continue
+            # the loop must RE-ARM src: its own trigger restriction has to
+            # admit the body that flows back round
+            if src.trigger_req is not None and not satisfies(s, src.trigger_req):
+                continue
+            return True
+    return False
 
 
 def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
@@ -492,7 +746,7 @@ def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
             # defeasible for the same reason a lattice edge is: it is real
             # under a condition another card supplies, and removing that card
             # removes the edge.
-            if locked and src.persists and dst.needs_fodder:
+            if _body_edge(src, dst, locked, profiles):
                 edges.append(Edge(src.name, dst.name, 'FODDER', None, False,
                                   True, EDGE_ENABLE))
 
