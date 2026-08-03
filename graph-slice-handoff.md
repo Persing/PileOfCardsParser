@@ -538,7 +538,81 @@ the product. If explanation is the near-term consumer, 22.3%/28.4% at FP/TP 0.01
 is already shippable and the recall question closes as a side effect of the
 vocabulary work.
 
-## 8b. THE BAR HAS FIRED — read before doing §8's vocabulary work
+## 8b. THE BAR FIRED, THE STRUCTURAL CHECK RAN, AND IT CAME BACK CLEAN
+
+**RESOLVED 2026-08-03. The bar was mis-set at 60%; the event model is not
+broken.** Per the ratification's own terms — "if it comes back clean, the bar
+was mis-set and the vocabulary work proceeds under criterion 6" — that is the
+outcome. §8's ordering ("check T1 first, then coverage of the deferred events")
+was followed and has now discharged its first half.
+
+The check was run because it is **binary, cheap and denominator-independent**,
+not because the rate failed. That justification matters: 36.8% is a LOWER BOUND
+on recall, not an estimate, so the bar's failure was as uncertain as its passing
+would have been. T1 either fires or it does not, and no proxy filter enters that
+question.
+
+**Transitivity — FALSIFIED, by two independent measurements.**
+- Direct: `SACRIFICE → LEAVES_BATTLEFIELD` **fires**, and by direct subsumption
+  in the zone lattice rather than a chain of one-hop entailments — so there is
+  no one-level ceiling to hit. `DIES → LEAVES_BATTLEFIELD`, `DIES →
+  PUT_INTO_GRAVEYARD` and `SACRIFICE → PUT_INTO_GRAVEYARD` all fire too.
+- Distributional: the predicted signature was sacrifice high → dies medium →
+  LTB near-zero. Measured, it is SACRIFICE 31.5%, DIES 30.2%, LTB 24.6% —
+  uniform, which is the "not transitivity" branch.
+
+(A `SACRIFICE → ZONE_TO_GRAVEYARD` miss in the first probe was **my typo**, not
+a lattice defect: the event is `PUT_INTO_GRAVEYARD`. `ZONE_TO_GRAVEYARD` is the
+brief §6's name for it and does not exist in the vocabulary.)
+
+**What DOES explain the ~30%, and it is coverage rather than breakage.** The
+producer/consumer counts are wildly asymmetric, and a cycle needs both
+directions:
+
+| event | producers | consumers |
+|---|---|---|
+| SACRIFICE | 3,321 | **109** |
+| LEAVES_BATTLEFIELD | — | **194** |
+| DIES | — | 1,225 |
+| ETB | — | 5,101 |
+
+109 consumers of SACRIFICE against 3,321 producers is a 30:1 ratio. LTB has 194
+consumers corpus-wide. The ceiling is how few cards *listen* for these events,
+which is a scope fact, not a lattice fault — and it is not fixable by widening
+rules, only by covering more events. This is the strongest argument yet for
+criterion 5 (do not grind the tail).
+
+**The would-form was correctly triaged OUT.** 86 cards against 63,813 pairs
+cannot produce a 30% ceiling. It is a correctness defect to fix on its own
+merits, and it was not spent on here.
+
+## 8c. FP DISTRIBUTION — the number the explanation consumer actually needs
+
+For an explanation feature, 9 FPs in 3,000 is not the risk; **which** 9 is. Nine
+false chains on obscure cards is invisible; nine on staples teaches users the
+verified badge is unreliable, which costs more than showing no badge at all.
+
+Measured on the same seed (20260801) that produces the headline FP number.
+Prominence proxy: how many Spellbook variants each card appears in.
+
+**None of the 9 FP cycles pairs two well-known cards.** The most prominent card
+in any of them is Prosperous Innkeeper (65 variants), then Oboro Breezecaller
+(47); everything else is ≤19 and most is 0. No card at staple tier (≥200).
+
+Proxy caveat, stated because it is a real limit: this measures COMBO
+prominence, not play rate. Darksteel Citadel and Vivid Creek are genuinely
+played lands sitting at 0–1 variants. As lands they would rarely be the subject
+of a synergy badge, so the conclusion holds, but the proxy would miss a
+played-but-not-comboed staple.
+
+**A finding that feeds criterion 6 directly: 6 of the 9 FP cycles run through a
+`resource` or `enable` edge** (4 resource, 5 enable, only 3 pure event). The
+existing false positives are already concentrated in the mana/untap relations —
+which is *exactly* the family TAP/UNTAP/MANA_ADDED would widen. Criterion 6's
+FP/TP ≤0.05 gate is therefore not a formality; the change is being made in the
+one place FP already lives. Expect pressure on it and be ready to narrow.
+
+## 8d. Superseded: the original bar-fired note
 
 The ≥60% bar was set on a cut that had **not been measured** when it was set,
 which is the only way to set one honestly here. It came back **28.4% strict**
