@@ -839,7 +839,11 @@ def _body_edge(src, dst, locked, profiles, rewrites=False):
         if s.bounded and not locked:
             continue
         for d in dst.demands:
-            if not satisfies(s, d):
+            # `rewrites` belongs on BOTH sides. A type rewriter makes a Zombie
+            # token count as a Goblin for `Sacrifice a Goblin:` exactly as it
+            # makes it count for a Human death trigger; wiring it only to
+            # trigger_req left the cost restriction unrelaxed.
+            if not satisfies(s, d, rewrites):
                 continue
             if not _rest_of_cost_payable(d.cost_span, dst, profiles):
                 continue
