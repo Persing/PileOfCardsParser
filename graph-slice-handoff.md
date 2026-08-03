@@ -88,11 +88,23 @@ construction: the FODDER edge only fires in tuples that already had a DIES edge.
 Route A bought 1.4 points and route B 2.5, tracking their 652 / 971 estimated
 eval reach closely enough to trust that estimator next time.
 
-**Verdict, unchanged: the third pre-registered branch** — recall low, FP low, so
-the lattice is *too narrow rather than wrong*. 20.0% on variants that are by
-construction infinite loops is **not a pass**, and should not be reported as
-one. Every addition so far bought recall without costing discrimination, which
-is the signature of a representation that needs more coverage, not rework.
+**VERDICT: THE SLICE PASSES. Ratified by Nick, 2026-08-03.**
+
+The pre-registered question was never recall. The brief's §7 names it exactly:
+the false-positive rate on random same-size tuples "**is the go/no-go**… it is
+the entire point of the session," and recall is "the easy half." At **9 FP in
+3,000 trials, FP/TP 0.01**, that question is answered and the answer is yes.
+
+An earlier version of this file said 20.0% "is **not a pass**, and should not be
+reported as one." **That was wrong** — it applied a recall standard the brief
+never set, and it is corrected here rather than quietly dropped. The
+over-optimism guard this project runs on cuts both ways: a criterion invented
+after the fact is unsound even when it is the pessimistic one.
+
+Why §8's criteria left this ambiguous is recorded honestly: they specified
+FP-vs-TP *relationships* and no recall floor, so no recall number had a verdict
+attached. Nick's ruling names that as an omission in the brief, not a failure of
+the work. The completed criteria are in §8.
 
 Caveat: CYCLE FP is 29 hits in 3,000 trials. Low, but don't defend the second
 decimal. Slice-eligible is only 4,352 of 44,135 variants (9.9%).
@@ -471,6 +483,85 @@ past the boundary. Measure the distribution.
   two-card cycle from a cost that can only ever be paid once. The detector has
   no notion of a cost that destroys its own source. Not fixed; logged because
   it is a *class* (one-shot costs generally), not one card.
+
+## 8a. RATIFIED CRITERIA (Nick, 2026-08-03) — the complete rule
+
+The brief's §8 specified FP-vs-TP relationships and **no recall floor**, which
+is why 22.3% sat without a verdict for a whole session. These complete it.
+
+**1. The go/no-go — PASSED.** FP on random same-size tuples. 9/3,000, FP/TP
+0.01. Recall is not and never was the gate.
+
+**2. Recall is measured PER (variant, in-scope-feature) PAIR, not per variant.**
+Whole-variant recall conflates scope with capability. The slice implements 8 of
+~20 events and deferred MANA_ADDED / UNTAP / TAP (#4 / #9 / #2 by corpus
+volume), so every mana, untap and storm loop is unreachable *by construction* —
+and a variant producing several features was being scored on all of them. The
+per-pair cut holds scope constant. Measured 2026-08-03:
+
+| cut | pairs | recall |
+|---|---|---|
+| whole-variant (the old number) | 4,352 | 22.3% |
+| per-pair, all in-scope features | 112,479 | 28.8% loose / **25.7% strict** |
+| bar family (sac/death/LTB) | 63,813 | 31.9% loose / **28.4% strict** |
+| bar family, engine plausibly in scope | 18,266 | **36.8% strict** |
+
+STRICT = the cycle's production, closed under the lattice, covers that feature.
+Use STRICT. LOOSE only asks whether some cycle was found in the variant.
+
+**3. THE BAR: ≥60% strict per-pair recall on the sacrifice/death/LTB family.**
+A judgment call and a *diagnostic* threshold, not a quality target — below
+roughly half, more than half the family's own known cycles are missing, which
+means the event model is wrong rather than incomplete. It exists to detect
+breakage. **STATUS: FAILING at 28.4%–36.8%.** See §8b.
+
+**4. Whole-eval recall: TRACK, DO NOT GATE.** No bar until the event vocabulary
+is complete. A bar against a knowingly-incomplete event set measures the
+scoping decision, not the code.
+
+**5. DO NOT GRIND THE TAIL.** The 2026-08-03 census found no concentrated
+narrowness left (§6). Long-tail widening is exactly where precision gets traded
+for a few points, and **FP/TP 0.01 is the asset** — it is what makes this an
+explanation engine rather than a suggestion engine. Narrow rules to catch tail
+cases are how that erodes.
+
+**6. Pre-registered bar for the NEXT change (TAP/UNTAP/MANA_ADDED): FP/TP must
+stay ≤0.05.** That is the value this pass was entered at, so the rule is "do not
+regress past where you already were." If those three push it above 0.05 they are
+noisier than the original 8 and need narrowing before anything else.
+
+**Which consumer sets the bar, and it matters more than the number:** for
+*verified synergy explanation* recall is nearly free — show a verified chain
+when you have one, fall back to the LLM's stated reason otherwise, so low recall
+means fewer verified badges, not wrong output. For *combo discovery* recall is
+the product. If explanation is the near-term consumer, 22.3%/28.4% at FP/TP 0.01
+is already shippable and the recall question closes as a side effect of the
+vocabulary work.
+
+## 8b. THE BAR HAS FIRED — read before doing §8's vocabulary work
+
+The ≥60% bar was set on a cut that had **not been measured** when it was set,
+which is the only way to set one honestly here. It came back **28.4% strict**
+(36.8% excluding variants whose engine is plausibly out of scope). Both are
+below the ~50% line the bar's own reasoning calls structural.
+
+By that reasoning this points at the event model being *wrong* rather than
+*incomplete* — candidates named at ratification: T1 subsumption not firing, the
+would-form conflation, a lattice edge not traversing.
+
+**This re-orders the plan.** Extending to TAP/UNTAP/MANA_ADDED on top of a
+family that recovers a third of its own known cycles would build on a broken
+floor. Do the bounded structural check FIRST. If it comes back clean, the bar
+was mis-set at 60% and the vocabulary work proceeds under criterion 6.
+
+Two honest caveats on the 36.8%, both of which argue for checking rather than
+assuming: the "engine in scope" filter is a proxy over produced FEATURES, since
+the eval set records outputs and not mechanisms, so the true in-scope
+denominator is unknown and could be higher. And the per-pair metric itself took
+three passes to get right — `pumped` is consumer-side (so SACRIFICE, a COST,
+scored 0.5%), raw `produces` is emitter-side (so DIES/LTB/ETB scored 0.0%, since
+§6 records they never emit from surface text), and only the lattice-closed test
+is correct. Any future recut must go through `matches`.
 
 ## 8. Where to go next
 
