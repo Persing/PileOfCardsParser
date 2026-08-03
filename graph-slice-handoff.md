@@ -525,10 +525,39 @@ for a few points, and **FP/TP 0.01 is the asset** — it is what makes this an
 explanation engine rather than a suggestion engine. Narrow rules to catch tail
 cases are how that erodes.
 
-**6. Pre-registered bar for the NEXT change (TAP/UNTAP/MANA_ADDED): FP/TP must
-stay ≤0.05.** That is the value this pass was entered at, so the rule is "do not
-regress past where you already were." If those three push it above 0.05 they are
-noisier than the original 8 and need narrowing before anything else.
+**6. Pre-registered bar for the NEXT change (TAP/UNTAP/MANA_ADDED): FP/TP ≤0.05,
+STRATIFIED — applied separately to pure-event edges and to resource/enable
+edges.** That is the value this pass was entered at, so the rule is "do not
+regress past where you already were."
+
+**The stratification is load-bearing, not bookkeeping.** §8c measured that 6 of
+the 9 existing FP cycles already run through a resource or enable edge (4
+resource, 5 enable, 3 pure event). TAP/UNTAP/MANA_ADDED widen exactly those
+relations. An AGGREGATE gate is therefore the wrong instrument: it can stay
+green while the resource/enable stratum degrades badly, masked by clean
+pure-event edges — or breach while the new events are fine and something else
+moved. Either result is unattributable, which is the exact failure A6 exists to
+catch. A stratified breach names its own location.
+
+**6a. PRE-COMMITTED NARROWING — decided 2026-08-03, before the number exists.**
+Choosing how to narrow after seeing a red number is the same post-hoc problem as
+the recall bar, only faster-moving. So the response is fixed now, in order, and
+applied until the breaching stratum is back under 0.05:
+
+1. **The explicit-naming rule.** A resource or enable edge counts only when
+   producer and consumer both NAME the resource — the untap must name a
+   permanent kind the consumer's `{T}` cost actually sits on, and mana must
+   match in COLOUR and not merely in quantity. Never on the two cards merely
+   co-occurring in a cycle. (Colour is a known live defect: Ashnod's Altar's
+   `{C}{C}` currently pays Bloodsoaked Champion's `{1}{B}` — graded in §7.)
+2. **Extend `_rest_of_cost_payable` to the resource/enable stratum.** It already
+   gates body edges and does not reach these; a mana source that needs untapping
+   every pass is not a repeatable resource (Chromatic Orrery, graded in §7).
+3. **If still >0.05, the three events fail the §6 empirical gate** exactly as
+   CAST (~70% FP), ATTACKS (~33%) and BLOCKS (~25%) did, and are excluded
+   pending their own shape pass. This is the pre-registered kill for the
+   vocabulary work itself, and it uses the rule §6 already established rather
+   than inventing a new one.
 
 **Which consumer sets the bar, and it matters more than the number:** for
 *verified synergy explanation* recall is nearly free — show a verified chain
@@ -565,22 +594,58 @@ question.
 a lattice defect: the event is `PUT_INTO_GRAVEYARD`. `ZONE_TO_GRAVEYARD` is the
 brief §6's name for it and does not exist in the vocabulary.)
 
-**What DOES explain the ~30%, and it is coverage rather than breakage.** The
-producer/consumer counts are wildly asymmetric, and a cycle needs both
-directions:
+**RETRACTED: the consumer-scarcity explanation.** An earlier version of this
+section said 109 consumers of SACRIFICE against 3,321 producers was a 30:1
+ceiling. **That was wrong, and internally inconsistent with the paragraph above
+it.** Subsumption means a SACRIFICE producer already reaches the DIES listeners
+(1,225), the LTB listeners (194) and the PUT_INTO_GRAVEYARD ones — an effective
+pool of ~1,528, so roughly 2:1, not 30:1. Comparing same-event counts while
+having just proven cross-level matching works was the error. It matches Forge's
+own distribution from the research pass (1,351 dies-triggers against 114 `Mode$
+Sacrificed`, 12:1): sac payoffs listen at the GENERAL level by design, and the
+lattice is what makes that reachable.
 
-| event | producers | consumers |
-|---|---|---|
-| SACRIFICE | 3,321 | **109** |
-| LEAVES_BATTLEFIELD | — | **194** |
-| DIES | — | 1,225 |
-| ETB | — | 5,101 |
+**What actually explains it: NOT scope, and NOT vocabulary.** Two measurements,
+2026-08-03:
 
-109 consumers of SACRIFICE against 3,321 producers is a 30:1 ratio. LTB has 194
-consumers corpus-wide. The ceiling is how few cards *listen* for these events,
-which is a scope fact, not a lattice fault — and it is not fixable by widening
-rules, only by covering more events. This is the strongest argument yet for
-criterion 5 (do not grind the tail).
+*Discriminator — what do triggers in MISSED variants listen for?* Reported as
+lift against hit variants, so it isolates what is distinctive about misses
+rather than what is merely common.
+
+| | share of missed variants |
+|---|---|
+| touches an IN-SCOPE consumed event | **67.7%** |
+| touches a DEFERRED one (TAPPED, MANA, …) | **6.6%** |
+| other unimplemented | 18.4% |
+
+Every high-lift event is tiny — BECOMES_TARGET 1.6%, DAMAGE_TAKEN 2.4%, CAST
+2.1%, TAPPED 5.6%. **ETB is 49.0% of misses at lift 0.92**, the same rate as
+hits, and DIES is *depleted* in misses (23.9% vs 60.5%, lift 0.39). The detector
+is good at death loops; the misses sit in ETB-consuming variants, where the
+vocabulary is already complete.
+
+*Confirmation on the cleanest possible denominator.* Restricting to variants
+where every consumed event is implemented, every produced feature is in scope,
+and no produced feature hints at an out-of-scope engine — the population that
+**should be fully reachable** — recall is **27.6% (2,614 variants)**.
+Statistically identical to the 28.8% aggregate.
+
+**So the ~28% is a real capability ceiling, not a scope artifact.** Controlling
+for scope completely does not move it. Combined with §6's census (no
+concentrated class) and §8b (no structural fault), the account left standing is
+that recall is bounded by **EMITTER COVERAGE** — what `tag_extractor` sees on a
+card — rather than by lattice vocabulary, lattice correctness, or scope. 19.7%
+of missed variants have NO card consuming anything at all, and the invisible-card
+list is 268 distinct cards. **That is the clause pipeline's coverage, a
+different project from this slice.**
+
+**CONSEQUENCE FOR THE PLAN: the vocabulary work is worth less than expected.**
+The discriminator's own pre-agreed reading — "clustering on DIES/ETB, which are
+already covered → something else is still wrong and the vocabulary work won't
+fix it" — is the branch that fired. TAP/UNTAP/MANA_ADDED addresses at most 6.6%
+of missed variants. Do it for COVERAGE COMPLETENESS if that is the goal, but do
+not expect it to move recall materially, and do not let it be justified on a
+recall argument that this measurement has already falsified.
 
 **The would-form was correctly triaged OUT.** 86 cards against 63,813 pairs
 cannot produce a 30% ceiling. It is a correctness defect to fix on its own
