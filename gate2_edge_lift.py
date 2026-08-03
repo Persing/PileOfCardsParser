@@ -302,23 +302,40 @@ def main(argv):
     #
     # Approximate, because pooled lift is a ratio of sums rather than a mean of
     # lifts, but the direction and rough size are what matter here.
+    # The load-bearing column is IMPLIED PREVALENCE, not the assumed recall.
+    # Arguing "our recall is 66%, so r is high" would be circular and weak --
+    # that 66% is measured on curated Spellbook combo variants, a population of
+    # tuples already known to interact, and the detector's vocabulary is one
+    # family plus mana/untap. Pairwise recall over ALL mechanical interaction
+    # could genuinely be much lower. What actually bounds r is what each value
+    # implies about how many pairs of commonly-played cards interact AT ALL.
     E, N = totals[True]['n'], totals[False]['n']
     Le, Ln = pooled(totals[True]), pooled(totals[False])
+    scored = E + N
     print(f"\n  RECALL SENSITIVITY (section 3's objection, quantified)")
-    print(f"    assumed      implied missed    corrected   corrected")
-    print(f"    recall       true edges        baseline    ratio")
-    for r in (0.90, 0.66, 0.50, 0.28, 0.20):
+    print(f"    assumed    implied true      as share of    corrected  corrected")
+    print(f"    recall     interacting       all pairs      baseline   ratio")
+    for r in (0.90, 0.66, 0.50, 0.28, 0.20, 0.18, 0.16, 0.14):
         M = E * (1 - r) / r
         if M >= N:
-            print(f"    {r:5.0%}        {M:12,.0f}        "
+            print(f"    {r:5.0%}      {M:12,.0f}      "
                   f"(exceeds the no-edge group -- undefined)")
             continue
         Lb = (Ln * N - M * Le) / (N - M)
-        print(f"    {r:5.0%}        {M:12,.0f}        {Lb:8.3f}    "
-              f"{Le/Lb:8.3f}")
-    print(f"    LINKED recall is 66.2% and CYCLE 19.1% on the eval set, so the"
-          f"\n    plausible range is bracketed above. The ratio stays well under"
-          f"\n    {PASS_RATIO} throughout, so the failure is NOT a coverage artifact.")
+        mark = '  <-- >= %.1f' % PASS_RATIO if Le / Lb >= PASS_RATIO else ''
+        bad = '  <-- Lb<0, impossible' if Lb < 0 else ''
+        print(f"    {r:5.0%}      {E+M:12,.0f}      {(E+M)/scored:8.1%}      "
+              f"{Lb:8.3f}   {Le/Lb:8.3f}{mark}{bad}")
+    mmax = Ln * N / Le
+    print(f"\n    The correction crosses {PASS_RATIO} at about 17% recall -- so the"
+          f"\n    verdict is robust ABOVE that, not 'throughout'. What makes sub-17%"
+          f"\n    not credible is the third column, not our own recall figure: it"
+          f"\n    would require ~68% of all pairs of the {len(eligible):,} most-played"
+          f"\n    cards to mechanically interact. Independently, Lb >= 0 bounds"
+          f"\n    recall at >= {100*E/(E+mmax):.1f}% -- below that the implied baseline"
+          f"\n    lift for NON-interacting pairs is negative, which is impossible."
+          f"\n    Soft spot: this assumes missed pairs lift exactly as hard as found"
+          f"\n    ones. Untested, and it could move the correction either way.")
 
     ok = strat >= PASS_RATIO
     print(f"\n{'='*78}\nVERDICT\n{'='*78}")

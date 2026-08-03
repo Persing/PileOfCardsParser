@@ -434,17 +434,36 @@ the ratio, making any measurement a lower bound. That is correct and it is
 quantifiable. Assuming the detector finds fraction r of truly-interacting pairs
 and that missed pairs lift exactly as hard as found ones:
 
-| assumed recall | corrected ratio |
-|---|---|
-| 90% | 1.156 |
-| 66% (measured LINKED) | 1.166 |
-| 50% | 1.179 |
-| 28% | 1.242 |
-| 20% | 1.354 |
+| assumed recall | implied interacting pairs | share of all scored pairs | corrected ratio |
+|---|---|---|---|
+| 90% | 1.34M | 12.1% | 1.156 |
+| 66% (measured LINKED) | 1.83M | 16.5% | 1.166 |
+| 50% | 2.41M | 21.8% | 1.179 |
+| 28% | 4.30M | 39.0% | 1.242 |
+| 20% | 6.03M | 54.6% | 1.354 |
+| 18% | 6.70M | 60.7% | 1.433 |
+| **16%** | 7.53M | **68.2%** | **1.597** |
 
-**It never reaches 1.5, even at 20%.** So the failure is not a coverage
-artifact, and the coverage work section 3 wanted as a precondition for Layer 4
-would not rescue it.
+**The correction crosses 1.5 at about 17% recall, so the verdict is robust
+ABOVE that — not "throughout".** An earlier version of this section said it
+never reaches 1.5 "even at 20%", which is true but sits closer to the edge than
+the phrasing suggested.
+
+**What rules out sub-17% is the third column, NOT our own recall figure.**
+Arguing "LINKED recall is 66%, so r is high" would be weak and near-circular:
+that 66% is measured on curated Spellbook combo variants — tuples already known
+to interact — and the detector's vocabulary is one family plus mana/untap, so
+pairwise recall over ALL mechanical interaction could genuinely be far lower.
+The real bound is that r = 16% implies **~68% of all pairs of the 4,778
+most-played cards mechanically interact**, i.e. two random staples interact two
+times in three. That is not credible. Independently, `Lb >= 0` bounds r at
+**>= 12.4%**: below that the implied baseline lift for NON-interacting pairs is
+negative, which is impossible.
+
+**Soft spot, untested:** the model assumes missed pairs lift exactly as hard as
+found ones. If the interactions the detector cannot see are ones players pair
+less deliberately the correction shrinks; if more, it grows. Nobody has measured
+which.
 
 ### What this does and does not say
 
