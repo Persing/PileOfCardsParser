@@ -56,9 +56,18 @@ python eval_chain_detector.py --sample 3000     # seed 20260801, ~4 min
 | + keyword engines | 62.6% | 17.5% | 10.5% | 0.7% | 0.06 |
 | + RESOURCE/ENABLE edges | 67.5% | 20.6% | 16.1% | 1.0% | 0.06 |
 | + counter lock A / FODDER | 67.5% | 20.6% | 17.5% | 1.0% | 0.06 |
-| **+ counter lock B (repeatable gate)** | **67.5%** | **20.6%** | **20.0%** | **1.0%** | **0.05** |
+| + counter lock B (repeatable gate) | 67.5% | 20.6% | 20.0% | 1.0% | 0.05 |
+| **+ consumer subject scope** | **66.2%** | **15.9%** | **19.1%** | **0.4%** | **0.02** |
 
-**Cycle recall 3.1% → 20.0% (6.5×) with FP/TP flat at 0.05–0.08 throughout.**
+**Cycle recall 3.1% → 19.1% with FP/TP falling 0.08 → 0.02.**
+
+The last row is the first step that ever moved CYCLE FP, which had sat at 1.0%
+through every prior addition — 29 trials of 3,000 down to 13. It cost 0.9 points
+of cycle recall, and those 26 tuples were checked rather than accepted: they are
+right-answer-wrong-reason. Samwise Gamgee + Cauldron Familiar closed on
+`Samwise → Cauldron Familiar (ETB, entailed)`, i.e. a FOOD token satisfying
+`When this creature enters`. The combo is real, but its mechanism is Cauldron
+Familiar returning ITSELF, and `detect()` excludes self-edges by design.
 
 Both lock steps bought recall at *literally* zero FP cost — CYCLE FP sat on the
 same 29 trials of 3,000 before and after each. LINKED is unchanged by
@@ -108,6 +117,7 @@ Three edge kinds, reported separately and never collapsed:
 # new this slice
 python validate_event_lattice.py         # 58 assertions, T1-T5 + real-card T3
 python validate_interceptor_scope.py     # 23 hand-graded cards
+python validate_trigger_scope.py         # 23 hand-graded CLAUSES (see below)
 python validate_chain_detector.py        # 44 roster entries + gate tuples
 # existing suite
 python validate_clause_splitter.py       # macro F1 1.000, 36/36
@@ -191,6 +201,35 @@ and both worth reading before writing any card-level predicate:
 And a rider on #10: a gate can live INSIDE the effect clause. Shelinda's `if
 its power is less than ...` trails the effect span, so inspecting only the
 clauses BEFORE it let it through.
+
+Three more from the consumer-scope work, and #12 is #10 for the THIRD time:
+
+12. **`copies_permanents` was read off the whole card.** It over-flagged 12
+    Populate cards, whose tagged producer is "Create a 3/3 green Centaur
+    creature token" while the copy lives in separate reminder text — and
+    populate copies a creature TOKEN, which can never be a copy of another
+    card in the tuple. Read it off the clause that actually emits the event.
+13. **The card's own SHORT name is not masked in practice.** 1,237 trigger
+    spans carry it — `When Greta enters`, `When Toluz dies`. `clause_pipeline`
+    masks only the FULL name and oracle text uses the short form, so nothing
+    is masked at all. Same trap as `interceptor_scope._self_reference`.
+14. **That name match must be CASE-SENSITIVE.** Case-insensitively, `Don
+    Andres` hit "you don't own", `The Ozolith` hit "leaves the battlefield",
+    `Mana Web` hit "tapped for mana", `Artifact Possession` hit "enchanted
+    artifact", `Turn Inside Out` hit "this turn". 12 clauses, every one a
+    genuine OTHER wrongly called SELF. Card names are capitalised in oracle
+    text and these common nouns are not. `interceptor_scope` shares the bug
+    and is unaffected in practice (measured: 0 clauses) because its subject is
+    the ≤60-char frame of an `if ... would`, not a whole span — so it was left
+    alone rather than changed blind.
+
+And one about statistics rather than regex, from Gate 2: **the doc's own
+"median pair lift" is degenerate on this data.** Most of the 11.4M card pairs
+never share a deck, so the median lift is exactly 0.000 on BOTH sides and the
+ratio is 0/0. EDHREC's ~1.58 median is over pairs it already reports, i.e.
+co-occurring ones — a different population. Pooled lift (Σ observed / Σ
+expected) is what the gate now scores, with mean and conditional-median beside
+it as robustness checks.
 
 **Two rules that follow:**
 - **Hand-grade a random sample after any vocabulary change.** Every one of the
@@ -290,6 +329,13 @@ past the boundary. Measure the distribution.
 
 ## 8. Where to go next
 
+**Read section 9 first — it changes what "next" means.** Gate 2 of the
+interaction-signal sub-goal failed, which retires the two-tower recall
+experiment. Everything below is still live for the *verified explanation*
+consumer, which Gate 2 does not touch: low recall costs badges there, not
+correctness, and precision is what matters. Nothing below is worth doing to
+strengthen a learned recommender's features.
+
 **That design call has been made (Nick, 2026-08-01): counter-based state locks
 are IN scope, trigger-meta effects are OUT.** A lock removes a loop's
 terminating condition, which is the same shape as the existing `enable` edge;
@@ -327,3 +373,91 @@ edges), not through triggers.
 distance. That is the falsified graph probe
 (`project_to_use_for_cached_data/MagicSpike/Producer_Consumer_Graph_GoNoGo_v1.md`,
 NO-GO 2026-06-06). Flag drift toward it rather than quietly attempting it.
+
+---
+
+## 9. The interaction-signal sub-goal: Gate 1 PASS, Gate 2 FAIL
+
+`subgoal-interaction-signal.md` asked whether real interaction knowledge makes
+a stronger learning signal for a recommender, and pre-registered two cheap
+gates that could retire the question before any model was built. Both have now
+been run. Reproduce with:
+
+```bash
+python gate1_deck_density.py      # ~1 min
+python gate2_edge_lift.py         # ~10 min, 11.4M pairs
+```
+
+**Deck source.** The doc names `killtest/decks/` (snek, staxtron, suffering).
+That path does not exist in this repo, in any worktree, or in MagicSpike. The
+real corpus is MagicSpike's Archidekt census — 4,982 decks with plain-name card
+lists, 1,208 of them user-tagged. Name resolution against the CDL corpus is
+96.7% median.
+
+### Gate 1 — PASS, and the thresholds do not discriminate
+
+| denominator | decks | degree coverage | median edges | verdict |
+|---|---|---|---|---|
+| tag family (headline) | 102 | 76.8% | 574 | PASS |
+| mechanical family | 2,799 | 68.2% | 271 | PASS |
+
+Criteria were ≥40% coverage and ≥15 median edges, and they clear by ~2× and
+~38×. **Coverage clears 40% for 93% of ALL scored decks including every
+out-of-family archetype**, so criterion 1 separates nothing. Gate 1 tests only
+the floor; it has no ceiling, and a near-complete graph is as uninformative as
+an empty one.
+
+Magnitude does discriminate (descriptive, not pre-registered): median degree
+runs 12.5 for the tag family, 7.0 reanimator, 2.0 control, 1.0 spellslinger,
+while coverage only moves 77% → 52%. The caveat on all of it is hub
+concentration — the top TEN nodes touch 61% of edges in-family and 78% overall.
+
+### Gate 2 — FAIL, 1.160 against a frozen 1.5
+
+Pooled lift over all 11.4M pairs of cards appearing in ≥20 decks, with EDHREC's
+colour-identity-conditioned denominator, matched on popularity decile.
+
+| statistic | edge | no edge | ratio |
+|---|---|---|---|
+| pooled lift (primary) | 1.500 | 1.300 | 1.154 |
+| mean lift | 1.713 | 1.466 | 1.168 |
+| median lift, co-occurring only | 2.681 | 2.429 | 1.104 |
+| **stratified by popularity decile** | | | **1.160** |
+
+The result is stable in every direction it was pushed: three estimators agree,
+all 55 decile cells land in 1.08–1.32 with none approaching 1.5, and all three
+edge kinds agree (event 1.173, resource 1.173, enable 1.065).
+
+**Section 3's objection was tested, not conceded.** It argues a null would be
+uninterpretable because missed edges pollute the no-edge baseline and deflate
+the ratio, making any measurement a lower bound. That is correct and it is
+quantifiable. Assuming the detector finds fraction r of truly-interacting pairs
+and that missed pairs lift exactly as hard as found ones:
+
+| assumed recall | corrected ratio |
+|---|---|
+| 90% | 1.156 |
+| 66% (measured LINKED) | 1.166 |
+| 50% | 1.179 |
+| 28% | 1.242 |
+| 20% | 1.354 |
+
+**It never reaches 1.5, even at 20%.** So the failure is not a coverage
+artifact, and the coverage work section 3 wanted as a precondition for Layer 4
+would not rescue it.
+
+### What this does and does not say
+
+It does **not** say the edges are wrong — Layer 1 closed that, and Gate 1
+confirms the structure is dense inside real decks. It says a mechanical edge
+raises deck co-occurrence about **16%** over popularity-matched pairs: real,
+consistently positive in all 55 strata, and roughly a third of the pre-
+registered bar. Per the doc's own decision rule, that retires Layer 4 (the
+two-tower recall experiment) without building it, which is exactly the
+asymmetry the gates were ordered for.
+
+Two honest limits on the negative. Co-occurrence is a proxy for what a
+recommender wants (recall of a held-out card), not the thing itself — the gate
+was chosen because it is cheap, not because it is equivalent. And deck lists
+record what players *built*, so a pair that interacts mechanically but is not
+yet common practice reads as no signal here.
