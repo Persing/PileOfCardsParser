@@ -57,7 +57,8 @@ Profile = namedtuple('Profile',
                      'name produces consumes batch interceptors '
                      'mana_out mana_in untaps needs_untap '
                      'persists needs_fodder counter_lock '
-                     'supplies demands trigger_req costed_events self_only')
+                     'supplies demands trigger_req costed_events self_only '
+                     'type_rewriter')
 
 Edge = namedtuple('Edge', 'src dst event via entailed defeasible kind')
 
@@ -231,6 +232,42 @@ _BLINK_PHRASE = re.compile(
     r'|exiles?\s+[^.;]{0,70}?\breturns?\s+(?:it|that\s+card|them)\s+to\s+the\s+battlefield',
     re.I)
 _FROM_GRAVEYARD = re.compile(r'\bfrom\s+(?:your|a|their)\s+graveyard', re.I)
+
+
+# ─────────────────────────────────────── THE POOLED ADDITIVE CHANNEL (step 2)
+#
+# Interceptors are SUBTRACTIVE: Rest in Peace breaks an edge that would
+# otherwise hold. This is their counterpart -- a static that makes a match
+# SUCCEED which would otherwise fail, pooled across the tuple for exactly the
+# interceptors' reason (it is on the battlefield for every card, not just its
+# own).
+#
+# The case it exists for: Xathrid Necromancer fires on a HUMAN dying and
+# creates a ZOMBIE token, so restriction matching correctly refuses the edge --
+# and every listed variant carries Arcane Adaptation, Maskwood Nexus or
+# Xenograft, which makes the token a Human. Without this channel those are
+# unreachable by construction; with it they are ordinary matches.
+#
+# ONLY the `kinds` axis is relaxed. `props` are NOT -- a type rewriter does not
+# make a token nontoken, and does not make anything `modified`.
+#
+# Roster hand-graded from the 8 cards the pattern finds. Three are excluded and
+# the reasons are the same scoping lesson route A cost two passes to learn:
+#   Rukarumel, Biologist  grants only to SLIVERS and NONTOKEN creatures, and a
+#                         created token is exactly the body this would enable
+#   Mirror Entity         costed `{X}`, and it overwrites base power/toughness
+#   Volatile Claws        an instant, `until end of turn` -- not a static on
+#                         the battlefield, which is what "pooled" means here
+_TYPE_REWRITER = re.compile(
+    r'creatures\s+you\s+control\s+are\s+(?:the\s+chosen\s+type|every\s+creature\s+type)'
+    r'|each\s+creature\s+you\s+control\s+is\s+the\s+chosen\s+type', re.I)
+#: excluded by name, because the pattern alone cannot see the scoping
+_TYPE_REWRITER_EXCLUDED = ('Rukarumel, Biologist',)
+
+
+def _is_type_rewriter(card):
+    return (bool(_TYPE_REWRITER.search(card['oracle_text']))
+            and card['name'] not in _TYPE_REWRITER_EXCLUDED)
 
 
 def _is_self_only_trigger(span, name):
@@ -424,11 +461,16 @@ def _costed_events(clauses):
     return out
 
 
-def satisfies(supply, demand):
-    """Does `supply` VERIFIABLY meet `demand`? Unverifiable -> False."""
+def satisfies(supply, demand, rewrites_types=False):
+    """Does `supply` VERIFIABLY meet `demand`? Unverifiable -> False.
+
+    `rewrites_types` is the pooled additive channel: with Arcane Adaptation or
+    Maskwood Nexus in the tuple you CHOOSE the type, so the kinds axis is
+    satisfiable by construction. Only that axis -- see the note above.
+    """
     if demand.count > supply.count:
         return False                   # eats more bodies than it yields
-    if demand.kinds and not (supply.kinds & demand.kinds):
+    if demand.kinds and not rewrites_types and not (supply.kinds & demand.kinds):
         return False                   # names a type this body lacks
     for p in demand.props:
         if p == 'nontoken' and 'token' in supply.props:
@@ -733,7 +775,8 @@ def profile_card(card):
                    _supplies_of(card, persists), _demands_of(card),
                    _trigger_req(card), _costed_events(clauses),
                    # ETB only -- a self `dies` IS satisfiable by a sac outlet
-                   frozenset((cons_self - cons_other) & {'ETB'}))
+                   frozenset((cons_self - cons_other) & {'ETB'}),
+                   _is_type_rewriter(card))
 
 
 def build_profiles(cards):
@@ -787,7 +830,7 @@ def _reenters(src, dst, profiles):
     return False
 
 
-def _body_edge(src, dst, locked, profiles):
+def _body_edge(src, dst, locked, profiles, rewrites=False):
     """Does `src` refresh a body `dst`'s COST can eat -- verifiably, and every
     pass? The generalised FODDER edge; see the restriction-matching note."""
     for s in src.supplies:
@@ -802,7 +845,8 @@ def _body_edge(src, dst, locked, profiles):
                 continue
             # the loop must RE-ARM src: its own trigger restriction has to
             # admit the body that flows back round
-            if src.trigger_req is not None and not satisfies(s, src.trigger_req):
+            if (src.trigger_req is not None
+                    and not satisfies(s, src.trigger_req, rewrites)):
                 continue
             return True
     return False
@@ -823,6 +867,9 @@ def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
     # Pooled for the same reason interceptors are: a lock is on the battlefield
     # for the whole tuple, not only for the card that brought it.
     locked = any(p.counter_lock for p in profiles)
+    # The additive channel, pooled for the interceptors' reason: a static that
+    # rewrites your creatures' types is on the battlefield for every card.
+    rewrites = any(p.type_rewriter for p in profiles)
 
     edges = []
     for src in profiles:
@@ -869,7 +916,7 @@ def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
             # defeasible for the same reason a lattice edge is: it is real
             # under a condition another card supplies, and removing that card
             # removes the edge.
-            if _body_edge(src, dst, locked, profiles):
+            if _body_edge(src, dst, locked, profiles, rewrites):
                 edges.append(Edge(src.name, dst.name, 'FODDER', None, False,
                                   True, EDGE_ENABLE))
 

@@ -60,9 +60,10 @@ python eval_chain_detector.py --sample 3000     # seed 20260801, ~4 min
 | + restriction-matched body edge | 69.5% | 20.6% | 29.3% | 1.0% | 0.03 |
 | + untap target scoping | 69.4% | 20.4% | 28.7% | 1.0% | 0.03 |
 | + cost payability on event edges | 67.8% | 19.1% | 26.3% | 0.9% | 0.04 |
-| **+ self-scoped ETB consumers** | **65.9%** | **11.8%** | **21.2%** | **0.3%** | **0.01** |
+| + self-scoped ETB consumers | 65.9% | 11.8% | 21.2% | 0.3% | 0.01 |
+| **+ pooled type rewriter (step 2)** | **65.9%** | **11.8%** | **22.0%** | **0.3%** | **0.01** |
 
-**Cycle recall 3.1% → 21.2% (6.8×); CYCLE FP 29 → 9 trials of 3,000.**
+**Cycle recall 3.1% → 22.0% (7.1×); CYCLE FP 29 → 9 trials of 3,000.**
 
 The last three steps are a DELIBERATE RECALL LOSS and the first FP reduction
 the slice has ever achieved. Read them together with the body-edge step, not
@@ -300,6 +301,38 @@ past the boundary. Measure the distribution.
   29.4% → 3.6%. This refutes the plan's assumption that the filter half was
   separable from the pooled half on every axis. It is separable for kinds,
   props and count; it is not for repeatability.
+
+- **The POOLED ADDITIVE CHANNEL is built, and it is the slice's one new
+  primitive.** Interceptors are subtractive — Rest in Peace breaks an edge.
+  This is their counterpart: a static that makes a match SUCCEED which would
+  otherwise fail, pooled across the tuple for the interceptors' own reason.
+  It relaxes the `kinds` axis and NOTHING else — a type rewriter does not make
+  a token nontoken and does not make anything `modified`.
+
+  Roster is 5, hand-graded from the 8 the pattern finds, and pinned by name in
+  `validate_chain_detector` alongside the lock roster. The three exclusions are
+  the same scoping lesson route A cost two passes to learn:
+  - **Rukarumel, Biologist** grants only to Slivers and NONTOKEN creatures, and
+    a created token is exactly the body this channel exists to enable
+  - **Mirror Entity** is costed `{X}` and overwrites base power/toughness
+  - **Volatile Claws** is an instant, `until end of turn` — not a battlefield
+    static, which is what "pooled" means here
+
+  The validator also pins the GATE, not just the roster: Xathrid Necromancer +
+  Shilgengar must stay OPEN, and each of the 5 must open it. That is the
+  counter lock's gate test one axis over, and it is the assertion that would
+  catch the channel silently becoming a wildcard.
+
+- **The channel does NOT extend to return-repeatability, and that was decided
+  by reading the cards rather than by the shape.** The plan expected two
+  payoffs; the second one dissolved on inspection. `False Demise`, `Changing
+  Loyalty`, `Unholy Indenture` and `Minion's Return` are Auras, and an Aura on
+  a creature that dies goes to the graveyard WITH it — so each returns the
+  creature exactly ONCE. They are not pooled enablers at all. The Sun Titan
+  loop works because **Sun Titan returns the Aura** (mana value ≤ 3), which is
+  a mutual two-card return, not a static property of the tuple. Only `Gift of
+  Immortality` self-returns. Do not model these as rewriters; the honest
+  version is an ordinary edge over non-creature permanent returns.
 
 ## 7. Known residue, logged not fixed
 

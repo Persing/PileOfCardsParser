@@ -146,6 +146,53 @@ for name, why in NOT_LOCKS.items():
     if name in cards and profiles[name].counter_lock:
         findings.append((name, f"classified as a lock, but: {why}"))
 
+# ── THE POOLED ADDITIVE CHANNEL ──────────────────────────────────────────
+# Same failure mode as the lock roster and the same defence: this channel makes
+# restriction matching PASS, so one word too many turns every typed sac cost
+# back into a wildcard. Pinned by name.
+REWRITERS = {
+    'Arcane Adaptation':        "Creatures you control are the chosen type",
+    'Xenograft':                "Each creature you control is the chosen type",
+    'Conspiracy':               "Creatures you control are the chosen type",
+    'Maskwood Nexus':           "Creatures you control are every creature type",
+    'Leyline of Transformation': "Creatures you control are the chosen type",
+}
+NOT_REWRITERS = {
+    'Rukarumel, Biologist': "grants only to Slivers and NONTOKEN creatures, and a "
+                            "created token is exactly the body this would enable",
+    'Mirror Entity':        "costed {X}, and it overwrites base power/toughness",
+    'Volatile Claws':       "an instant, until end of turn -- not a battlefield "
+                            "static, which is what pooled means here",
+}
+rewriters = {n for n, p in profiles.items() if p.type_rewriter}
+for name in REWRITERS:
+    if name not in cards:
+        findings.append((name, "expected type rewriter absent from corpus"))
+    elif name not in rewriters:
+        findings.append((name, "hand-graded as a type rewriter; pattern no longer matches"))
+for name in sorted(rewriters - set(REWRITERS)):
+    findings.append((name, "matches the type-rewriter pattern but was never "
+                           "hand-graded -- widen deliberately or tighten it"))
+for name, why in NOT_REWRITERS.items():
+    if name in cards and profiles[name].type_rewriter:
+        findings.append((name, f"classified as a type rewriter, but: {why}"))
+
+# The channel must be LOAD-BEARING, not decorative: Xathrid Necromancer fires
+# on a HUMAN dying and makes a ZOMBIE, so the pair must stay open and each
+# rewriter must open it. This is the counter lock's gate test, one axis over.
+XATHRID = ('Xathrid Necromancer', 'Shilgengar, Sire of Famine')
+if all(n in profiles for n in XATHRID):
+    if detect([profiles[n] for n in XATHRID])['cycle']:
+        findings.append((' + '.join(XATHRID),
+                         "closes WITHOUT a type rewriter -- a Zombie token does "
+                         "not satisfy a Human death trigger"))
+    for rw in REWRITERS:
+        if rw not in profiles:
+            continue
+        if not detect([profiles[n] for n in XATHRID + (rw,)])['cycle']:
+            findings.append((f"{' + '.join(XATHRID)} + {rw}",
+                             "type rewriter present but the loop stays open"))
+
 # ── GATE ─────────────────────────────────────────────────────────────────
 checked = 0
 for names, expect_cycle, why in TUPLES:
@@ -172,11 +219,12 @@ for names, expect_cycle, why in TUPLES:
 
 n_fodder = sum(1 for p in profiles.values() if p.needs_fodder)
 n_persist = sum(1 for p in profiles.values() if p.persists)
-print(f"corpus: {len(matched)} lock cards, {n_persist} persist/undying, "
-      f"{n_fodder} fodder costs")
+print(f"corpus: {len(matched)} lock cards, {len(rewriters)} type rewriters, "
+      f"{n_persist} persist/undying, {n_fodder} fodder costs")
 print(f"gate tuples checked: {checked}/{len(TUPLES)}")
 
 sys.exit(H.report("counter lock + FODDER edge gating", findings,
-                  len(LOCKS) + len(NOT_LOCKS) + len(TUPLES),
+                  len(LOCKS) + len(NOT_LOCKS) + len(TUPLES)
+                  + len(REWRITERS) + len(NOT_REWRITERS),
                   unit='hand-graded roster entries and tuples',
                   passing_note="lock roster exact; every tuple gated as written"))
