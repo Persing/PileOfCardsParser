@@ -57,15 +57,28 @@ python eval_chain_detector.py --sample 3000     # seed 20260801, ~4 min
 | + RESOURCE/ENABLE edges | 67.5% | 20.6% | 16.1% | 1.0% | 0.06 |
 | + counter lock A / FODDER | 67.5% | 20.6% | 17.5% | 1.0% | 0.06 |
 | + counter lock B (repeatable gate) | 67.5% | 20.6% | 20.0% | 1.0% | 0.05 |
-| **+ restriction-matched body edge** | **69.5%** | **20.6%** | **29.3%** | **1.0%** | **0.03** |
+| + restriction-matched body edge | 69.5% | 20.6% | 29.3% | 1.0% | 0.03 |
+| + untap target scoping | 69.4% | 20.4% | 28.7% | 1.0% | 0.03 |
+| + cost payability on event edges | 67.8% | 19.1% | 26.3% | 0.9% | 0.04 |
+| **+ self-scoped ETB consumers** | **65.9%** | **11.8%** | **21.2%** | **0.3%** | **0.01** |
 
-**Cycle recall 3.1% → 29.3% (9.5×) with FP/TP flat at 0.03–0.08 throughout.**
+**Cycle recall 3.1% → 21.2% (6.8×); CYCLE FP 29 → 9 trials of 3,000.**
 
-The body-edge step is the largest single gain in the slice (+9.3 against the
-previous best of +5.6 for RESOURCE/ENABLE) and it cost nothing measurable:
-CYCLE FP sat on the same 29 trials of 3,000 that every step since the first
-has sat on. See §7 for the hand-graded residue, which is the part of this
-result that is NOT clean.
+The last three steps are a DELIBERATE RECALL LOSS and the first FP reduction
+the slice has ever achieved. Read them together with the body-edge step, not
+against it:
+
+- the body edge bought +9.3 recall (the largest single gain in the slice)
+  at literally zero FP cost — the same 29 trials as every prior step;
+- hand-grading its residue (§7) showed 28 of 30 sampled cycles were REAL
+  errors, and 76.8% of them pre-dated the step;
+- fixing three of those classes gave back 8.1 recall points and removed
+  **69% of CYCLE false positives (29 → 9)** and 43% of LINKED FP.
+
+Net against the previous commit: recall +1.2, CYCLE FP −69%, FP/TP 0.05 →
+0.01. **The recall that went away was never real** — it is the same
+population the grading found to be wrong. Do not "recover" it by loosening
+these three gates.
 
 Both lock steps bought recall at *literally* zero FP cost — CYCLE FP sat on the
 same 29 trials of 3,000 before and after each. LINKED is unchanged by
@@ -338,6 +351,31 @@ past the boundary. Measure the distribution.
   Three of those five classes are ONE idea: restriction matching and cost
   payability are gated on body edges but not on event or resource edges. That
   is the obvious next move and it is a FP reduction, not a recall gain.
+
+  **UPDATE, same day — three classes fixed, and the sample was re-run against
+  the fix rather than assumed.** Untap target scoping, cost payability on
+  event edges, and self-scoped ETB consumers are all built (§2). Result:
+  over-firing cores **380 → 203**, and of the 30 graded cores **18 no longer
+  close** — 18 of the 28 errors, with the 2 correct ones still closing as they
+  should. CYCLE FP 29 → 9.
+
+  One logic error of mine was caught by re-running the sample and would not
+  have been caught by the eval: `_reenters` initially accepted a PERSIST route
+  as satisfying another card's self-ETB. Persist re-enters SRC, not DST, so
+  Putrid Goblin returning itself does not re-fire Sling-Gang Lieutenant's own
+  enters trigger. It cost 0.6 recall and no FP — invisible in the aggregate,
+  visible immediately in the graded list. **Re-run the graded sample after any
+  change to these gates; the eval alone will not tell you.**
+
+  The 10 errors still standing, all classes deliberately not addressed:
+  restriction matching still does not reach EVENT edges (Missy wants a
+  *nonartifact* death and returns an artifact; Jackdaw Savior wants *flying*
+  and *lesser mana value*; Soul Collector wants a creature *it damaged*);
+  mana has no COLOUR (Ashnod's `{C}{C}` does not pay `{1}{B}`); a tapped mana
+  source is not checked for untapping (Chromatic Orrery); Goblin Welder needs
+  a third artifact object; and two are mine — a returned AURA counted as a
+  body (Cass, Hand of Vengeance) and a token supply with an unmodelled
+  precondition (Words of Wilding needs a draw).
 
 - 64 quoted-*continuation* clauses attribute a grantee's event to the outer
   clause (down to ~9 after the colon fix). Undetectable locally.

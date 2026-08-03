@@ -57,7 +57,7 @@ Profile = namedtuple('Profile',
                      'name produces consumes batch interceptors '
                      'mana_out mana_in untaps needs_untap '
                      'persists needs_fodder counter_lock '
-                     'supplies demands trigger_req')
+                     'supplies demands trigger_req costed_events self_only')
 
 Edge = namedtuple('Edge', 'src dst event via entailed defeasible kind')
 
@@ -86,7 +86,12 @@ EDGE_EVENT, EDGE_RESOURCE, EDGE_ENABLE = 'event', 'resource', 'enable'
 
 _MANA_SYMBOL = re.compile(r'\{([WUBRGCS]|[0-9]+|X)\}')
 _ADD_MANA = re.compile(r'\badds?\b', re.I)
-_UNTAP_VERB = re.compile(r'\buntaps?\b', re.I)
+#: An untap only ENABLES A PARTNER if it can target one. Famished Paladin
+#: untaps ITSELF on lifegain, so Soulmender taps for life and then stays
+#: tapped -- there is no loop, and a bare `\buntaps?\b` called it one. Blasting
+#: Station's `you may untap this artifact` fails the same way. Graded 4 of 30
+#: in the residue sample, all self-targeting.
+_UNTAP_VERB = re.compile(r'\buntaps?\s+(?!this\b|itself\b)', re.I)
 
 # ────────────────────────────────────────────── the COUNTER LOCK, and its gate
 #
@@ -189,7 +194,56 @@ _BOUNDED_RETURN = ('persist', 'undying')
 Supply = namedtuple('Supply', 'route kinds props count bounded')
 Demand = namedtuple('Demand', 'kinds props count cost_span')
 
-PERSIST, TOKEN, RETURN = 'PERSIST', 'TOKEN', 'RETURN'
+#: BLINK returns the SAME object that was on the battlefield; RETURN takes a
+#: card out of a graveyard, which is a different object in a different zone.
+#: The distinction is what makes a self-scoped ETB answerable -- see below.
+PERSIST, TOKEN, RETURN, BLINK = 'PERSIST', 'TOKEN', 'RETURN', 'BLINK'
+
+# ───────────────────────────────────────────────── SELF-SCOPED ETB CONSUMERS
+#
+# `When this creature enters` fires when THIS creature enters, and nothing
+# else. Treating it as satisfied by any ETB anywhere made every pair of
+# blink/return creatures a cycle: Felidar Guardian + Rescue Skiff, Fiend
+# Hunter + Sister Hospitaller, Faceless Butcher + Sister Hospitaller, Karmic
+# Guide + Metamorphosis Fanatic. That was 10 of 30 in the graded residue and
+# 69% of the measured CYCLE false positives -- the largest error in the slice,
+# found twice by two independent measurements.
+#
+# It is NOT true that a self ETB is unsatisfiable by another card. Blinking it
+# re-enters it, which is exactly how Deadeye Navigator loops. So the rule is
+# about the ROUTE, not the trigger:
+#
+#   BLINK        re-enters the same object          -> satisfies
+#   RETURN (gy)  needs the card in a graveyard      -> satisfies only if the
+#                                                     tuple can put it there
+#   TOKEN        a new object, never the consumer   -> never satisfies
+#   anything else                                   -> never satisfies
+#
+# `_B_INLOOP`'s `(?!this\b)` is the same distinction on the producer side.
+# This is that idea reaching the consumer side of the lattice.
+#
+# Restricted to ETB deliberately. A self `dies` trigger IS satisfiable by
+# another card -- a sac outlet kills it -- so the same reasoning does not
+# transfer, and applying it there would delete the aristocrats loops.
+_SELF_TRIGGER_HEAD = re.compile(r'^\s*when(?:ever)?\s+this\b', re.I)
+_BLINK_PHRASE = re.compile(
+    r'exiles?\s+[^.;]{0,70}?\bthen\s+returns?\s+(?:it|that\s+card|them)'
+    r'|exiles?\s+[^.;]{0,70}?\breturns?\s+(?:it|that\s+card|them)\s+to\s+the\s+battlefield',
+    re.I)
+_FROM_GRAVEYARD = re.compile(r'\bfrom\s+(?:your|a|their)\s+graveyard', re.I)
+
+
+def _is_self_only_trigger(span, name):
+    """Does this trigger listen ONLY for its own card entering?
+
+    Conservative on purpose: `or another`, `or attacks` and any other
+    alternative subject keeps the trigger general, so the edge survives.
+    """
+    s = span.replace(name, 'this') if name and name in span else span
+    if not _SELF_TRIGGER_HEAD.match(s):
+        return False
+    head = s.split(',')[0].lower()
+    return 'another' not in head and ' or ' not in head
 
 #: State predicates a body can be REQUIRED to have. Anything here the supply
 #: cannot verifiably provide blocks the edge -- `modified` is the one that
@@ -297,7 +351,9 @@ def _supplies_of(card, persists):
             # load-bearing in every listed Broodmoth variant.
             tail = line[m.end():m.end() + 90]
             bounded = bool(re.search(r'\bwith\s+[^.]{0,40}\bcounter', tail, re.I))
-            out.append(Supply(RETURN, _kinds_in(m.group(1)),
+            route = BLINK if (_BLINK_PHRASE.search(line)
+                              and not _FROM_GRAVEYARD.search(line)) else RETURN
+            out.append(Supply(route, _kinds_in(m.group(1)),
                               frozenset({'nontoken'}), 1, bounded))
     return tuple(out)
 
@@ -339,6 +395,33 @@ def _trigger_req(card):
     if not ks and not ps:
         return None
     return Demand(frozenset(ks), frozenset(ps), 1, '')
+
+
+def _costed_events(clauses):
+    """event -> cheapest mana cost of an ability that PRODUCES it.
+
+    An event edge asserts the producer can fire every pass. When the producing
+    ability is activated, that is false unless the loop pays its cost --
+    Emiel the Blessed blinks for `{3}` and Redcap Thief's one Treasure does
+    not cover it, which is why every listed variant adds a cost reducer.
+
+    `mana_in` cannot answer this: it is the CHEAPEST activation on the card,
+    and the loop has to pay the ability that actually carries the edge. Dino
+    DNA has a `{1}` imprint and a `{6}` token copy, and it is the `{6}` the
+    loop runs through -- reading `{1}` let three Priest-of-Gix pairs close on
+    3 mana against a 6 mana cost.
+    """
+    out = {}
+    for ab in _abilities(clauses):
+        if ab['head']['type'] != 'COST':
+            continue
+        cost = _mana_value(ab['head'].get('text_span', ''))
+        if not cost:
+            continue
+        for cl in [ab['head']] + ab['body']:
+            for e in _events(cl.get('tags', {}).get('event')):
+                out[e] = min(out.get(e, cost), cost)
+    return out
 
 
 def satisfies(supply, demand):
@@ -579,6 +662,7 @@ def profile_card(card):
     clauses = process_card(card['oracle_text'], is_spell=H.is_spell(card),
                            card_name=name)
     produces, consumes, batch = set(), set(), set()
+    cons_self, cons_other = set(), set()
     mana_out = mana_in = 0
     untaps = needs_untap = False
     persists = needs_fodder = False
@@ -617,6 +701,12 @@ def profile_card(card):
             span = cl.get('text_span', '')
             if 'one or more' in span.lower():
                 batch.update(evs)
+            # Track BOTH sides so an event is only called self-scoped when
+            # EVERY trigger consuming it is self-scoped. A card with both
+            # "When this enters" and "Whenever another creature enters" is
+            # still generally consumable.
+            (cons_self if _is_self_only_trigger(span, name)
+             else cons_other).update(evs)
     # Keyword abilities that are whole engines (persist, undying, evoke,
     # exploit, modular). Same layer and same reasoning as granted abilities:
     # the emitter correctly tags `keyword: persist` and invents no events;
@@ -641,7 +731,9 @@ def profile_card(card):
                    mana_out, mana_in, untaps, needs_untap,
                    persists, needs_fodder, counter_lock,
                    _supplies_of(card, persists), _demands_of(card),
-                   _trigger_req(card))
+                   _trigger_req(card), _costed_events(clauses),
+                   # ETB only -- a self `dies` IS satisfiable by a sac outlet
+                   frozenset((cons_self - cons_other) & {'ETB'}))
 
 
 def build_profiles(cards):
@@ -673,6 +765,26 @@ def _rest_of_cost_payable(cost_span, dst, profiles):
         if not any(p.mana_out >= need for p in profiles if p.name != dst.name):
             return False
     return True
+
+
+def _reenters(src, dst, profiles):
+    """Can `src` put `dst` back onto the battlefield, re-firing its own ETB?
+
+    A BLINK re-enters the same object outright. A graveyard RETURN needs the
+    card to BE in a graveyard, so it only counts when something in the tuple
+    can put it there -- which is exactly why the listed Felidar Guardian and
+    Fiend Hunter variants all carry a sac outlet as the third card.
+    """
+    routes = {s.route for s in src.supplies}
+    # NOT persist: persist re-enters SRC, not dst. Putrid Goblin returning
+    # itself does not re-fire Sling-Gang Lieutenant's own enters trigger, and
+    # accepting it here kept that pair closing after the self-ETB fix.
+    if BLINK in routes:
+        return True
+    if RETURN in routes:
+        return any(p.demands or 'SACRIFICE' in p.produces or 'DIES' in p.produces
+                   for p in profiles if p.name != dst.name)
+    return False
 
 
 def _body_edge(src, dst, locked, profiles):
@@ -723,6 +835,17 @@ def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
                 if not matches(src.produces, want, interceptors=pooled):
                     continue
                 why = explain(src.produces, want, interceptors=pooled) or {}
+                # If the producing ability is ACTIVATED, the loop has to pay
+                # its cost every pass -- the same question RESOURCE already
+                # asks, applied to the edge that actually carries the cycle.
+                need = src.costed_events.get(why.get('via') or want, 0)
+                if need and not any(p.mana_out >= need for p in profiles
+                                    if p.name != src.name):
+                    continue
+                # A self-scoped ETB is only satisfied by a route that re-enters
+                # THAT permanent. See the note above the BLINK constant.
+                if want in dst.self_only and not _reenters(src, dst, profiles):
+                    continue
                 edges.append(Edge(src.name, dst.name, want,
                                   why.get('via'), why.get('entailed', False),
                                   why.get('defeasible', False), EDGE_EVENT))
