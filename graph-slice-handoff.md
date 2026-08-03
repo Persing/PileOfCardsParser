@@ -61,7 +61,8 @@ python eval_chain_detector.py --sample 3000     # seed 20260801, ~4 min
 | + untap target scoping | 69.4% | 20.4% | 28.7% | 1.0% | 0.03 |
 | + cost payability on event edges | 67.8% | 19.1% | 26.3% | 0.9% | 0.04 |
 | + self-scoped ETB consumers | 65.9% | 11.8% | 21.2% | 0.3% | 0.01 |
-| **+ pooled type rewriter (step 2)** | **65.9%** | **11.8%** | **22.0%** | **0.3%** | **0.01** |
+| + pooled type rewriter (step 2) | 65.9% | 11.8% | 22.0% | 0.3% | 0.01 |
+| **+ costs of GRANTED abilities** | **68.8%** | **12.1%** | **22.3%** | **0.3%** | **0.01** |
 
 **Cycle recall 3.1% → 22.0% (7.1×); CYCLE FP 29 → 9 trials of 3,000.**
 
@@ -333,6 +334,38 @@ past the boundary. Measure the distribution.
   a mutual two-card return, not a static property of the tuple. Only `Gift of
   Immortality` self-returns. Do not model these as rewriters; the honest
   version is an ordinary edge over non-creature permanent returns.
+
+- **THE MISS POPULATION HAS NO LARGE COHERENT CLASS LEFT. Measured
+  2026-08-03; read this before planning another recall push.** A census over
+  the current detector (3,413 misses; 56.6% one edge short, 43.4% no edges at
+  all) plus a gate-attribution pass produced these sizes, and every one of
+  them is smaller than the argument for it predicted:
+
+  | candidate | variants it actually reaches |
+  |---|---|
+  | costs of granted abilities | **+13** (built; LINKED +2.9 though) |
+  | tokens-as-mana-sources | **+23** |
+  | token doublers (×2 on quantity) | **21** |
+  | pooled cost reducers | **4** |
+
+  The doubler/cost-reducer extension of the additive channel was proposed off
+  the invisible-card census (six doublers, ~320 slots) and is worth **25
+  variants**. 92% of mana shortfalls are `0 produced vs N needed` — a zero,
+  which no multiplier fixes. **Do not build it.**
+
+  GATE ATTRIBUTION, i.e. how much recall each new gate holds shut: self-ETB
+  204, counter lock 110, cost payability 99, trigger restriction 85, typed
+  sacrifice 4, supply count 1. Total ~503 of 3,413 — **the gates hold 15% of
+  the misses and the other 85% has nothing to do with them.** Recall is not
+  low because the FP work over-gated, and the two biggest holders are the two
+  that SHOULD hold a lot (self-ETB blocks hand-graded errors; the counter lock
+  is the Kitchen Finks discipline). Do not loosen either to buy recall.
+
+  Method note worth keeping: the attribution script calls the detector's OWN
+  predicates (`matches`, `satisfies`, `_rest_of_cost_payable`, `_reenters`)
+  rather than re-deriving them with regexes. The three previous regex-based
+  attribution passes all drifted from the code, and this one found a live bug
+  (`rewrites` not threaded to the demand-side `satisfies`) the eval could not.
 
 ## 7. Known residue, logged not fixed
 

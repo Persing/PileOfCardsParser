@@ -643,8 +643,24 @@ def _granted_capabilities(oracle_text, name, is_spell):
     The quoted text is re-run through the full pipeline as if it were its own
     oracle text, so a granted ability is parsed by exactly the same five
     stages as a printed one -- no second, divergent parser.
+
+    ASYMMETRY THIS ONCE HAD, and why it mattered: it read what a granted
+    ability PRODUCES and ignored what it COSTS. Deadeye Navigator profiled
+    `mana_in=0, needs_untap=False, demands=0` while granting a `{1}{U}` blink,
+    and Presence of Gond, Splinter Twin and Elemental Mastery all grant a
+    `{T}` ability and recorded no untap requirement. The miss census found
+    those four at the top of its largest bucket -- 570 of the candidate edges
+    in "target consumes nothing" -- because the RESOURCE and ENABLE edges that
+    would close their loops had nothing to attach to. The cost side is read
+    here now, from the same sub-parse.
+
+    Attributing the grantee's `{T}` to the GRANTOR is the same abstraction
+    already made for the produces side: the enchanted creature taps, not
+    Presence of Gond. That is deliberate and tuple-level -- the Profile models
+    what a CARD brings to a chain, not who holds the permission.
     """
     produces, consumes = set(), set()
+    g_mana_in, g_untap, g_demands = 0, False, []
     for m in _GRANTED.finditer(oracle_text):
         inner = m.group(1).strip()
         try:
@@ -652,6 +668,13 @@ def _granted_capabilities(oracle_text, name, is_spell):
         except Exception:
             continue          # a fragment that will not parse is not a crash
         for cl in sub:
+            if cl['type'] == 'COST':
+                span = cl.get('text_span', '')
+                v = _mana_value(span)
+                # cheapest activation, exactly as the printed-cost path does
+                g_mana_in = v if g_mana_in == 0 else min(g_mana_in, v)
+                if '{T}' in span:
+                    g_untap = True
             evs = _events(cl.get('tags', {}).get('event'))
             if not evs:
                 continue
@@ -659,7 +682,8 @@ def _granted_capabilities(oracle_text, name, is_spell):
                 produces.update(evs)
             elif cl['type'] in CONSUMER_TYPES:
                 consumes.update(evs)
-    return produces, consumes
+        g_demands.extend(_demands_of({'oracle_text': inner}))
+    return produces, consumes, g_mana_in, g_untap, tuple(g_demands)
 
 
 #: Keyword abilities that ARE whole engines, expanded to (consumes, produces).
@@ -713,8 +737,9 @@ def profile_card(card):
     # capability, which is this layer's job. Route B needs the clause structure
     # and is computed below, once the pipeline has run.
     counter_lock = bool(_COUNTER_LOCK.search(card['oracle_text']))
-    g_prod, g_cons = _granted_capabilities(card['oracle_text'], name,
-                                           H.is_spell(card))
+    (g_prod, g_cons, g_mana_in, g_untap,
+     g_demands) = _granted_capabilities(card['oracle_text'], name,
+                                        H.is_spell(card))
     produces |= g_prod
     consumes |= g_cons
     for cl in clauses:
@@ -749,6 +774,12 @@ def profile_card(card):
             # still generally consumable.
             (cons_self if _is_self_only_trigger(span, name)
              else cons_other).update(evs)
+    # Costs a GRANTED ability brings. Merged with the same rules the printed
+    # path uses -- cheapest activation for mana, OR for the untap requirement.
+    if g_mana_in:
+        mana_in = g_mana_in if mana_in == 0 else min(mana_in, g_mana_in)
+    needs_untap = needs_untap or g_untap
+
     # Keyword abilities that are whole engines (persist, undying, evoke,
     # exploit, modular). Same layer and same reasoning as granted abilities:
     # the emitter correctly tags `keyword: persist` and invents no events;
@@ -772,7 +803,7 @@ def profile_card(card):
                    tuple(interceptors_for(clauses, name)),
                    mana_out, mana_in, untaps, needs_untap,
                    persists, needs_fodder, counter_lock,
-                   _supplies_of(card, persists), _demands_of(card),
+                   _supplies_of(card, persists), _demands_of(card) + g_demands,
                    _trigger_req(card), _costed_events(clauses),
                    # ETB only -- a self `dies` IS satisfiable by a sac outlet
                    frozenset((cons_self - cons_other) & {'ETB'}),
