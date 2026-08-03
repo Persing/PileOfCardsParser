@@ -33,10 +33,16 @@ import corpus_harness as H
 from clause_pipeline import process_card, _NAME_SENTINEL
 from event_lattice import matches, explain
 from interceptor_scope import interceptors_for
+from trigger_scope import subject_scope, SELF
 
 #: What one card contributes to a chain.
 #:  produces  -- events its COST/ACTION clauses emit
 #:  consumes  -- events its TRIGGER clauses listen for
+#:  consumes_self -- the subset of `consumes` heard ONLY by a self-scoped
+#:               trigger ("When this creature enters"), with no other-scoped
+#:               trigger on the same card also listening for it. Such a
+#:               trigger fires on THIS card's event, so a producer can only
+#:               satisfy it by acting on this card -- see `_NEW_OBJECT`.
 #:  batch     -- consumers written "one or more X", which fire ONCE for a
 #:               simultaneous set rather than per object (T4). Carried as a
 #:               separate axis, never as an event subtype.
@@ -49,7 +55,43 @@ from interceptor_scope import interceptors_for
 Profile = namedtuple('Profile',
                      'name produces consumes batch interceptors '
                      'mana_out mana_in untaps needs_untap '
-                     'persists needs_fodder counter_lock')
+                     'persists needs_fodder counter_lock consumes_self '
+                     'copies_permanents')
+Profile.__new__.__defaults__ = (frozenset(), False)
+
+#: Producer events that bring a NEW object into existence rather than moving
+#: an existing one. These are the only ones a self-scoped consumer must
+#: refuse, and the distinction is the whole content of the scope fix:
+#:
+#:   Animate Dead -> Massacre Wurm (ETB)   REAL. `PUT_ONTO_BATTLEFIELD` moves
+#:       an existing chosen card, and that card can be the Wurm, so the Wurm's
+#:       own "When this creature enters" genuinely fires.
+#:   Krenko, Mob Boss -> Massacre Wurm     SPURIOUS. `TOKEN_CREATED` entails
+#:       ETB (event_lattice), but the object entering is a brand-new goblin.
+#:       It is not the Wurm and cannot trigger the Wurm's self-scoped ETB.
+#:
+#: So this is deliberately NOT "drop self-scoped consumers". That would delete
+#: the reanimation edge, which is exactly the interaction an aristocrats deck
+#: is built on. A sacrifice outlet likewise still reaches a self-scoped DIES,
+#: because sacrificing moves an existing permanent -- which is what makes the
+#: persist loop close at all.
+_NEW_OBJECT = frozenset({'TOKEN_CREATED'})
+
+#: ... but a token that is a COPY of something is not an unrelated new object.
+#: `Kiki-Jiki, Mirror Breaker` creates "a token that's a copy of target
+#: nonlegendary creature you control", and that token IS a copy of the target,
+#: so the target's own "When this creature enters" genuinely fires. Kiki-Jiki
+#: plus a self-ETB creature is the archetypal infinite combo, and treating all
+#: TOKEN_CREATED alike broke 109 of the eval's cycles -- Kiki-Jiki, Dino DNA,
+#: Astral Dragon, The Jolly Balloon Man, Flameshadow Conjuring, Preston.
+#:
+#: Measured before the pattern was written: 277 clauses pair `token` with a
+#: `copy of`, and the gap between them is exactly 10 characters at the median,
+#: p90 AND min -- "that's a" (248) and "that are" (19). A precise form beats a
+#: window, so this matches the templating rather than a character budget.
+_COPY_TOKEN = re.compile(
+    r"\btokens?\s+that(?:'s|\s+is|\s+are)\s+(?:a\s+)?(?:copy|copies)\s+of\b",
+    re.I)
 
 Edge = namedtuple('Edge', 'src dst event via entailed defeasible kind')
 
@@ -368,6 +410,13 @@ def profile_card(card):
     clauses = process_card(card['oracle_text'], is_spell=H.is_spell(card),
                            card_name=name)
     produces, consumes, batch = set(), set(), set()
+    # Tracked as two sets and differenced at the end, never decided per
+    # clause: a card can carry BOTH scopes for the same event (Massacre Wurm
+    # hears its own ETB and an opponent's creature dying), and any event some
+    # trigger hears in OTHER scope is reachable normally. Section 5 #10 --
+    # asking one question of a whole CARD pairs unrelated abilities.
+    heard_self, heard_other = set(), set()
+    copies_permanents = False
     mana_out = mana_in = 0
     untaps = needs_untap = False
     persists = needs_fodder = False
@@ -400,12 +449,24 @@ def profile_card(card):
             continue
         if cl['type'] in PRODUCER_TYPES:
             produces.update(evs)
+            # Read off the clause that actually emits TOKEN_CREATED, never off
+            # the whole card (section 5 #10). Card-level over-flagged 12
+            # Populate cards -- Coursers' Accord's tagged producer is "Create a
+            # 3/3 green Centaur creature token" and the copy lives in separate
+            # reminder text, which copies a creature TOKEN you control and so
+            # can never be a copy of some other card in the tuple anyway.
+            if 'TOKEN_CREATED' in evs and _COPY_TOKEN.search(span):
+                copies_permanents = True
         elif cl['type'] in CONSUMER_TYPES:
             consumes.update(evs)
             # "Whenever ONE OR MORE creatures die" -- a batch consumer.
             span = cl.get('text_span', '')
             if 'one or more' in span.lower():
                 batch.update(evs)
+            if subject_scope(span, name) == SELF:
+                heard_self.update(evs)
+            else:
+                heard_other.update(evs)
     # Keyword abilities that are whole engines (persist, undying, evoke,
     # exploit, modular). Same layer and same reasoning as granted abilities:
     # the emitter correctly tags `keyword: persist` and invents no events;
@@ -418,6 +479,12 @@ def profile_card(card):
                 kw_cons, kw_prod = KEYWORD_ENGINES[kw]
                 consumes |= kw_cons
                 produces |= kw_prod
+                # Every one of these listens for its OWN event: persist and
+                # undying on this creature dying, evoke and exploit on this
+                # creature entering. Costs nothing today (no NEW-OBJECT
+                # producer entails DIES) but it is what the keyword means, and
+                # it keeps exploit from reading a token as its own ETB.
+                heard_self |= kw_cons
             if kw in _BOUNDED_RETURN:
                 persists = True
     # Route B. Guarded on the cheap text test first -- this runs over the whole
@@ -428,7 +495,9 @@ def profile_card(card):
     return Profile(name, produces, consumes, batch,
                    tuple(interceptors_for(clauses, name)),
                    mana_out, mana_in, untaps, needs_untap,
-                   persists, needs_fodder, counter_lock)
+                   persists, needs_fodder, counter_lock,
+                   frozenset(heard_self - heard_other),
+                   copies_permanents)
 
 
 def build_profiles(cards):
@@ -466,9 +535,17 @@ def detect(profiles, step_limit=DEFAULT_STEP_LIMIT):
             if src.name == dst.name:
                 continue          # self-edges are not a multi-card chain
             for want in dst.consumes:
-                if not matches(src.produces, want, interceptors=pooled):
+                # A self-scoped trigger fires on THIS card's event, so the
+                # producer has to act on this card. Producers that mint a new
+                # object cannot, however the lattice entails them -- unless
+                # the new object is a COPY, which can be a copy of this card.
+                offered = (src.produces - _NEW_OBJECT
+                           if want in dst.consumes_self
+                           and not src.copies_permanents
+                           else src.produces)
+                if not matches(offered, want, interceptors=pooled):
                     continue
-                why = explain(src.produces, want, interceptors=pooled) or {}
+                why = explain(offered, want, interceptors=pooled) or {}
                 edges.append(Edge(src.name, dst.name, want,
                                   why.get('via'), why.get('entailed', False),
                                   why.get('defeasible', False), EDGE_EVENT))
