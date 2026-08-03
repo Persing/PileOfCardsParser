@@ -329,12 +329,14 @@ past the boundary. Measure the distribution.
 
 ## 8. Where to go next
 
-**Read section 9 first — it changes what "next" means.** Gate 2 of the
-interaction-signal sub-goal failed, which retires the two-tower recall
-experiment. Everything below is still live for the *verified explanation*
-consumer, which Gate 2 does not touch: low recall costs badges there, not
-correctness, and precision is what matters. Nothing below is worth doing to
-strengthen a learned recommender's features.
+**Read section 9 first — it changes what "next" means.** Gate 2 measured 1.160
+against a bar of 1.5, but the external cross-check shows that is a verdict on
+OUR COVERAGE: Spellbook-certified pairs score 4.006 on the identical machinery.
+Layer 4 is NOT retired. The highest-value work is now **coverage**, and it has
+a concrete target — the 690 certified pairs we miss carry more co-occurrence
+signal (3.233) than the ones we find (1.500). The FP-reduction items below are
+still right for the *verified explanation* consumer, but they are no longer the
+top priority for the recommender question.
 
 **That design call has been made (Nick, 2026-08-01): counter-based state locks
 are IN scope, trigger-meta effects are OUT.** A lock removes a loop's
@@ -386,6 +388,7 @@ been run. Reproduce with:
 ```bash
 python gate1_deck_density.py      # ~1 min
 python gate2_edge_lift.py         # ~10 min, 11.4M pairs
+python gate2_external_check.py    # ~12 min -- READ THIS BEFORE BELIEVING GATE 2
 ```
 
 **Deck source.** The doc names `killtest/decks/` (snek, staxtron, suffering).
@@ -428,55 +431,84 @@ The result is stable in every direction it was pushed: three estimators agree,
 all 55 decile cells land in 1.08–1.32 with none approaching 1.5, and all three
 edge kinds agree (event 1.173, resource 1.173, enable 1.065).
 
-**Section 3's objection was tested, not conceded.** It argues a null would be
-uninterpretable because missed edges pollute the no-edge baseline and deflate
-the ratio, making any measurement a lower bound. That is correct and it is
-quantifiable. Assuming the detector finds fraction r of truly-interacting pairs
-and that missed pairs lift exactly as hard as found ones:
+### Gate 2's failure is a verdict on OUR COVERAGE, not on the sub-goal
 
-| assumed recall | implied interacting pairs | share of all scored pairs | corrected ratio |
+**`gate2_external_check.py` — run this before drawing any conclusion from the
+1.160.** Section 3 argues a null would be uninterpretable at low recall. An
+earlier version of this file tried to bound that with a mixture model and
+concluded the failure was robust. **That conclusion was wrong**, and it was
+wrong because two of its inputs were guesses that turned out to be measurable.
+
+Commander Spellbook is human-curated, built with no reference to our
+vocabulary, and contributes 4,083 two-card variants: pairs certified by someone
+else to interact. Running the identical machinery with the edge label swapped
+for Spellbook membership — one sweep labelling every pair both ways, so the
+comparison is exact:
+
+| edge label | pairs | pooled lift | vs baseline |
 |---|---|---|---|
-| 90% | 1.34M | 12.1% | 1.156 |
-| 66% (measured LINKED) | 1.83M | 16.5% | 1.166 |
-| 50% | 2.41M | 21.8% | 1.179 |
-| 28% | 4.30M | 39.0% | 1.242 |
-| 20% | 6.03M | 54.6% | 1.354 |
-| 18% | 6.70M | 60.7% | 1.433 |
-| **16%** | 7.53M | **68.2%** | **1.597** |
+| our detector | 1,205,242 | 1.500 | 1.154 |
+| **Spellbook says combo** | 1,050 | **3.977** | **3.059** |
+| — both agree | 360 | 5.650 | 4.346 |
+| — **Spellbook yes, we MISS it** | 690 | **3.233** | **2.487** |
+| neither (baseline) | 9,832,185 | 1.300 | 1.000 |
 
-**The correction crosses 1.5 at about 17% recall, so the verdict is robust
-ABOVE that — not "throughout".** An earlier version of this section said it
-never reaches 1.5 "even at 20%", which is true but sits closer to the edge than
-the phrasing suggested.
+Stratified by popularity decile, which is what the gate scores:
 
-**What rules out sub-17% is the third column, NOT our own recall figure.**
-Arguing "LINKED recall is 66%, so r is high" would be weak and near-circular:
-that 66% is measured on curated Spellbook combo variants — tuples already known
-to interact — and the detector's vocabulary is one family plus mana/untap, so
-pairwise recall over ALL mechanical interaction could genuinely be far lower.
-The real bound is that r = 16% implies **~68% of all pairs of the 4,778
-most-played cards mechanically interact**, i.e. two random staples interact two
-times in three. That is not credible. Independently, `Lb >= 0` bounds r at
-**>= 12.4%**: below that the implied baseline lift for NON-interacting pairs is
-negative, which is impossible.
+| arm | stratified ratio | coverage |
+|---|---|---|
+| our detector | 1.160 | 100% at every threshold |
+| Spellbook, min_cell=30 | 3.163 | 26% |
+| Spellbook, min_cell=15 | 3.588 | 81% |
+| Spellbook, min_cell=10 | 3.876 | 97% |
+| **Spellbook, min_cell=5** | **4.006** | **100%** |
 
-**Soft spot, untested:** the model assumes missed pairs lift exactly as hard as
-found ones. If the interactions the detector cannot see are ones players pair
-less deliberately the correction shrinks; if more, it grows. Nobody has measured
-which.
+The ratio RISES as cell coverage rises, so the thin-cell reading is the
+conservative one. **Interaction knowledge clears 1.5 by 2-2.7×. Ours does not.**
+
+**Three measurement errors this exposed, all in the earlier write-up:**
+
+1. **r is 34.3%, not 66%.** Of 1,050 certified pairs where both cards are
+   commonly played, we find an edge for 360. And LINKED recall on 2-card
+   variants is **30.4%**, against 66.9% on all variants — three-card variants
+   get more chances to throw any edge, so the headline overstated the pairwise
+   unit Gate 2 actually sweeps. 30.4% sits right at the ~28% the doc cited.
+2. **"Missed pairs lift as hard as found ones" is false.** Measured: the pairs
+   we miss lift **3.233** against our found pairs' 1.500 — more than double.
+   That assumption was load-bearing for the whole sensitivity argument and it
+   was flagged as "could move either way". It moved decisively one way.
+3. **The first cross-check run mis-stratified its own Spellbook arm.** `cells`
+   is keyed by (decile, ours, spellbook), so selecting "Spellbook" without
+   merging across `ours` left two half-size cells per decile, both under the
+   threshold — 2 cells and 7% of the arm, reported as 2.120. Section 5 #10's
+   shape a fourth time: a filter applied at the wrong granularity. Merged
+   first, it is 4.006 at full coverage.
 
 ### What this does and does not say
 
-It does **not** say the edges are wrong — Layer 1 closed that, and Gate 1
-confirms the structure is dense inside real decks. It says a mechanical edge
-raises deck co-occurrence about **16%** over popularity-matched pairs: real,
-consistently positive in all 55 strata, and roughly a third of the pre-
-registered bar. Per the doc's own decision rule, that retires Layer 4 (the
-two-tower recall experiment) without building it, which is exactly the
-asymmetry the gates were ordered for.
+It does **not** retire Layer 4. The earlier version of this section said it
+did; that was wrong. The sub-goal asks whether real interaction knowledge makes
+a stronger signal, and the Spellbook arm answers **yes** — 4.006 against a bar
+of 1.5. What Gate 2 measured is that OUR edges carry about 16% of that, which
+is a coverage result.
 
-Two honest limits on the negative. Co-occurrence is a proxy for what a
-recommender wants (recall of a held-out card), not the thing itself — the gate
-was chosen because it is cheap, not because it is equivalent. And deck lists
-record what players *built*, so a pair that interacts mechanically but is not
-yet common practice reads as no signal here.
+**So the coverage work section 3 called a precondition is now indicated rather
+than optional, and it has a target:** the 690 certified pairs we miss, which
+carry more signal (3.233) than the ones we find (1.500).
+
+Three honest limits on the positive:
+
+- **Spellbook is a database players read.** Some of that co-occurrence is
+  players copying a published list, not mechanics predicting assembly. For a
+  recommender predicting what people build that is arguably the target rather
+  than a confound, but the mechanism is not purely mechanical and should not be
+  described as if it were.
+- **Spellbook catalogues CLOSED infinite loops**, a much narrower and more
+  deliberately assembled relation than "these two cards interact". It is
+  plausibly an UPPER bound on what broader interaction knowledge buys.
+- Only **26%** of Spellbook pairs have both cards in ≥20 decks, so the scored
+  subset is the popular one — likely the most deliberately assembled.
+
+Co-occurrence also remains a proxy for what a recommender wants (recall of a
+held-out card), chosen because it is cheap rather than because it is
+equivalent. That caveat survives the reversal unchanged.
