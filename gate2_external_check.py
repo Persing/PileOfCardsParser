@@ -191,7 +191,13 @@ def main(argv):
     both = group(lambda o, s: o and s)
     sb_not_ours = group(lambda o, s: s and not o)
 
-    print(f"\n  {'group':<34} {'pairs':>10} {'pooled lift':>12} {'vs neither':>11}")
+    # Sum(observed) and Sum(expected) are printed rather than only their ratio,
+    # because every downstream claim about "recovering the missed pairs" is a
+    # statement about how those sums COMBINE. A.4 answered that with
+    # count-proportional weights; with the sums in hand it is exact arithmetic,
+    # and the exact version is computed below.
+    print(f"\n  {'group':<34} {'pairs':>10} {'sum(co)':>12} {'sum(exp)':>12} "
+          f"{'pooled lift':>12} {'vs neither':>11}")
     base = pooled(neither)
     for label, c in (('our detector says edge', ours_only),
                      ('SPELLBOOK says combo', sb_only),
@@ -201,8 +207,25 @@ def main(argv):
         if not c['n']:
             print(f"  {label:<34} {0:>10}          (none)")
             continue
-        print(f"  {label:<34} {c['n']:>10,} {pooled(c):>12.3f} "
-              f"{pooled(c)/base:>11.3f}")
+        print(f"  {label:<34} {c['n']:>10,} {c['co']:>12,.0f} {c['exp']:>12,.1f} "
+              f"{pooled(c):>12.3f} {pooled(c)/base:>11.3f}")
+
+    # A.4's load-bearing claim, exactly rather than by proportional weights:
+    # if coverage work recovered EVERY missed certified pair into our arm,
+    # where would pooled lift land?
+    rec_co = ours_only['co'] + sb_not_ours['co']
+    rec_exp = ours_only['exp'] + sb_not_ours['exp']
+    rec = rec_co / rec_exp if rec_exp else float('nan')
+    print(f"\n  A.4 CHECK -- recover ALL {sb_not_ours['n']:,} missed certified "
+          f"pairs into our arm:")
+    print(f"    pooled lift {pooled(ours_only):.4f} -> {rec:.4f}   "
+          f"(ratio vs baseline {pooled(ours_only)/base:.4f} -> {rec/base:.4f})")
+    print(f"    exp-weight share of the recovered pairs: "
+          f"{100*sb_not_ours['exp']/rec_exp:.4f}%  "
+          f"(count share {100*sb_not_ours['n']/(ours_only['n']+sb_not_ours['n']):.4f}%)")
+    print(f"    A.4 said 'nothing at the third decimal'. That is now exact,"
+          f"\n    and the exp-weight share is the honest version of the count"
+          f"\n    ratio it used -- they differ when certified pairs skew popular.")
 
     # stratified, same construction as Gate 2
     def stratified(pred, label=None, min_cell=30):
@@ -254,11 +277,32 @@ def main(argv):
     s_ours = stratified(lambda o, s: o, 'our detector')
     s_sb = stratified(lambda o, s: s, 'Spellbook')
     print(f"\n  Same, with a threshold the ~1k Spellbook arm can actually fill."
-          f"\n  Our arm is 1.2M pairs and is unaffected by the choice; reported"
+          f"\n  Our arm is ~900k pairs and is unaffected by the choice; reported"
           f"\n  at both so the sensitivity to it is visible rather than picked:")
     for mc in (15, 10, 5):
         stratified(lambda o, s: s, f'Spellbook@{mc}', min_cell=mc)
     stratified(lambda o, s: o, 'our detector', min_cell=5)
+
+    # ── TASK 0: the split, stratified ────────────────────────────────────
+    #
+    # "Conditional on being a certified combo, the ones we CATCH lift harder
+    # than the ones we MISS" has been carried as pooled-only since A.4, with an
+    # explicit note not to lean on it until stratified. This is that check.
+    #
+    # Both arms are small (325 and 725), so the threshold matters far more here
+    # than it does for our 900k arm. Reported across the full ladder with
+    # coverage, exactly as A.3 does -- if the two arms cross over as coverage
+    # rises, or if either only holds at a threshold that keeps a quarter of its
+    # pairs, the claim does not survive and should be struck rather than
+    # hedged.
+    print(f"\n  TASK 0 -- the caught/missed split, STRATIFIED")
+    print(f"  Pooled says caught {pooled(both):.3f} vs missed "
+          f"{pooled(sb_not_ours):.3f}. Does it hold per-decile?")
+    for mc in (30, 15, 10, 5, 3):
+        c = stratified(lambda o, s: o and s, f'caught@{mc}', min_cell=mc)
+        m = stratified(lambda o, s: s and not o, f'missed@{mc}', min_cell=mc)
+        if c == c and m == m and m:
+            print(f"                      -> caught/missed ratio {c/m:.3f}")
 
     # ── 3. agreement, i.e. r measured on certified pairs ─────────────────
     tp = agree[(True, True)]

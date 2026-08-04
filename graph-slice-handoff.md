@@ -834,7 +834,56 @@ the cull did **not** separate signal from noise; it removed edges of roughly
 average strength. If our edge population really is one strong stratum plus
 noise, these particular gates are not the axis that splits it. That is exactly
 what the per-stratum task measures properly, and this back-of-envelope should
-not be quoted as its answer.
+not be quoted as its answer. It is blind in two ways, not one: to the removed
+edges' popularity composition (a pooled lens), **and** to whether they were
+concentrated in particular strata — if the gates culled disproportionately from
+one stratum, an average of ~1.44 conceals the very structure task 4 looks for.
+
+### Task 0 — the split, stratified, and the exact recovery arithmetic
+
+Run `python gate2_external_check.py`. Two things that had been carried
+provisionally since §A.4 are now settled.
+
+**1. Recovering every missed certified pair does nothing to pooled Gate 2 —
+exactly, not approximately.**
+
+```
+Σco / Σexp, our arm      1,105,988 / 726,846.2  = 1.5216
++ all 725 missed pairs   1,108,307 / 727,555.0  = 1.5233
+ratio vs baseline                  1.1674 -> 1.1688
+exp-weight share of the recovered pairs 0.0974%  (count share 0.0806%)
+```
+
+Fourth decimal, not third. Certified pairs do carry ~1.2× their count in
+expectation weight — they skew popular, per §A.6 — but the effect is
+negligible, so §A.4's count-proportional shortcut was sound. **Pooled Gate 2
+over all our edges is unre-passable by coverage work. Settled.**
+
+**2. "The detector preferentially catches the strongest combos" SURVIVES, at
+roughly two thirds of the magnitude it was carried at.**
+
+| min_cell | caught | missed | ratio | coverage caught / missed |
+|---|---|---|---|---|
+| 30 | — | 2.344 | — | 0% / 14% |
+| 15 | 4.424 | 2.889 | 1.531 | 16% / 52% |
+| 10 | 3.851 | 3.401 | 1.132 | 48% / 85% |
+| 5 | 4.376 | 3.580 | **1.222** | 88% / 99% |
+| 3 | 4.463 | 3.657 | **1.220** | 94% / 100% |
+
+The test was registered before the run: survives only if caught/missed stays
+above 1 at thresholds retaining most of both arms. It does — positive at every
+computable threshold, never inverting, stable at ~1.22 where both arms are
+nearly whole. **But pooled said 5.780 / 3.272 = 1.77.** Stratification pulls
+caught down and missed up, so most of the pooled gap was popularity
+composition, which is what a pooled figure cannot see. **Quote 1.22, not 1.77.**
+
+**3. The finding underneath both, and the sharpest statement of dilution yet.**
+Certified pairs lift 3.7–4.5 whether we catch them or not, against our own
+arm's 1.165 stratified / 1.522 pooled. Back the 325 certified pairs out of our
+arm and the remaining **898,241 edges pool to 1.5200**, against 1.5216 with
+them in. Certified pairs are **0.036% of our arm by count and 0.038% by
+weight** — a rounding error inside our own adjacency. Whatever our 1.52 is made
+of, it is not certified interaction.
 
 `subgoal-interaction-signal.md` asked whether real interaction knowledge makes
 a stronger learning signal for a recommender, and pre-registered two cheap
