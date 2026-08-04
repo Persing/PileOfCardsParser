@@ -877,6 +877,56 @@ nearly whole. **But pooled said 5.780 / 3.272 = 1.77.** Stratification pulls
 caught down and missed up, so most of the pooled gap was popularity
 composition, which is what a pooled figure cannot see. **Quote 1.22, not 1.77.**
 
+### Task 2a — the constituent-pair probe: a GRADIENT, not a cliff
+
+`python gate2a_constituent_probe.py`. The 40,046 three-card variants yield
+47,780 distinct constituent pairs, 47,388 after removing those that are
+themselves two-card combos — pairs certified to co-participate in a real
+interaction **without being a closed loop**. 12,649 have both cards in ≥20
+decks, so this arm is ~12× the certified arm.
+
+| population | pairs | pooled | stratified (100% coverage) |
+|---|---|---|---|
+| two-card certified | 1,050 | 3.977 | **3.993** |
+| **constituent of a 3-card combo** | 12,649 | 2.820 | **2.481** |
+| our detector | 898,566 | 1.522 | **1.167** |
+| baseline (no label at all) | 10,130,011 | 1.302 | 1.000 |
+
+**The registered middle band.** The bands were fixed in the script docstring
+before the run: ~3.5–4.0 meant closed loops carry nothing special, ~1.1–1.5
+meant they carry everything, ~1.5–3.5 meant a gradient. **2.481 is decisively
+the gradient** — nowhere near either edge.
+
+Consequences:
+
+1. **§A.6's upper-bound caveat is half right.** Closed loops *are* special —
+   a looser relation loses ~38% of the lift. But a broad "these cards
+   co-participate in an interaction" relation still scores **2.481, well clear
+   of the 1.5 bar**. So the achievable ceiling for broader interaction
+   knowledge is not 3.99, and it is not 1.5 either; ~2.5 is a defensible target
+   for a relation that does not require closure.
+2. **The coverage brief changes.** Task 3 assumed the target was "recover the
+   725 missed certified pairs". The gradient says closure itself carries
+   signal, so the target is edges *nearer the closed-loop end* — a different
+   brief than "more edges", and it should reprice the autopsy's categories.
+3. **A methodological correction, retroactive.** The constituent arm is flat
+   across every threshold (2.479 / 2.481 / 2.481 / 2.481, 100% coverage at all
+   four rungs) because it is well powered. The certified arm's climb from
+   3.153@30 to 3.993@5 was therefore **thin-cell noise, not a real property**.
+   Quote 3.993, the 100%-coverage rung. §A.3's "the ratio rises with coverage"
+   reads as a finding; it was an artifact of a 1,050-pair arm.
+4. **The detector again catches the stronger ones, mildly.** Among constituent
+   pairs: caught 3.198 vs missed 2.615 pooled, ratio **1.223** — the same ~1.22
+   as the certified split. Consistent across two independent populations.
+
+**And the diagnostic that matters most for task 4.** Only **0.46%** of our arm
+(4,159 of 898,566 pairs) carries any Spellbook label at all. The other
+**894,407 edges pool at 1.507 against a 1.302 baseline — 1.157×.** Real, broad,
+weak, and almost entirely uncertified. That is the population task 4 has to
+characterise, and it is now bracketed from both sides: not noise (it beats
+baseline), not certified interaction (0.46%), not closure-shaped (constituents
+are only 1.4% of it).
+
 **3. The finding underneath both, and the sharpest statement of dilution yet.**
 Certified pairs lift 3.7–4.5 whether we catch them or not, against our own
 arm's 1.165 stratified / 1.522 pooled. Back the 325 certified pairs out of our
