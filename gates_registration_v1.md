@@ -1,0 +1,122 @@
+# Post-Coverage Gates — Registration v1 (FROZEN)
+
+**Registered 2026-08-03, before task 2a, task 4 and task 3 were run.**
+Ratified by Nick. Baselines measured at `f8e5ca4` (merged detector).
+Supersedes Gate 2's retirement function, per `subgoal-interaction-signal.md`
+§7 and Addendum B.
+
+These gates exist because pooled Gate 2 is **structurally unre-passable by
+coverage work** — settled by exact arithmetic in §A.8, not argued. Recovering
+every missed certified pair moves pooled lift 1.5216 → 1.5233. A replacement
+gate has to judge something undiluted.
+
+**Nothing below may be revised after seeing task 2a, 4 or 3.** The whole point
+of registering now is that all three inform how achievable these numbers are.
+A change to the *detector* requires re-measuring the baselines (the Task −1
+rule) but does **not** license changing the thresholds.
+
+---
+
+## 1. r-gate
+
+**Population — fixed, named explicitly, never redefined.**
+The **1,050** two-card Commander Spellbook variants with both cards appearing
+in ≥20 decks of `archidekt_census_popular.jsonl`. This is the population
+`gate2_external_check.py` §3 scores. It is frozen. If the constituent-pair
+probe (task 2a) motivates a gate on a broader population, that is a **new
+registration with its own number**, never an amendment to this one — the
+probe must not be allowed to redefine this gate's denominator after the fact.
+
+**Metric.** Fraction of that population for which `detect()` returns ≥1 edge.
+
+**Baseline.** r = **31.0%** (325 / 1,050) at `f8e5ca4`.
+(Pre-merge it was 34.3%; the merge traded pairwise breadth for precision.)
+
+**PASS: r ≥ 50%.**
+
+Rationale, recorded so a later reader can judge the choice rather than inherit
+it: 50% is a ~60% relative gain on the baseline and means the majority of
+certified pairs are found. It is deliberately **below** what §3's
+statistical-power argument would want for an interpretable null — this gate
+decides whether Layer 4 is worth *running*, not whether it will have full
+power. A higher bar (65%) risks retiring Layer 4 for scope reasons rather than
+signal reasons, which is §6's denominator error in gate form.
+
+## 2. Stratum-gate
+
+**PASS: at least one NAMED stratum with stratified lift ≥ 1.5 covering ≥ 15%
+of the 1,050 certified pairs (≥ 158 pairs).**
+
+**Ceiling, noted at registration:** Y is hard-bounded above by r — a stratum
+cannot cover more certified pairs than the detector catches at all. At
+r = 31.0% the ceiling is 31%, so Y = 15% asks the strong stratum to be roughly
+half of what we currently catch. A stratum narrower than that is a curiosity,
+not a basis for the weighted adjacency §4 contemplates.
+
+**Named strata — fixed NOW, before task 4, so the claim cannot be
+retrofitted.** Task 4 reports **every** one of these, flattering or not:
+
+- **By kind:** `event`, `resource`, `enable`
+- **By (kind, event)**, the taxonomy the merged detector actually emits:
+  `event/ETB`, `event/DIES`, `event/PUT_INTO_GRAVEYARD`,
+  `event/LEAVES_BATTLEFIELD`, `event/DAMAGE_DEALT`, `event/DRAW`,
+  `event/SACRIFICE`, `event/LIFE_GAINED`, `event/DISCARD`, `event/LIFE_LOST`,
+  `event/PUT_ONTO_BATTLEFIELD`, `resource/MANA`, `enable/UNTAP`,
+  `enable/FODDER`
+- **By entailment:** `event`-direct vs `event`-lattice-entailed
+  (~6,987 / 4,875 on a 400k-pair sample)
+
+**Method.** Stratified lift against the `neither` baseline, merged-cell keying
+(arm merged before thresholding — the §A.3 bug), reported across the
+`min_cell` ladder with coverage at each rung, exactly as §A.3 does.
+
+## 3. Registered prediction for task 4 — dispersion, not labels
+
+The earlier form ("non-quality strata near ~1.3") is **superseded**: it named
+no strata in advance, so after the sweep any low result could be relabelled
+"non-quality" and scored a hit. Registered instead:
+
+> Over named strata holding **≥5% of our arm**:
+> - **Dilution model:** at least one such stratum lifts **≥ 1.5** AND at least
+>   one lifts **≤ 1.3**.
+> - **Uniform-weak model:** all such strata fall within **[1.4, 1.6]**.
+
+These are mutually exclusive and jointly cover the outcomes that matter. The
+uniform result is a **clean miss for the dilution model** and removes the basis
+for weighted adjacency in §4. Neither can be rescued by relabelling.
+
+**Already excluded before the sweep, by §A.8's arithmetic:** a
+*certified-combo-shaped* strong stratum. The ~898k non-certified edges pool at
+1.520 against a 1.303 baseline, and backing the 325 certified pairs out of the
+arm moves it only 1.5216 → 1.5200. So if a strong stratum exists it is on some
+**other** axis. Task 4 is therefore not only "does a strong stratum exist" but
+the first direct look at what our edge relation actually captures.
+
+## 4. Retirement clause
+
+The gates replace Gate 2's retirement function, not only its pass function.
+Evaluated after coverage work:
+
+| r-gate | stratum-gate | outcome |
+|---|---|---|
+| fail | fail | **Layer 4 RETIRED.** Neither enough coverage to make a null interpretable, nor a stratum worth handing a model. |
+| pass | fail | **Layer 4 runs, binary adjacency only.** Weighted adjacency (§4) is off the table — no stratum earned the weight. |
+| fail | pass | **Layer 4 DEFERRED, not retired.** The representation has something; the experiment lacks power. Returns to coverage work with the stratum as the target. |
+| pass | pass | **Layer 4 runs, weighted adjacency permitted.** |
+
+**Unconditional, per §4:** any Layer 4 run carries three arms — baseline /
+tags-only control / tags+edges. A positive result without the tags-only arm
+cannot be attributed to the graph and does not count.
+
+**Unconditional, per §5:** recall only. Nothing here may be aggregated into a
+deck-level vector and used as a strategy-distance metric. That is the falsified
+probe (`Producer_Consumer_Graph_GoNoGo_v1.md`, NO-GO 2026-06-06).
+
+## 5. What would invalidate this registration
+
+- **A detector change.** Re-measure r and the stratum lifts (Task −1's rule:
+  re-measure every baseline a gate references after any change to the system
+  the gate measures). Thresholds stay.
+- **A change to the deck corpus or the ≥20-deck eligibility rule.** That
+  redefines the fixed population; a new registration is required.
+- Nothing else. In particular, task 2a's result does not license touching §1.
