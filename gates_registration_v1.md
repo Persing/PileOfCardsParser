@@ -19,13 +19,34 @@ rule) but does **not** license changing the thresholds.
 
 ## 1. r-gate
 
-**Population — fixed, named explicitly, never redefined.**
-The **1,050** two-card Commander Spellbook variants with both cards appearing
-in ≥20 decks of `archidekt_census_popular.jsonl`. This is the population
-`gate2_external_check.py` §3 scores. It is frozen. If the constituent-pair
-probe (task 2a) motivates a gate on a broader population, that is a **new
-registration with its own number**, never an amendment to this one — the
-probe must not be allowed to redefine this gate's denominator after the fact.
+**Population — FROZEN AS AN ARTIFACT, not a recipe (amended 2026-08-04).**
+
+> `gate_population_v1.json` — 1,050 pairs
+> sha256 `e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e`
+>
+> **Any script computing gate arithmetic MUST load this file. Re-deriving the
+> population from its recipe is not permitted.**
+
+The recipe that produced it, for provenance only: two-card Commander Spellbook
+variants with both cards appearing in ≥20 decks of
+`archidekt_census_popular.jsonl`, minus the pairs whose colour-identity-legal
+universe leaves `nA`, `nB` or `nm` at zero. That last clause is why the recipe
+is no longer authoritative: **A.5 instance #6** re-executed
+"certified, both ≥20 decks" in a context that skipped it and scored 1,060
+pairs against this gate's 1,050 — r printed 30.9% instead of 31.0%, gate
+arithmetic 530/328/202 instead of 525/325/200.
+
+That error was caught by §4a's checklist and *not prevented* by it, because a
+checklist runs at review time while this class is committed at construction
+time. Freezing the artifact makes the wrong population unrepresentable rather
+than merely detectable. **A recipe re-derives; an artifact just is.**
+
+Instance #5's lesson was *register the statistic and its scale*. Instance #6's
+is **registered populations are files, not descriptions.**
+
+If the constituent-pair probe (task 2a) motivates a gate on a broader
+population, that is a **new registration with its own artifact and its own
+number**, never an amendment to this one.
 
 **Metric.** Fraction of that population for which `detect()` returns ≥1 edge.
 
