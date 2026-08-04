@@ -801,13 +801,40 @@ NO-GO 2026-06-06). Flag drift toward it rather than quietly attempting it.
 
 ## 9. The interaction-signal sub-goal: Gate 1 PASS; Gate 2's 1.160 is a COVERAGE verdict
 
-**Numbers in this section were measured on the `producer-consumer-slice` line
-BEFORE the branch merge in §2.** They are not stale in direction — the external
-cross-check's conclusion is unaffected — but every figure that depends on the
-detector (our 1.159 arm, r = 34.3%, the 690 misses) will move now that cycle
-recall is 24.5% rather than 19.1%. Re-measuring `r` on the merged detector is
-the first task in the queue, and no gate should be registered against 34.3%
-until that lands.
+**Numbers in the body of this section were measured on the
+`producer-consumer-slice` line BEFORE the branch merge in §2. Re-measured on
+the merged detector, they are:**
+
+| quantity | pre-merge | merged |
+|---|---|---|
+| our arm | 1,205,242 pairs | **898,566** (−25%) |
+| our pooled lift | 1.500 (1.154×) | **1.522 (1.167×)** |
+| our stratified | 1.160 | **1.165** |
+| **r on certified pairs** | 34.3% (360/1,050) | **31.0% (325/1,050)** |
+| pairs we miss | 690 @ 3.233 | **725 @ 3.272** |
+| both agree | 360 @ 5.650 | **325 @ 5.780** |
+| Spellbook arm | 3.977 / 3.163→4.006 | **3.977 / 3.148→3.988** |
+| 2-card LINKED recall | 30.4% | **28.7%** |
+
+**The conclusion is unchanged and stable**: interaction knowledge 3.99, our
+edge set 1.165. The Spellbook arm is an external label and does not move with
+our detector at all.
+
+**But `r` went DOWN, 34.3% → 31.0%, while cycle recall went UP 19.1% → 24.5%.**
+The merge made the detector more selective — it removed ~306k edges, and 35 of
+those sat on certified pairs. 2-card LINKED recall fell with it. Registering an
+r-gate as "improve on the measured 34.3%" would have used a baseline that no
+longer exists, in the wrong direction. Use **31.0%**.
+
+**A first, provisional reading on the noise hypothesis, flagged as arithmetic
+rather than measurement.** The merge culled 25% of the arm and pooled lift rose
+only 1.500 → 1.522. Back-solving with exp weights assumed proportional to
+counts puts the removed edges at ~1.44 against the ~1.52 that stayed — i.e.
+the cull did **not** separate signal from noise; it removed edges of roughly
+average strength. If our edge population really is one strong stratum plus
+noise, these particular gates are not the axis that splits it. That is exactly
+what the per-stratum task measures properly, and this back-of-envelope should
+not be quoted as its answer.
 
 `subgoal-interaction-signal.md` asked whether real interaction knowledge makes
 a stronger learning signal for a recommender, and pre-registered two cheap
