@@ -405,15 +405,30 @@ def _supplies_of(card, persists):
         out.append(Supply(PERSIST, _subtypes(card), frozenset({'nontoken'}),
                           1, True))
     for line in card['oracle_text'].split('\n'):
+        # A COPY token is read off the LINE, not the token phrase, because
+        # `_TOKEN_PHRASE` stops at the noun: Kiki-Jiki's "Create a token that's
+        # a copy of target nonlegendary creature you control" yields
+        # group(2) == "token", which carries no 'creature' and is dropped by
+        # the filter below -- so Kiki supplied nothing at all.
+        #
+        # DELIBERATELY OUTSIDE the repeatability guard. `_token_line_repeatable`
+        # asks whether ONE card can fire this every pass; in a two-card combo
+        # the repeatability comes from the PARTNER. Dualcaster Mage copies
+        # Twinflame, which re-creates the token, so Twinflame's one-shot line is
+        # repeatable *in that loop* while being unrepeatable alone. Gating COPY
+        # on it asked "is this card an engine" when the question is "do these
+        # two close a loop" -- the repeatable-gate lesson (§6) inverted, and it
+        # cost every Dualcaster/Twinflame-class combo in the eval set.
+        #
+        # The one-shot-ness is not discarded, it is moved to where it belongs:
+        # `bounded`, which is exactly the "returns a body ONCE" axis persist
+        # already uses. So `_reenters` sees the COPY route (the token really
+        # does re-enter dst, firing its ETB) while `_body_edge` still refuses a
+        # one-shot body unless something in the tuple locks it.
+        if _COPY_TOKEN.search(line):
+            out.append(Supply(COPY, frozenset(), frozenset({'token'}), 1,
+                              not _token_line_repeatable(line)))
         if _token_line_repeatable(line):
-            # A COPY token is read off the LINE, not the token phrase, because
-            # `_TOKEN_PHRASE` stops at the noun: Kiki-Jiki's "Create a token
-            # that's a copy of target nonlegendary creature you control" yields
-            # group(2) == "token", which carries no 'creature' and was dropped
-            # by the filter below -- so Kiki supplied nothing at all.
-            if _COPY_TOKEN.search(line):
-                out.append(Supply(COPY, frozenset(), frozenset({'token'}),
-                                  1, False))
             for m in _TOKEN_PHRASE.finditer(line):
                 span = m.group(2)
                 if 'creature' not in span.lower():
