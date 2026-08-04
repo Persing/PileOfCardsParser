@@ -30,7 +30,7 @@ Layer 4. It fixes the decision rule for one number.
 
 | placeholder | value |
 |---|---|
-| **[P-0]** corpus | `archidekt_census_popular.jsonl`, 5,000 decks, card-name keyed |
+| **[P-0]** corpus | `archidekt_census_popular.jsonl`, 5,000 decks, card-name keyed, **10 ≤ cards ≤ 150** (see Amendment 1) |
 | **[P-1]** split | deck-level random holdout, **seed 42**, no card split across the boundary |
 | **[P-2]** ratio | **80 / 20** |
 | **[P-4]** metric | **recall@10**, masked-item level, colour-identity-legal candidate pool |
@@ -138,6 +138,35 @@ all three required labels:
 - **scale** — counts, on the full training 80% of `archidekt_census_popular.jsonl`;
   1.0 = one deck
 - **population** — held-out items whose certified pair falls below `c*_applied`
+
+## Amendment 1 — upper deck-size cap (2026-08-04, BEFORE the run)
+
+Recorded as an amendment rather than a silent edit, because this document was
+already committed (`0c758e6`) when the issue was found.
+
+**What changed.** The corpus filter was `≥10 cards` (matching
+`gate2_edge_lift.py`). It is now **10 ≤ cards ≤ 150**.
+
+**Why.** The census contains binder/collection entries, not decks: p99 = 280
+card names, max = 1,958. Neither `gate1_deck_density.py` nor
+`gate2_edge_lift.py` caps deck size, so there was no precedent to inherit.
+Incidence here is **binary**, so a binder adds at most 1 to any pair's count —
+the distortion is not proportional to its size. But binders still (a)
+systematically inflate the counts of *low-count* pairs, which is exactly the
+regime in which the knee is determined, and (b) would generate masked-card
+evaluation items out of 1,958-card collections, which is not the task [P-4]
+describes.
+
+**Basis for the value, structural not tuned.** A legal Commander deck is 100
+cards; 150 is 1.5× that, allowing slack for maybeboard and double-faced noise.
+Excludes 330 of 4,982 decks (6.6%). The tighter of the two candidates was
+chosen deliberately, accepting the sample loss on an already-sparse corpus in
+exchange for a cleaner one.
+
+**Legitimacy.** Declared before `gate5_cooccur_saturation.py` was run and
+before any curve, bin count or `c*` existed. No decision rule above is touched:
+bin edges, Â, the knee criterion, both fallbacks and the units guard are
+unchanged.
 
 ## What would invalidate this pre-registration
 
