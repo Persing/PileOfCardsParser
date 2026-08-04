@@ -1,0 +1,102 @@
+{
+ "registered": "2026-08-04, pre-patch, baseline detector 78a74cf",
+ "source": "gate3c simulation: ENTAILMENTS appended, detect() replayed",
+ "population": "gate_population_v1.json",
+ "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e",
+ "predicate": "event_lattice entailment ('DAMAGE_DEALT','DAMAGE_TAKEN', defeasible)",
+ "note": "THE registered set. Scoring MUST load this file (A.5 #7).",
+ "baseline_caught": 418,
+ "predicted_n": 19,
+ "predicted_r": 0.4162,
+ "fp_baseline": {
+  "cycle_fp": 8,
+  "cycle_trials": 3000,
+  "cycle_tp": 0.251,
+  "linked_fp": 0.12,
+  "linked_tp": 0.721,
+  "linked_ratio": 0.17
+ },
+ "fp_limits": {
+  "cycle_fp_max": 8,
+  "linked_ratio_max": 0.2
+ },
+ "predicted": [
+  [
+   "Aetherflux Reservoir",
+   "Brash Taunter"
+  ],
+  [
+   "Barbed Servitor",
+   "Dawnsire, Sunstar Dreadnought"
+  ],
+  [
+   "Blasphemous Act",
+   "Repercussion"
+  ],
+  [
+   "Boros Charm",
+   "Boros Reckoner"
+  ],
+  [
+   "Boros Reckoner",
+   "Dawnsire, Sunstar Dreadnought"
+  ],
+  [
+   "Boros Reckoner",
+   "Fire Covenant"
+  ],
+  [
+   "Brash Taunter",
+   "Dawnsire, Sunstar Dreadnought"
+  ],
+  [
+   "Brash Taunter",
+   "Fire Covenant"
+  ],
+  [
+   "Dawnsire, Sunstar Dreadnought",
+   "Pain for All"
+  ],
+  [
+   "Dawnsire, Sunstar Dreadnought",
+   "Screaming Nemesis"
+  ],
+  [
+   "Dawnsire, Sunstar Dreadnought",
+   "Stuffy Doll"
+  ],
+  [
+   "Dawnsire, Sunstar Dreadnought",
+   "Wrathful Raptors"
+  ],
+  [
+   "Dawnsire, Sunstar Dreadnought",
+   "Wrathful Red Dragon"
+  ],
+  [
+   "Fire Covenant",
+   "Screaming Nemesis"
+  ],
+  [
+   "Fire Covenant",
+   "Stuffy Doll"
+  ],
+  [
+   "Fire Covenant",
+   "Wrathful Raptors"
+  ],
+  [
+   "Fire Covenant",
+   "Wrathful Red Dragon"
+  ],
+  [
+   "Goblin Bombardment",
+   "Polyraptor"
+  ],
+  [
+   "Star of Extinction",
+   "Wrathful Red Dragon"
+  ]
+ ],
+ "sha256": "744f04c302761720df3e15b83ff2bfb1a6dfab8736ea82a4872922a0caa5d064"
+}

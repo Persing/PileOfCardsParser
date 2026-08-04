@@ -202,6 +202,19 @@ ENTAILMENTS = [
     # asserted.
     ('DAMAGE_DEALT', 'LIFE_LOST', 'CR 120.3a', True),
 
+    # The same event seen from its two ends. `PUT_ONTO_BATTLEFIELD` and `ETB`
+    # get to be an IDENTICAL ZoneChange term for exactly this reason; damage is
+    # not a zone change, so it cannot unify in the tuple and needs an edge.
+    #
+    # DEFEASIBLE for a TARGETING reason, not a rules one. That a source dealing
+    # damage means something is dealt damage is definitional. That it is dealt
+    # to THIS partner is a choice made in play -- Fire Covenant can aim
+    # anywhere -- so the chain is reported CONDITIONAL, never established.
+    ('DAMAGE_DEALT', 'DAMAGE_TAKEN',
+     'CR 120.1, but whether the consumer is the object dealt damage is game '
+     'state rather than card text',
+     True),
+
     # CR 506.5 / 509.1h. A creature declared as an attacker deals its combat
     # damage in the combat damage step -- unless it is blocked, removed first,
     # or has no power. Same shape as DAMAGE_DEALT => LIFE_LOST above: the usual
