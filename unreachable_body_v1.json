@@ -1,0 +1,115 @@
+{
+ "n": 26,
+ "sha256": "caae3f977cd91790a21f19b79c7d28a47898338e1a80b9eaecfafc4b2b8e7ac4",
+ "predicate": "An Aura or Equipment must attach to a permanent of some type; the other listed card is neither such a permanent nor able to put one onto the battlefield.",
+ "predicate_source": "gate3d_body_prereq_arm.needs_unlisted_body",
+ "derived_from": "gate_population_v1.json",
+ "note": "A derived annotation on the frozen population, NOT a revision of it. The r-gate denominator remains 1,050 per A.13. Generous on \"can be a body\", so this is a LOWER bound on unreachability and the ceiling it implies is an UPPER bound.",
+ "overlaps_persist_arm": [],
+ "pairs": [
+  [
+   "Aggravated Assault",
+   "Bear Umbra"
+  ],
+  [
+   "Aggravated Assault",
+   "Sword of Feast and Famine"
+  ],
+  [
+   "Aggravated Assault",
+   "The Reaver Cleaver"
+  ],
+  [
+   "Ashnod's Altar",
+   "Nim Deathmantle"
+  ],
+  [
+   "Barbarian Class",
+   "Breath of Fury"
+  ],
+  [
+   "Brass's Bounty",
+   "Mechanized Production"
+  ],
+  [
+   "Breath of Fury",
+   "Concordant Crossroads"
+  ],
+  [
+   "Breath of Fury",
+   "Fervor"
+  ],
+  [
+   "Breath of Fury",
+   "Fires of Yavimaya"
+  ],
+  [
+   "Breath of Fury",
+   "Frostcliff Siege"
+  ],
+  [
+   "Breath of Fury",
+   "Gimli's Reckless Might"
+  ],
+  [
+   "Breath of Fury",
+   "Helm of the Host"
+  ],
+  [
+   "Breath of Fury",
+   "Mass Hysteria"
+  ],
+  [
+   "Breath of Fury",
+   "Rising of the Day"
+  ],
+  [
+   "Caduceus, Staff of Hermes",
+   "Pariah"
+  ],
+  [
+   "Corrupted Conscience",
+   "Super State"
+  ],
+  [
+   "Dawnsire, Sunstar Dreadnought",
+   "Pain for All"
+  ],
+  [
+   "Dockside Extortionist",
+   "Mechanized Production"
+  ],
+  [
+   "Earthcraft",
+   "Squirrel Nest"
+  ],
+  [
+   "Freed from the Real",
+   "Mana Reflection"
+  ],
+  [
+   "Mana Reflection",
+   "Pemmin's Aura"
+  ],
+  [
+   "Mechanized Production",
+   "Old Gnawbone"
+  ],
+  [
+   "Phyresis",
+   "Super State"
+  ],
+  [
+   "Quietus Spike",
+   "Wound Reflection"
+  ],
+  [
+   "Super State",
+   "Tainted Strike"
+  ],
+  [
+   "The Reaver Cleaver",
+   "Time Sieve"
+  ]
+ ]
+}

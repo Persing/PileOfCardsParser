@@ -43,6 +43,11 @@ from eval_chain_detector import EVAL_PATH
 
 POP = 'gate_population_v1.json'
 UNREACHABLE = 'unreachable_prereq_v1.json'
+#: Step 3b's second structural class (Aura/Equipment with no body available in
+#: the pair). Optional so this script still runs before 3b has been built; when
+#: present it is UNIONED with A.13's arm, because both name pairs no true
+#: pairwise edge can reach.
+UNREACHABLE_BODY = 'unreachable_body_v1.json'
 
 #: A.13's predicate is a LOWER bound on unreachability (it detects the
 #: persist/undying shape only). Every "reachable" count below is therefore an
@@ -114,6 +119,14 @@ def main(argv):
     bad, sha = freeze_unreachable(pairs, by, idx)
     print(f"unreachable arm   : {len(bad):,} pairs -> {UNREACHABLE}")
     print(f"                    sha256 {sha}")
+    try:
+        b2 = json.load(open(UNREACHABLE_BODY, encoding='utf-8'))
+        extra = {tuple(p) for p in b2['pairs']} - bad
+        bad |= extra
+        print(f"     + body arm   : {b2['n']:,} pairs ({len(extra):,} new) "
+              f"-> {UNREACHABLE_BODY}")
+    except FileNotFoundError:
+        print(f"     (no {UNREACHABLE_BODY} yet -- A.13's arm only)")
 
     caught = [p for p in pairs
               if CD.detect([profiles[p[0]], profiles[p[1]]])['edges']]
