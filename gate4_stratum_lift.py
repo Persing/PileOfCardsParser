@@ -72,6 +72,23 @@ STRATUM_GATE_COVER = 0.15          # of the 1,050 certified pairs
 #: Note `event/TOKEN_CREATED` is absent from the registration's list and is
 #: therefore ineligible too, which matches how §A.10 already handled it: quoted
 #: as an exploratory finding, explicitly outside the registered models.
+#:
+#: THE PRINCIPLE THAT LICENSES ADDING THIS MID-RUN, stated correctly because a
+#: first attempt stated it too narrowly and the narrow version paralyses.
+#:
+#:   A guard that IMPLEMENTS FROZEN REGISTERED TEXT is always legitimate, with
+#:   disclosure, EVEN WHEN IT CHANGES THE OUTCOME. Otherwise a gate-
+#:   implementation bug discovered mid-run could never be fixed, and the
+#:   registration would be enforced only when enforcement happened not to
+#:   matter.
+#:
+#:   A guard that ADDS NEW POLICY requires fresh registration regardless of
+#:   whether it bites.
+#:
+#: This one implements §2's named list verbatim, so it is the first kind. That
+#: it also happened to be outcome-invariant here made it UNCONTROVERSIAL, not
+#: uniquely clean -- and "only clean if nothing changed" must not be carried
+#: forward as the rule.
 NAMED_STRATA = frozenset({
     # by kind
     'event', 'resource', 'enable',

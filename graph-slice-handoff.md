@@ -63,9 +63,24 @@ python eval_chain_detector.py --sample 3000     # seed 20260801, ~4 min
 | + self-scoped ETB consumers | 65.9% | 11.8% | 21.2% | 0.3% | 0.01 |
 | + pooled type rewriter (step 2) | 65.9% | 11.8% | 22.0% | 0.3% | 0.01 |
 | + costs of GRANTED abilities | 68.8% | 12.1% | 22.3% | 0.3% | 0.01 |
-| **+ BRANCH MERGE (scope classifier + COPY route)** | **68.9%** | **11.1%** | **24.5%** | **0.3%** | **0.01** |
+| + BRANCH MERGE (scope classifier + COPY route) | 68.9% | 11.1% | 24.5% | 0.3% | 0.01 |
+| + COPY-route fix (coverage step 1) | 69.3% | 11.7% | 25.1% | 0.3% | 0.01 |
+| + combat vocabulary (step 3a) | 69.3% | 11.9% | 25.1% | 0.3% | 0.01 |
+| + clone route (step 3c i) | 72.1% | 12.0% | 25.1% | 0.3% | 0.01 |
+| **+ DAMAGE_TAKEN entailment (step 3c ii)** | **72.8%** | **12.1%** | **25.8%** | **0.3%** | **0.01** |
 
-**Cycle recall 3.1% → 24.5% (7.9×); CYCLE FP 29 → 8 trials of 3,000.**
+**Cycle recall 3.1% → 25.8% (8.3×); CYCLE FP 29 → 8 trials of 3,000, and 8 is
+where it has stayed through every coverage step.**
+
+**Reading the last four rows — step 3a moved LINKED TP by 0.0 and that is not a
+null result.** `SLICE_NOUNS` scopes slice-eligibility to the
+sacrifice/death/token/lifegain family and admits **no combat variant**, so this
+table is blind to out-of-family vocabulary by construction. Its FP arm, drawn
+from random tuples, is not blind and is what moved (+4 trials). The clone route
+and the DAMAGE_TAKEN entailment are in-scope and do show up. **Do not read a
+flat TP in this table as "the change did nothing"** — check whether the family
+is in `SLICE_NOUNS` first. Deliberately not widened: that changes a headline
+number mid-flight, which is what the re-measure-every-baseline rule prevents.
 
 **The last row is a MERGE of two branches that forked at `bd3fdb1` and ran in
 parallel all day**, both attacking the self-referential-trigger problem
@@ -1344,19 +1359,192 @@ is a coverage result.
 than optional, and it has a target:** the 690 certified pairs we miss, which
 carry more signal (3.233) than the ones we find (1.500).
 
-Three honest limits on the positive:
+Three honest limits on the positive — **two of the three have since been
+settled by measurement; left in place with their resolutions attached rather
+than deleted, because the correction chain is the record**:
 
-- **Spellbook is a database players read.** Some of that co-occurrence is
-  players copying a published list, not mechanics predicting assembly. For a
-  recommender predicting what people build that is arguably the target rather
-  than a confound, but the mechanism is not purely mechanical and should not be
-  described as if it were.
-- **Spellbook catalogues CLOSED infinite loops**, a much narrower and more
-  deliberately assembled relation than "these two cards interact". It is
-  plausibly an UPPER bound on what broader interaction knowledge buys.
+- ~~**Spellbook is a database players read.**~~ **RETIRED BY DATA, 2026-08-04.**
+  The 185 unlisted-prerequisite pairs are published on Spellbook as two-card
+  variants yet lift only **1.703** stratified against **4.338** for
+  mechanically self-sufficient certified pairs. Being listed confers almost no
+  lift; mechanical self-sufficiency confers nearly all of it. The closure is as
+  strong as it gets, because that arm was constructed by accident and is
+  therefore untunable.
+- **Spellbook catalogues CLOSED infinite loops.** **Resolved half-right.**
+  Closure *is* special — dropping it costs ~38% of the lift (3.99 → 2.48) — but
+  co-participation without pairwise closure still scores **2.481**, well clear
+  of the 1.5 bar. So the ceiling for a broad interaction relation is neither
+  3.99 nor 1.5; **~2.5 is the defensible target** for the relation this
+  detector actually computes.
 - Only **26%** of Spellbook pairs have both cards in ≥20 decks, so the scored
   subset is the popular one — likely the most deliberately assembled.
+  **Still live, unmeasured.**
+
+**The certified reference itself was contaminated:** the 3.993 quoted
+throughout this section is the *full* 1,050, of which 185 have no two-card
+loop. The clean 865-pair figure is **4.338 stratified / 4.552 pooled**. Quote
+the clean one.
 
 Co-occurrence also remains a proxy for what a recommender wants (recall of a
 held-out card), chosen because it is cheap rather than because it is
 equivalent. That caveat survives the reversal unchanged.
+
+---
+
+## 9a. Coverage work and the post-coverage gate ruling (2026-08-04/05)
+
+`subgoal-interaction-signal.md` §A.15 points here for the coverage steps. This
+is that record. **r on the frozen 1,050-pair population: 31.0% → 41.6%.**
+
+**Every step was registered before the patch and scored by identity.** The
+pattern is fixed and should be kept: simulate the change by replaying
+`detect()`'s own matching over doctored profiles, freeze the predicted pair set
+as a hashed JSON artifact, write the prose registration, patch, then score with
+a script that **loads the artifact and verifies its hash** rather than
+re-deriving the set from the prose. That last clause exists because a scoring
+script once rebuilt a registered set from its description and got 72 where the
+registration said 28.
+
+| step | change | predicted | recovered | r |
+|---|---|---|---|---|
+| 1 | COPY-route fix (token copy → `_reenters`) | 28 | **28/28** | 31.0 → 33.6% |
+| 3a | `_EXTRA_COMBAT` produces `ATTACKS` **+** defeasible `ATTACKS ⇒ COMBAT_DAMAGE_DEALT` | 38 | **38/38** | 33.6 → 37.2% |
+| 3c(i) | `_ENTERS_AS_COPY` produces `PUT_ONTO_BATTLEFIELD` **+** card-level COPY supply route | 27 | **27/27** | 37.2 → 39.8% |
+| 3c(ii) | defeasible `DAMAGE_DEALT ⇒ DAMAGE_TAKEN` | 19 | **19/19** | 39.8 → **41.6%** |
+
+Zero missing and zero surplus in all four. Artifacts:
+`copy_fix_prediction_v1.md`, `combat_vocab_prediction_v1.{md,json}`,
+`clone_route_prediction_v1.{md,json}`, `damage_taken_prediction_v1.{md,json}`,
+with `score_*.py` beside each.
+
+**Two decomposition results worth keeping.** 3a's halves nested (production
+alone 10 ⊂ both 38), so the weaker could have shipped alone. 3c(i)'s did not:
+production alone **0**, supply route alone **0**, both **27** — the consumers
+are self-scoped, so production without a re-entry route is refused and a route
+with nothing produced has no event to carry. It therefore shipped as one unit
+with no fallback variant. **Check the decomposition before assuming a
+composition-first subset is shippable.**
+
+**Refusals are results.** `CAST` was the second-largest starving family (60
+misses) and was **not taken**, on two independent grounds: its biggest cluster
+is "copy target instant or sorcery spell", and **a copy is not cast**
+(CR 707.10), so emitting `CAST` there manufactures false edges on a rules
+error; the remainder would need *every spell in the corpus* as a producer,
+which is §8's universal currency and why `_ACTION_PRODUCIBLE` already excluded
+`CAST` at ~70% FP. **That exclusion stands.**
+
+**The repair well is dry — do not plan on finding more bugs.** Step 1's fix
+recovered at 80% against vocabulary's ~29%, which made bug-hunting look like
+the better buy. A systematic sweep of all 437 reachable misses (every card
+whose text names an in-vocabulary event its profile does not emit, filtered to
+cases where emitting it *would* have satisfied the partner) returned **8
+candidates, of which 0 are real** — all replacement or static effects, which
+§6's settled policy correctly refuses to let emit. One bug from one audit is
+not a reserve.
+
+### Two unreachable classes, frozen as artifacts
+
+Neither is a coverage gap, and emitter work aimed at either buys r only by
+manufacturing false edges — which spends the FP/TP 0.01 that is this slice's
+one closed asset.
+
+- `unreachable_prereq_v1.json` — **185 pairs**, needing an unlisted third
+  permanent (persist/undying prose predicate, imported from
+  `gate2b_prereq_arm.is_unlisted_prereq` so the repo holds one definition).
+- `unreachable_body_v1.json` — **26 pairs**, an Aura/Equipment whose body the
+  partner can neither be nor make. **Structural, not prose**, and **disjoint
+  from the 185** (overlap 0).
+
+**Ceiling on the frozen population: 81.4%** (83.1% counting the persist arm
+alone). Disclose it alongside every r quote.
+
+**The test is "is there a true edge between these two cards", NOT "does the
+pair close a loop."** `Aggravated Assault + Bear Umbra` has no two-card loop —
+Bear Umbra is an Aura needing a creature — yet the edge is true and the r-gate
+measures ≥1 edge. Flagged pairs are excluded from the *planning* denominator,
+never from the r *numerator*.
+
+### The binding constraint is the relation, not the vocabulary
+
+Three independent classes, each needing a **new edge kind** rather than a new
+word, together ~110–140 of the 437 reachable misses:
+
+1. **Replacement/static modifiers — 90 of 437 (21%).** `Doubling Season`,
+   `Mana Reflection`, `Nyxbloom Ancient`, `Bloodletter of Aclazotz`. They
+   modify *another card's* output; they cannot be producers or consumers and
+   the policy saying so is right.
+2. **Shared-cause co-payoffs — 17 to 52 depending on operationalisation.** Two
+   cards triggering off one game action, neither feeding the other.
+   **Deliberately not frozen**: a class whose size swings 3× with its
+   definition is not ready to be an artifact.
+3. The refused `CAST` family, for the same structural reason.
+
+Corroborating evidence from the gate run: the three events added by coverage
+work land in the **tail** — `COMBAT_DAMAGE_DEALT` 1.672, `DAMAGE_TAKEN` 1.531,
+`ATTACKS` 1.455, all above the arm's 1.167. **New relations come in strong and
+small, because rarity is what tail-ness is.**
+
+### The stratum-gate is VOID (commit `7f54cf3`)
+
+Evaluated post-coverage per the registration's ruling. **No named stratum
+passes**, and the shape of the failure is the finding: closest on lift
+`event/LIFE_GAINED` **3.050 @ 14 certified** against 158 required — *identical
+to the frozen pre-coverage baseline of 3.048 @ 14, so four coverage steps moved
+it not at all*; closest on coverage `event` went 218 → 331 certified while its
+lift went 1.191 → 1.187. **Coverage lands in the bulk, never the tail.**
+
+Projecting maximum achievable coverage: the three strata that can carry 158
+pairs are the flat bulk (1.09–1.19); the four clearing 1.5 cap at ≤45. **No
+stratum can ever satisfy both criteria**, so the criterion is unsatisfiable on
+the frozen population and the gate is **VOID, not FAILED**.
+
+**A void gate supplies neither the fail in the retirement table's fail/fail
+cell nor any pass.** It must never later be read as "would have passed under a
+fairer bar." Layer 4 is **neither retired nor cleared**.
+
+**`NAMED_STRATA` guard, added before the run.** `gate4_stratum_lift.py`
+enumerates strata from the data while the registration fixes a named list;
+coverage work introduced three events that did not exist at freeze, so the loop
+would have awarded a PASS to a stratum invented by the work it judges. **The
+principle, stated correctly because a first attempt stated it too narrowly: a
+guard that IMPLEMENTS FROZEN REGISTERED TEXT is always legitimate with
+disclosure, even when outcome-changing** — otherwise an implementation bug
+found mid-run could never be fixed. A guard that ADDS NEW POLICY needs fresh
+registration regardless. Outcome-invariance made this one uncontroversial, not
+uniquely clean.
+
+**The void is presumptive and monitored.** `watch_strong_strata.py` is the
+registered falsifier: run it after **every** recovery batch. It reports actual
+strong-stratum certified accrual and overturns the presumption if the observed
+rate, extrapolated over remaining reachable misses at a 95% upper bound, could
+bring any named strong stratum within reach of 158. At the ruling:
+`event/LIFE_GAINED` projects to **25.2 against 158** at the upper bound over
+112 observed recoveries; the other three read UNTESTED and resolve on the next
+batch. **Overturning revives the gate as live-and-unsatisfied — it never
+converts to a pass.**
+
+### What is exhausted, and what comes next
+
+The **joint retirement table** is exhausted, not the suite. The r-gate is live
+at 41.6% with coverage unexhausted and keeps its retirement function through
+the economic clause. The stratum-gate's *instrument* died; its *purpose* —
+don't build Layer 4 unless signal concentration justifies the architecture —
+survives and needs a fresh instrument before any go decision.
+
+**Frame for that fresh registration, fixed before it is written.** Every party
+who could write it holds every result, so blindness is unavailable; its
+substitute is a threshold that is **the output of a calculation whose inputs
+are not the lift tables**. Results may legitimately choose *what to measure*.
+Results may never choose *what counts as passing*. Derivation order, itself
+registered: **protocol → power → eligibility** — fix the Layer 4 eval protocol
+(held-out design, arms, metric), specify the minimum recall delta worth
+detecting, derive the minimum certified-pair count per cell from a power
+target, and only then check eligibility. **If the derived bar exceeds what the
+tail can ever hold, the conclusion is that the frozen population is too small
+to test the sub-goal at stratum granularity** — a legitimate negative result
+about experiment design, not a bar to lower.
+
+Unconditional throughout: three arms (baseline / tags-only control /
+tags+edges) per §4, sparse tail-only adjacency as the live architectural
+variant, and recall only — nothing here may be aggregated into a deck-level
+vector for strategy distance.

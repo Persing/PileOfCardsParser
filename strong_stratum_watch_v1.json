@@ -1,0 +1,25 @@
+{
+ "note": "Baseline for the \u00a7A.15 registered falsifier. Do not edit; later runs diff against it.",
+ "cover_needed": 158,
+ "strong": {
+  "event/LIFE_GAINED": 2.932,
+  "event/DISCARD": 2.414,
+  "event/LIFE_LOST": 1.857,
+  "event/SACRIFICE": 1.51
+ },
+ "prior": {
+  "recovered": 112,
+  "accrual": {
+   "event/LIFE_GAINED": 0
+  },
+  "source": "task 4 (325 caught, LIFE_GAINED 14 certified) -> A.15 evaluation (437 caught, LIFE_GAINED 14 certified)"
+ },
+ "caught": 437,
+ "counts": {
+  "event/LIFE_GAINED": 14,
+  "event/DISCARD": 2,
+  "event/LIFE_LOST": 18,
+  "event/SACRIFICE": 4
+ },
+ "reachable": 419
+}
