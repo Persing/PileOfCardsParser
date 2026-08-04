@@ -1,0 +1,149 @@
+# Co-occurrence saturation point — pre-registration (BEFORE the measurement)
+
+**Registered 2026-08-04, before `gate5_cooccur_saturation.py` was run.**
+Population artifact referenced for *exclusion only*: `gate_population_v1.json`
+(sha256 `e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e`,
+1,050 pairs).
+
+## What this measures and why it needs registering
+
+`fresh-concentration-criterion-skeleton` **[P-15]** restricts the primary
+contrast to held-out items whose certified pair has training co-occurrence
+below a threshold. Its permitted source is an **external referent** — named in
+the skeleton as *"the training co-occurrence count at which a pure
+co-occurrence-statistics baseline saturates on recall@K (the point past which
+memorisation demonstrably suffices)"*.
+
+That number is the last freely tunable quantity in the registration, and it
+moves two things at once: the meaning of δ (via which items count) and the
+§3.2 ceiling. So the experiment producing it is itself a source of a registered
+number, and **an experiment whose output is a registered number needs a
+registered stopping rule.** Without one, "no clear knee → pick something"
+reinstates exactly the free parameter [P-15] exists to close. Everything below
+is fixed before the measurement runs.
+
+**This document is not a gate.** It does not amend `gates_registration_v1.md`,
+whose thresholds and population are frozen, and it produces no pass/fail about
+Layer 4. It fixes the decision rule for one number.
+
+## Frozen protocol context (from the skeleton's §1, already filled)
+
+| placeholder | value |
+|---|---|
+| **[P-0]** corpus | `archidekt_census_popular.jsonl`, 5,000 decks, card-name keyed |
+| **[P-1]** split | deck-level random holdout, **seed 42**, no card split across the boundary |
+| **[P-2]** ratio | **80 / 20** |
+| **[P-4]** metric | **recall@10**, masked-item level, colour-identity-legal candidate pool |
+
+**The holdout 20% is never read by this experiment.** Every number below comes
+from the training 80% only.
+
+## Pair population — marginal-matched, certified EXCLUDED
+
+Pairs whose two cards **both** appear in ≥20 training decks — the same
+marginal floor that defined the frozen population — with the **certified 1,050
+excluded outright**.
+
+*Why exclusion, on record.* Marginal frequencies are already public via the
+frozen recipe, but the **joint** distribution over certified pairs is precisely
+what determines the §3.2 ceiling. Measuring saturation on the certified
+population would make every candidate threshold's ceiling effect unavoidably
+visible, which is [P-15]'s named forbidden source. Excluding them buys genuine
+blindness cheaply — strictly better than the auditable-substitute machinery the
+skeleton's §2 honesty clause falls back on when blindness is unavailable.
+
+> **Transfer assumption, stated rather than engineered away:** saturation
+> measured on marginal-matched *general* pairs is taken to govern *combo*
+> pairs. This is the experiment's main scientific soft spot. The alternative
+> that removes it is the forbidden source, so it is disclosed, not fixed.
+
+## Design
+
+- **5-fold cross-fitting** over the training 80%, seed 42. Each fold supplies
+  evaluation items; co-occurrence statistics come from the **other four folds
+  only**. Cross-fitting rather than one carved-off calibration fold, because it
+  uses all training data and materially improves curve resolution — the direct
+  mitigation for this corpus's sparsity.
+- **Item:** one (deck, pair) instance in an evaluation fold where both members
+  are present. One member is masked; the other stays in context.
+- **Scorer (declared):** **PPMI-sum** — score(candidate) = Σ over context cards
+  of PPMI(candidate, context card), PPMI built on the scoring folds only.
+- **Candidate pool:** colour-identity-legal cards, per the
+  `load_identity()` / `ci_mask()` discipline in `gate2_edge_lift.py`.
+- **Binning variable:** the pair's co-occurrence count **in the scoring folds** —
+  the same counts the scorer sees, so a bin label never encodes its own answer.
+- **Sampling:** stratified, **up to 3,000 items per bin**, uniform at random
+  within bin, seed 42. Per-bin precision is the quantity of interest, so
+  stratified sampling is the right design and no pooled figure is used.
+- **Reported at both observation units** — masked-item and pair-collapsed — so
+  the result survives either [P-13] choice without a re-run.
+
+## The decision rule — all four parts fixed now
+
+**1. Bin edges** (declared, not data-chosen):
+
+```
+c ∈ {0, 1, 2, 3, 4, 5–6, 7–9, 10–14, 15–24, 25–49, 50+}
+```
+
+**2. Asymptote estimator:** Â = pooled recall@10 over the top two bins
+(25–49 and 50+).
+
+**3. Knee criterion.** A bin *b* **falls significantly below Â** iff the upper
+limit of the one-sided 95% Wilson interval for recall(b) is < Â (i.e. we can
+reject recall(b) ≥ Â at 5%). Then:
+
+> **c\* = the smallest declared bin lower-edge L such that no bin at or above L
+> falls significantly below Â.**
+
+One-sided Wilson, 95%, **no multiplicity correction** — declared as such so the
+absence is a choice on record rather than an oversight.
+
+**4. Fallback, and exactly when it fires.** The knee result is **degenerate**
+if `c* = 0` (saturation everywhere — the baseline is not tracking co-occurrence
+at all, which the §Verification sanity floor should already have caught) or if
+`c*` lands in the **top bin (50+)** (saturation not demonstrated anywhere
+inside the observable range). In either case:
+
+> **Fallback c\* := the median training co-occurrence count over
+> marginal-matched non-certified pairs with co-occurrence ≥ 1.**
+
+This is the skeleton's other permitted source (a structural quantile). The
+quantile is **declared now as the median** — declaring the value in advance is
+what keeps the fallback legitimate; choosing a quantile after seeing the curve
+would not be. The `≥ 1` restriction is stated because the unrestricted median
+over marginal-matched pairs is 0 by a wide margin and would be vacuous.
+
+**5. Under-resolution criterion** (fires the **[P-0] corpus fallback**, not the
+quantile fallback): any declared bin **below the top bin** holding **< 200
+available items**. If it fires, the curve is re-run on `decks_combined.parquet`
+(edhtop16, 47,022 decks) under this identical decision rule, and both runs are
+reported.
+
+## The units guard
+
+`c*` is calibrated on counts from **4/5** of the training split (the scoring
+folds), but [P-15] applies it to counts from the **full** training split. Left
+alone that is a ~1.25× units drift — the A.5 population/scale class again,
+which §4a of `gates_registration_v1.md` requires be named explicitly. Declared
+correction, deterministic, no free parameter:
+
+> **c\*_applied = ceil(c\* × 5/4)**, recorded alongside the raw `c*`.
+
+Both numbers go into the registration. Per §4a, the registered quantity carries
+all three required labels:
+
+- **statistic** — training co-occurrence count (number of training decks
+  containing both members of a pair)
+- **scale** — counts, on the full training 80% of `archidekt_census_popular.jsonl`;
+  1.0 = one deck
+- **population** — held-out items whose certified pair falls below `c*_applied`
+
+## What would invalidate this pre-registration
+
+- A change to [P-0], [P-1], [P-2] or [P-4]. All four are inputs to `c*`'s units;
+  changing any of them requires re-running and re-registering.
+- A change to the marginal floor (≥20 decks), which redefines the matched
+  population.
+- Nothing else. In particular, **the value of `c*` itself does not license
+  revising any rule above.**
