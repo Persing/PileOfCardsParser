@@ -243,6 +243,22 @@ _COPY_TOKEN = re.compile(
     r"\btokens?\s+that(?:'s|\s+is|\s+are)\s+(?:a\s+)?(?:copy|copies)\s+of\b",
     re.I)
 
+#: The SAME copy route one level up: the card itself enters as a copy, rather
+#: than making a token that is one. `_COPY_TOKEN` cannot see it -- a clone is
+#: not a token -- so Clone, Phyrexian Metamorph, Stunt Double and their class
+#: profiled P={} supplies=() and could not satisfy any ETB consumer at all.
+#:
+#: This matters because the consumers they exist to serve are SELF-SCOPED.
+#: `When Bladewing the Risen enters, return target Dragon...` fires only for
+#: Bladewing, so `self_only` holds ETB and only a RE-ENTRY route opens the gate.
+#: A clone entering as a copy of Bladewing *is* that route: the trigger really
+#: does fire again. Step 1's fix wired the token-copy route into `_reenters`;
+#: this is the card-level one, which was never wired.
+#:
+#: 55 cards of 29,601 match -- narrower than the extra-combat predicate's 64.
+_ENTERS_AS_COPY = re.compile(
+    r'enter(?:s|\s+the\s+battlefield)?\s+as\s+a\s+copy\s+of', re.I)
+
 # ───────────────────────────────────────────────── SELF-SCOPED ETB CONSUMERS
 #
 # `When this creature enters` fires when THIS creature enters, and nothing
@@ -452,6 +468,13 @@ def _supplies_of(card, persists):
         if _COPY_TOKEN.search(line):
             out.append(Supply(COPY, frozenset(), frozenset({'token'}), 1,
                               not _token_line_repeatable(line)))
+        # The card itself entering as a copy. Same COPY route, `nontoken`
+        # because the thing arriving is the card, and BOUNDED because it
+        # enters exactly once -- which `_body_edge` still respects while
+        # `_reenters` accepts the route, the split step 1 established.
+        if _ENTERS_AS_COPY.search(line):
+            out.append(Supply(COPY, frozenset(), frozenset({'nontoken'}), 1,
+                              True))
         if _token_line_repeatable(line):
             for m in _TOKEN_PHRASE.finditer(line):
                 span = m.group(2)
@@ -819,6 +842,12 @@ def profile_card(card):
     # see, because no clause says "attack". See _EXTRA_COMBAT.
     if _EXTRA_COMBAT.search(card['oracle_text']):
         produces.add('ATTACKS')
+    # A copy of a permanent really does arrive on the battlefield. Useless on
+    # its own -- the consumers are self-scoped, so this only bites together
+    # with the COPY supply route added in `_supplies_of`. Measured: production
+    # alone recovers 0, route alone recovers 0, both recover 27.
+    if _ENTERS_AS_COPY.search(card['oracle_text']):
+        produces.add('PUT_ONTO_BATTLEFIELD')
     (g_prod, g_cons, g_mana_in, g_untap,
      g_demands) = _granted_capabilities(card['oracle_text'], name,
                                         H.is_spell(card))

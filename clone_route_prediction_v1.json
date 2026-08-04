@@ -1,0 +1,139 @@
+{
+ "registered": "2026-08-04, pre-patch, baseline detector 5703204",
+ "source": "gate3c simulation: detect() replayed with a COPY Supply and PUT_ONTO_BATTLEFIELD injected",
+ "population": "gate_population_v1.json",
+ "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e",
+ "predicate": "card oracle text matches chain_detector._ENTERS_AS_COPY",
+ "decomposition": {
+  "production_only": 0,
+  "supply_route_only": 0,
+  "both": 27
+ },
+ "note": "THE registered set. Scoring MUST load this file (A.5 #7).",
+ "baseline_caught": 391,
+ "predicted_n": 27,
+ "predicted_r": 0.3981,
+ "fp_baseline": {
+  "cycle_fp": 8,
+  "cycle_trials": 3000,
+  "cycle_tp": 0.251,
+  "linked_fp": 0.119,
+  "linked_tp": 0.693,
+  "linked_ratio": 0.17
+ },
+ "fp_limits": {
+  "cycle_fp_max": 8,
+  "linked_ratio_max": 0.2
+ },
+ "predicted": [
+  [
+   "Altered Ego",
+   "Felidar Guardian"
+  ],
+  [
+   "Astral Dragon",
+   "Machine God's Effigy"
+  ],
+  [
+   "Auton Soldier",
+   "Felidar Guardian"
+  ],
+  [
+   "Bladewing the Risen",
+   "Clever Impersonator"
+  ],
+  [
+   "Bladewing the Risen",
+   "Clone"
+  ],
+  [
+   "Bladewing the Risen",
+   "Evil Twin"
+  ],
+  [
+   "Bladewing the Risen",
+   "Flesh Duplicate"
+  ],
+  [
+   "Bladewing the Risen",
+   "Omni-Changeling"
+  ],
+  [
+   "Bladewing the Risen",
+   "Phantasmal Image"
+  ],
+  [
+   "Bladewing the Risen",
+   "Phyrexian Metamorph"
+  ],
+  [
+   "Bladewing the Risen",
+   "Sakashima's Student"
+  ],
+  [
+   "Bladewing the Risen",
+   "Stunt Double"
+  ],
+  [
+   "Bladewing the Risen",
+   "Vizier of Many Faces"
+  ],
+  [
+   "Chameleon, Master of Disguise",
+   "Felidar Guardian"
+  ],
+  [
+   "Clever Impersonator",
+   "Felidar Guardian"
+  ],
+  [
+   "Clone",
+   "Felidar Guardian"
+  ],
+  [
+   "Evil Twin",
+   "Felidar Guardian"
+  ],
+  [
+   "Felidar Guardian",
+   "Flesh Duplicate"
+  ],
+  [
+   "Felidar Guardian",
+   "Machine God's Effigy"
+  ],
+  [
+   "Felidar Guardian",
+   "Omni-Changeling"
+  ],
+  [
+   "Felidar Guardian",
+   "Phyrexian Metamorph"
+  ],
+  [
+   "Felidar Guardian",
+   "Sakashima of a Thousand Faces"
+  ],
+  [
+   "Felidar Guardian",
+   "Sakashima the Impostor"
+  ],
+  [
+   "Felidar Guardian",
+   "Sakashima's Student"
+  ],
+  [
+   "Felidar Guardian",
+   "Spark Double"
+  ],
+  [
+   "Felidar Guardian",
+   "Stunt Double"
+  ],
+  [
+   "Felidar Guardian",
+   "Vizier of Many Faces"
+  ]
+ ],
+ "sha256": "f919c10f84b999c77c8c9902a0094376cfa586116e3c91d3e3eb7f2fa80d0d4a"
+}
