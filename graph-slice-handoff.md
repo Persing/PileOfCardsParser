@@ -877,6 +877,80 @@ nearly whole. **But pooled said 5.780 / 3.272 = 1.77.** Stratification pulls
 caught down and missed up, so most of the pooled gap was popularity
 composition, which is what a pooled figure cannot see. **Quote 1.22, not 1.77.**
 
+### Step 2 scoping — 17.6% of the frozen population is UNREACHABLE BY CONSTRUCTION
+
+`python gate3b_stratum_crosstab.py`. Crossing miss-reason against landing
+stratum, to turn "SACRIFICE 182" into an emitter work list, surfaced something
+that invalidates the work list instead.
+
+**The finding.** 185 of the 1,050 frozen pairs (17.6%) are Spellbook
+*two-card* variants whose combo requires an **unlisted third permanent**. Their
+descriptions say so outright — "Activate Altar of Dementia by sacrificing **the
+persist creature**" — while the eval set's `needs` field is empty across all
+44,135 variants and never carried the prerequisite. `Grumgully, the Generous +
+Altar of Dementia` is a counter-placer plus a sacrifice outlet: infinite only
+with a persist creature that is in neither slot.
+
+Our detector reasons over the tuple it is handed, so it **correctly** finds no
+edge. Counting those as misses is a denominator error, not a coverage gap.
+
+| | frozen population |
+|---|---|
+| pairs | 1,050 |
+| require an unlisted persist/undying creature | **185 (17.6%)** |
+| of those, caught | 8 |
+| of those, missed | **177** |
+| r as registered | 33.6% (353/1,050) |
+| r over reachable pairs only | **39.9% (345/865)** |
+
+**IT LANDS ALMOST ENTIRELY ON THE HEADLINE STRATUM:**
+
+| landing stratum | misses | unlisted-prereq | reachable |
+|---|---|---|---|
+| **event/SACRIFICE** | **180** | **167** | **13** |
+| UNKNOWN | 136 | 0 | 136 |
+| event/TOKEN_CREATED | 88 | 0 | 88 |
+| resource/MANA | 85 | 2 | 83 |
+| event/LIFE_GAINED | 35 | 0 | 35 |
+
+**event/SACRIFICE is 93% unreachable.** The stratum named as the top coverage
+priority — "the family the detector was built around" — has **13** genuinely
+reachable misses, not 182. Emitter work aimed at that list would have been
+aimed at pairs that cannot be caught.
+
+**The strategic claim from §A.11 does not survive.** It read: 200 needed, 354
+tail-shaped available, reachable through tail-landing recoveries alone. Corrected:
+
+> **172 needed. 162 genuinely reachable tail-landing misses.** The r-gate is
+> **no longer reachable through the tail alone** — and that is before assuming
+> anything less than 100% recovery of every one of them.
+
+Max achievable r on the frozen population is (353 + 520)/1050 = **83.1%**, so
+50% remains reachable in principle; it just cannot come from the tail.
+
+**What does NOT change.** The frozen population and the 50% threshold stay
+exactly as registered. This was discovered *with results in hand*, and
+`gates_registration_v1.md` §5 is explicit that redefining the population
+requires a new registration. Re-cutting the denominator now — to the 865 where
+r is 39.9% rather than 33.6% — is precisely the laundering the rules exist to
+forbid. What changes is the threshold's **meaning**: 50% of 1,050 is 60.7% of
+the 865 reachable pairs, and that is the number step 2 is actually working
+against.
+
+**Caveats on the 185.** It is a text heuristic over descriptions
+(`the persist|undying creature`, `a creature with persist|undying`, excluding
+pairs where either named card has the keyword itself), so it is approximate in
+both directions and near-certainly a *lower* bound — other prerequisite shapes
+(an unlisted token, an unlisted sacrifice outlet) are not detected by it. A
+future registration should exclude unlisted-prerequisite pairs on a
+purpose-built predicate shipped **inside** the artifact, per A.5 #7.
+
+**Recorded as A.5 #8**, and the most material instance yet: it did not move a
+statistic, it inverted a strategic conclusion. Same class — a population whose
+members do not all have the property the gate measures — and mine, since I
+built the artifact from "2-card Spellbook variants" on the assumption that a
+2-card variant is a 2-card interaction.
+
 ### Task 3 — miss autopsy: 56% is emitter silence, 6% is actionable, half lands in the tail
 
 `python gate3_miss_autopsy.py`. Why each certified miss was missed (by replaying
