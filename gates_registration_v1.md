@@ -112,6 +112,44 @@ cannot be attributed to the graph and does not count.
 deck-level vector and used as a strategy-distance metric. That is the falsified
 probe (`Producer_Consumer_Graph_GoNoGo_v1.md`, NO-GO 2026-06-06).
 
+## 4a. MANDATORY CHECK for any future registration (added 2026-08-03)
+
+Added after the fifth instance of the population/scale error class — the fifth
+being **inside this document**: §3's uniform band was written `[1.4, 1.6]`,
+anchored to the arm's *pooled* 1.522, while the metric under test is
+*stratified*, where the arm is 1.167. The band could not have been satisfied by
+the world it was written to describe.
+
+The class has now been committed by the modelling (A.5 #1, #2), the tooling
+(#3), the interpretation (#4), and the registration itself (#5) — every layer
+of the process. Norms have not been sufficient. **This is a written step.**
+
+> **For every number in a registration, name three things:
+> the STATISTIC, its SCALE, and its POPULATION.**
+>
+> - *statistic* — pooled lift? stratified lift? a count? a share?
+> - *scale* — what does 1.0 mean, and what is the reference this number sits
+>   against? (`stratified lift, baseline = unlabelled pairs = 1.000`)
+> - *population* — which pairs, under which eligibility filter, by name.
+>
+> A threshold that does not carry all three is not registered. It is a number.
+
+Worked example, §1's r-gate, which passes the check:
+`r ≥ 50%` · statistic: fraction with ≥1 edge · scale: proportion of the named
+set, 1.0 = all · population: the 1,050 two-card certified pairs with both cards
+in ≥20 decks.
+
+Worked example, §3's uniform band, which fails it: `all within [1.4, 1.6]` ·
+statistic: **unstated** (read as pooled, tested as stratified) · scale:
+unstated · population: strata ≥5% of the arm. Two of three missing.
+
+**Also register floors in the right units.** §2's ≥5% share floor was meant to
+guard the thin-cell failure mode, which lives in *counts per cell*, not shares.
+`event/LIFE_GAINED` at 0.5% share is ~4,500 pairs — four times the certified
+arm this project quotes confidently — so the floor excluded measurable strata
+by conflating "measurable" with "material". **Statistical floors in count
+space, materiality floors in share space, and name both if both are wanted.**
+
 ## 5. What would invalidate this registration
 
 - **A detector change.** Re-measure r and the stratum lifts (Task −1's rule:
