@@ -95,6 +95,30 @@ _ADD_MANA = re.compile(r'\badds?\b', re.I)
 #: in the residue sample, all self-targeting.
 _UNTAP_VERB = re.compile(r'\buntaps?\s+(?!this\b|itself\b)', re.I)
 
+# ─────────────────────────────────────────────── the combat family's producer
+#
+# ATTACKS has ZERO surface producers in 29,601 cards -- the same situation
+# event_lattice's docstring records for DIES/ETB/LTB. MTG does not phrase
+# attacking as an action a card performs, so an `whenever ... attacks` consumer
+# can never acquire an inbound edge by matching text.
+#
+# But unlike dying, a card CAN cause one: an additional combat phase creates a
+# second declare-attackers step, and the cards granting one nearly always untap
+# the attackers to make it usable. That capability is what this matches.
+#
+# Read off the card's text rather than a clause tag, for the reason
+# KEYWORD_ENGINES and `counter_lock` are: the emitter stays surface-faithful
+# clause-by-clause, and CAPABILITY is a property of the card, which is what a
+# Profile models.
+#
+# 64 cards of 29,601 match. That rarity is the point -- the producer side is
+# scarce while `whenever ~ attacks` consumers are common, which is the shape of
+# a real combo relation rather than the near-universal currency section 8 rules
+# out (an edge carried by almost every pair carries ~0 information).
+_EXTRA_COMBAT = re.compile(r'additional combat phase|extra combat phase'
+                           r'|untap all creatures you control'
+                           r'|untap all attacking creatures', re.I)
+
 # ────────────────────────────────────────────── the COUNTER LOCK, and its gate
 #
 # A sac outlet consumes no EVENT -- Viscera Seer profiles C=[], because
@@ -791,6 +815,10 @@ def profile_card(card):
     # capability, which is this layer's job. Route B needs the clause structure
     # and is computed below, once the pipeline has run.
     counter_lock = bool(_COUNTER_LOCK.search(card['oracle_text']))
+    # Same layer and same reasoning: a capability the surface emitter cannot
+    # see, because no clause says "attack". See _EXTRA_COMBAT.
+    if _EXTRA_COMBAT.search(card['oracle_text']):
+        produces.add('ATTACKS')
     (g_prod, g_cons, g_mana_in, g_untap,
      g_demands) = _granted_capabilities(card['oracle_text'], name,
                                         H.is_spell(card))

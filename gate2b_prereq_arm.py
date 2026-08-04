@@ -47,6 +47,24 @@ _PREREQ = re.compile(r'\bthe (persist|undying) creature\b'
                      r'|\ba creature with (persist|undying)\b', re.I)
 
 
+def is_unlisted_prereq(pair, variant, idx):
+    """§A.13's predicate: this 2-card variant needs an UNLISTED third permanent.
+
+    THE SINGLE DEFINITION. Every downstream consumer imports this rather than
+    re-implementing the prose, per A.5 #7 -- the COPY-fix scoring script
+    re-derived a registered set from its description and got 72 where the
+    registration said 28. A predicate that lives in one place cannot drift.
+
+    `pair` is a (name, name) tuple, `variant` its Spellbook record, `idx` a
+    name -> card map. True iff the description names a persist/undying creature
+    as the engine while NEITHER listed card carries the keyword itself.
+    """
+    if not _PREREQ.search(variant.get('description') or ''):
+        return False
+    return not any(kw in (idx.get(n, {}).get('oracle_text') or '').lower()
+                   for n in pair for kw in ('persist', 'undying'))
+
+
 def newcell():
     return {'n': 0, 'co': 0.0, 'exp': 0.0}
 
@@ -73,18 +91,9 @@ def main(argv):
     frozen = [tuple(p) for p in pop['pairs']]
     print(f"frozen population: {pop['n']:,} pairs (artifact)")
 
-    def has_kw(n, kw):
-        c = idx.get(n)
-        return bool(c) and kw in c['oracle_text'].lower()
-
     prereq, clean = set(), set()
     for p in frozen:
-        d = by[p].get('description') or ''
-        if _PREREQ.search(d) and not any(has_kw(x, k) for x in p
-                                         for k in ('persist', 'undying')):
-            prereq.add(p)
-        else:
-            clean.add(p)
+        (prereq if is_unlisted_prereq(p, by[p], idx) else clean).add(p)
     print(f"  unlisted-prerequisite arm : {len(prereq):,}")
     print(f"  clean certified arm       : {len(clean):,}")
 

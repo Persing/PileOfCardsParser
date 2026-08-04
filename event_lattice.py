@@ -202,6 +202,23 @@ ENTAILMENTS = [
     # asserted.
     ('DAMAGE_DEALT', 'LIFE_LOST', 'CR 120.3a', True),
 
+    # CR 506.5 / 509.1h. A creature declared as an attacker deals its combat
+    # damage in the combat damage step -- unless it is blocked, removed first,
+    # or has no power. Same shape as DAMAGE_DEALT => LIFE_LOST above: the usual
+    # consequence, with game state holding the exceptions, so DEFEASIBLE.
+    #
+    # This is the edge that makes the combat family reachable at all. ATTACKS
+    # has 0 surface producers in 29,601 cards (the DIES/ETB situation from the
+    # module docstring) and acquires them only from the extra-combat capability
+    # in chain_detector; COMBAT_DAMAGE_DEALT has none either, and is the more
+    # commonly consumed of the two. Without this edge an extra-combat card
+    # reaches attack triggers but not combat-damage triggers, which is 10 of
+    # the 38 certified pairs it should reach rather than all 38
+    # (`combat_vocab_prediction_v1.md`).
+    ('ATTACKS', 'COMBAT_DAMAGE_DEALT',
+     'CR 506.5 / 509.1h, but only if unblocked and still on the battlefield',
+     True),
+
     # CR 701.8a says destroy MOVES the permanent to the graveyard, but the
     # move can fail: indestructible, regeneration, or a replacement to exile.
     # XMage fires DESTROYED_PERMANENT only inside a successful

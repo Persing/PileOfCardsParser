@@ -1,0 +1,750 @@
+{
+ "n": 185,
+ "sha256": "356e047a175076fd11206a4778251598f1b19c5908a41cc457726e714b2f2f3f",
+ "predicate": "Two-card Spellbook variant whose description names a persist/undying creature as the engine while neither listed card carries the keyword. Lower bound: unlisted-token and unlisted-outlet shapes are not detected.",
+ "predicate_source": "gate2b_prereq_arm.is_unlisted_prereq",
+ "derived_from": "gate_population_v1.json",
+ "note": "A derived annotation on the frozen population, NOT a revision of it. The r-gate denominator remains 1,050 per A.13.",
+ "pairs": [
+  [
+   "Altar of Dementia",
+   "Arwen, Weaver of Hope"
+  ],
+  [
+   "Altar of Dementia",
+   "Cathars' Crusade"
+  ],
+  [
+   "Altar of Dementia",
+   "Cayth, Famed Mechanist"
+  ],
+  [
+   "Altar of Dementia",
+   "Good-Fortune Unicorn"
+  ],
+  [
+   "Altar of Dementia",
+   "Grumgully, the Generous"
+  ],
+  [
+   "Altar of Dementia",
+   "Ivy Lane Denizen"
+  ],
+  [
+   "Altar of Dementia",
+   "Master Biomancer"
+  ],
+  [
+   "Altar of Dementia",
+   "Master Chef"
+  ],
+  [
+   "Altar of Dementia",
+   "Metallic Mimic"
+  ],
+  [
+   "Altar of Dementia",
+   "Railway Brawler"
+  ],
+  [
+   "Altar of Dementia",
+   "Renata, Called to the Hunt"
+  ],
+  [
+   "Altar of Dementia",
+   "Rhythm of the Wild"
+  ],
+  [
+   "Altar of Dementia",
+   "Surrak and Goreclaw"
+  ],
+  [
+   "Altar of Dementia",
+   "The Great Henge"
+  ],
+  [
+   "Altar of Dementia",
+   "Tromell, Seymour's Butler"
+  ],
+  [
+   "Altar of Dementia",
+   "Uncivil Unrest"
+  ],
+  [
+   "Altar of Dementia",
+   "Warden of the Grove"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Ashnod's Altar"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Bartolom\u00e9 del Presidio"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Blasting Station"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Carrion Feeder"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Goblin Bombardment"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Phyrexian Altar"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Viscera Seer"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Woe Strider"
+  ],
+  [
+   "Arwen, Weaver of Hope",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Ashnod's Altar",
+   "Cathars' Crusade"
+  ],
+  [
+   "Ashnod's Altar",
+   "Cayth, Famed Mechanist"
+  ],
+  [
+   "Ashnod's Altar",
+   "Good-Fortune Unicorn"
+  ],
+  [
+   "Ashnod's Altar",
+   "Grumgully, the Generous"
+  ],
+  [
+   "Ashnod's Altar",
+   "Ivy Lane Denizen"
+  ],
+  [
+   "Ashnod's Altar",
+   "Master Biomancer"
+  ],
+  [
+   "Ashnod's Altar",
+   "Master Chef"
+  ],
+  [
+   "Ashnod's Altar",
+   "Metallic Mimic"
+  ],
+  [
+   "Ashnod's Altar",
+   "Railway Brawler"
+  ],
+  [
+   "Ashnod's Altar",
+   "Renata, Called to the Hunt"
+  ],
+  [
+   "Ashnod's Altar",
+   "Rhythm of the Wild"
+  ],
+  [
+   "Ashnod's Altar",
+   "Surrak and Goreclaw"
+  ],
+  [
+   "Ashnod's Altar",
+   "The Great Henge"
+  ],
+  [
+   "Ashnod's Altar",
+   "Tromell, Seymour's Butler"
+  ],
+  [
+   "Ashnod's Altar",
+   "Uncivil Unrest"
+  ],
+  [
+   "Ashnod's Altar",
+   "Warden of the Grove"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Cathars' Crusade"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Cayth, Famed Mechanist"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Good-Fortune Unicorn"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Grumgully, the Generous"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Ivy Lane Denizen"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Master Biomancer"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Master Chef"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Metallic Mimic"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Railway Brawler"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Renata, Called to the Hunt"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Rhythm of the Wild"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Surrak and Goreclaw"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "The Great Henge"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Tromell, Seymour's Butler"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Uncivil Unrest"
+  ],
+  [
+   "Bartolom\u00e9 del Presidio",
+   "Warden of the Grove"
+  ],
+  [
+   "Blasting Station",
+   "Cathars' Crusade"
+  ],
+  [
+   "Blasting Station",
+   "Cayth, Famed Mechanist"
+  ],
+  [
+   "Blasting Station",
+   "Good-Fortune Unicorn"
+  ],
+  [
+   "Blasting Station",
+   "Grumgully, the Generous"
+  ],
+  [
+   "Blasting Station",
+   "Ivy Lane Denizen"
+  ],
+  [
+   "Blasting Station",
+   "Master Biomancer"
+  ],
+  [
+   "Blasting Station",
+   "Master Chef"
+  ],
+  [
+   "Blasting Station",
+   "Metallic Mimic"
+  ],
+  [
+   "Blasting Station",
+   "Railway Brawler"
+  ],
+  [
+   "Blasting Station",
+   "Renata, Called to the Hunt"
+  ],
+  [
+   "Blasting Station",
+   "Rhythm of the Wild"
+  ],
+  [
+   "Blasting Station",
+   "Surrak and Goreclaw"
+  ],
+  [
+   "Blasting Station",
+   "The Great Henge"
+  ],
+  [
+   "Blasting Station",
+   "Tromell, Seymour's Butler"
+  ],
+  [
+   "Blasting Station",
+   "Uncivil Unrest"
+  ],
+  [
+   "Blasting Station",
+   "Warden of the Grove"
+  ],
+  [
+   "Carrion Feeder",
+   "Cathars' Crusade"
+  ],
+  [
+   "Carrion Feeder",
+   "Cayth, Famed Mechanist"
+  ],
+  [
+   "Carrion Feeder",
+   "Good-Fortune Unicorn"
+  ],
+  [
+   "Carrion Feeder",
+   "Grumgully, the Generous"
+  ],
+  [
+   "Carrion Feeder",
+   "Ivy Lane Denizen"
+  ],
+  [
+   "Carrion Feeder",
+   "Master Biomancer"
+  ],
+  [
+   "Carrion Feeder",
+   "Master Chef"
+  ],
+  [
+   "Carrion Feeder",
+   "Metallic Mimic"
+  ],
+  [
+   "Carrion Feeder",
+   "Railway Brawler"
+  ],
+  [
+   "Carrion Feeder",
+   "Renata, Called to the Hunt"
+  ],
+  [
+   "Carrion Feeder",
+   "Rhythm of the Wild"
+  ],
+  [
+   "Carrion Feeder",
+   "Surrak and Goreclaw"
+  ],
+  [
+   "Carrion Feeder",
+   "The Great Henge"
+  ],
+  [
+   "Carrion Feeder",
+   "Tromell, Seymour's Butler"
+  ],
+  [
+   "Carrion Feeder",
+   "Uncivil Unrest"
+  ],
+  [
+   "Carrion Feeder",
+   "Warden of the Grove"
+  ],
+  [
+   "Cathars' Crusade",
+   "Goblin Bombardment"
+  ],
+  [
+   "Cathars' Crusade",
+   "Phyrexian Altar"
+  ],
+  [
+   "Cathars' Crusade",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Cathars' Crusade",
+   "Viscera Seer"
+  ],
+  [
+   "Cathars' Crusade",
+   "Woe Strider"
+  ],
+  [
+   "Cathars' Crusade",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Cayth, Famed Mechanist",
+   "Goblin Bombardment"
+  ],
+  [
+   "Cayth, Famed Mechanist",
+   "Phyrexian Altar"
+  ],
+  [
+   "Cayth, Famed Mechanist",
+   "Viscera Seer"
+  ],
+  [
+   "Cayth, Famed Mechanist",
+   "Woe Strider"
+  ],
+  [
+   "Cayth, Famed Mechanist",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Goblin Bombardment",
+   "Good-Fortune Unicorn"
+  ],
+  [
+   "Goblin Bombardment",
+   "Grumgully, the Generous"
+  ],
+  [
+   "Goblin Bombardment",
+   "Ivy Lane Denizen"
+  ],
+  [
+   "Goblin Bombardment",
+   "Master Biomancer"
+  ],
+  [
+   "Goblin Bombardment",
+   "Master Chef"
+  ],
+  [
+   "Goblin Bombardment",
+   "Metallic Mimic"
+  ],
+  [
+   "Goblin Bombardment",
+   "Railway Brawler"
+  ],
+  [
+   "Goblin Bombardment",
+   "Renata, Called to the Hunt"
+  ],
+  [
+   "Goblin Bombardment",
+   "Rhythm of the Wild"
+  ],
+  [
+   "Goblin Bombardment",
+   "Surrak and Goreclaw"
+  ],
+  [
+   "Goblin Bombardment",
+   "The Great Henge"
+  ],
+  [
+   "Goblin Bombardment",
+   "Tromell, Seymour's Butler"
+  ],
+  [
+   "Goblin Bombardment",
+   "Uncivil Unrest"
+  ],
+  [
+   "Goblin Bombardment",
+   "Warden of the Grove"
+  ],
+  [
+   "Good-Fortune Unicorn",
+   "Phyrexian Altar"
+  ],
+  [
+   "Good-Fortune Unicorn",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Good-Fortune Unicorn",
+   "Viscera Seer"
+  ],
+  [
+   "Good-Fortune Unicorn",
+   "Woe Strider"
+  ],
+  [
+   "Good-Fortune Unicorn",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Grumgully, the Generous",
+   "Phyrexian Altar"
+  ],
+  [
+   "Grumgully, the Generous",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Grumgully, the Generous",
+   "Viscera Seer"
+  ],
+  [
+   "Grumgully, the Generous",
+   "Woe Strider"
+  ],
+  [
+   "Grumgully, the Generous",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Ivy Lane Denizen",
+   "Phyrexian Altar"
+  ],
+  [
+   "Ivy Lane Denizen",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Ivy Lane Denizen",
+   "Viscera Seer"
+  ],
+  [
+   "Ivy Lane Denizen",
+   "Woe Strider"
+  ],
+  [
+   "Ivy Lane Denizen",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Master Biomancer",
+   "Phyrexian Altar"
+  ],
+  [
+   "Master Biomancer",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Master Biomancer",
+   "Viscera Seer"
+  ],
+  [
+   "Master Biomancer",
+   "Woe Strider"
+  ],
+  [
+   "Master Biomancer",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Master Chef",
+   "Phyrexian Altar"
+  ],
+  [
+   "Master Chef",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Master Chef",
+   "Viscera Seer"
+  ],
+  [
+   "Master Chef",
+   "Woe Strider"
+  ],
+  [
+   "Master Chef",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Metallic Mimic",
+   "Phyrexian Altar"
+  ],
+  [
+   "Metallic Mimic",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Metallic Mimic",
+   "Viscera Seer"
+  ],
+  [
+   "Metallic Mimic",
+   "Woe Strider"
+  ],
+  [
+   "Metallic Mimic",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Phyrexian Altar",
+   "Railway Brawler"
+  ],
+  [
+   "Phyrexian Altar",
+   "Renata, Called to the Hunt"
+  ],
+  [
+   "Phyrexian Altar",
+   "Rhythm of the Wild"
+  ],
+  [
+   "Phyrexian Altar",
+   "Surrak and Goreclaw"
+  ],
+  [
+   "Phyrexian Altar",
+   "The Great Henge"
+  ],
+  [
+   "Phyrexian Altar",
+   "Tromell, Seymour's Butler"
+  ],
+  [
+   "Phyrexian Altar",
+   "Uncivil Unrest"
+  ],
+  [
+   "Phyrexian Altar",
+   "Warden of the Grove"
+  ],
+  [
+   "Railway Brawler",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Railway Brawler",
+   "Viscera Seer"
+  ],
+  [
+   "Railway Brawler",
+   "Woe Strider"
+  ],
+  [
+   "Railway Brawler",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Renata, Called to the Hunt",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Renata, Called to the Hunt",
+   "Viscera Seer"
+  ],
+  [
+   "Renata, Called to the Hunt",
+   "Woe Strider"
+  ],
+  [
+   "Renata, Called to the Hunt",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Rhythm of the Wild",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Rhythm of the Wild",
+   "Viscera Seer"
+  ],
+  [
+   "Rhythm of the Wild",
+   "Woe Strider"
+  ],
+  [
+   "Rhythm of the Wild",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Surrak and Goreclaw",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Surrak and Goreclaw",
+   "Viscera Seer"
+  ],
+  [
+   "Surrak and Goreclaw",
+   "Woe Strider"
+  ],
+  [
+   "Surrak and Goreclaw",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "The Great Henge",
+   "Viscera Seer"
+  ],
+  [
+   "The Great Henge",
+   "Woe Strider"
+  ],
+  [
+   "The Great Henge",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Tromell, Seymour's Butler",
+   "Umbral Collar Zealot"
+  ],
+  [
+   "Tromell, Seymour's Butler",
+   "Viscera Seer"
+  ],
+  [
+   "Tromell, Seymour's Butler",
+   "Woe Strider"
+  ],
+  [
+   "Tromell, Seymour's Butler",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Umbral Collar Zealot",
+   "Uncivil Unrest"
+  ],
+  [
+   "Umbral Collar Zealot",
+   "Warden of the Grove"
+  ],
+  [
+   "Uncivil Unrest",
+   "Viscera Seer"
+  ],
+  [
+   "Uncivil Unrest",
+   "Woe Strider"
+  ],
+  [
+   "Uncivil Unrest",
+   "Yahenni, Undying Partisan"
+  ],
+  [
+   "Viscera Seer",
+   "Warden of the Grove"
+  ],
+  [
+   "Warden of the Grove",
+   "Woe Strider"
+  ],
+  [
+   "Warden of the Grove",
+   "Yahenni, Undying Partisan"
+  ]
+ ]
+}

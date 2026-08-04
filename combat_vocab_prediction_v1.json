@@ -1,0 +1,225 @@
+{
+ "registered": "2026-08-04, pre-patch, baseline detector 4f4341e",
+ "source": "gate3c simulation: detect() replayed over profiles with ATTACKS injected",
+ "population": "gate_population_v1.json",
+ "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e",
+ "predicate_A": "card oracle text matches chain_detector._EXTRA_COMBAT -> produces ATTACKS",
+ "predicate_B": "variant A plus event_lattice entailment ('ATTACKS','COMBAT_DAMAGE_DEALT', defeasible)",
+ "note": "THE registered sets. Scoring MUST load this file, never re-derive from the prose in combat_vocab_prediction_v1.md (A.5 #7).",
+ "baseline_caught": 353,
+ "baseline_r": 0.336,
+ "predicted_A_n": 10,
+ "predicted_B_n": 38,
+ "predicted_r_A": 0.3457,
+ "predicted_r_B": 0.3724,
+ "fp_baseline": {
+  "cycle_fp": 8,
+  "cycle_trials": 3000,
+  "cycle_tp": 0.251,
+  "cycle_ratio": 0.01,
+  "linked_fp": 0.117,
+  "linked_tp": 0.693,
+  "linked_ratio": 0.17
+ },
+ "fp_limits": {
+  "cycle_fp_max": 8,
+  "linked_ratio_max": 0.2
+ },
+ "predicted_A": [
+  [
+   "Aggravated Assault",
+   "Bear Umbra"
+  ],
+  [
+   "Aurelia, the Warleader",
+   "Shaun, Father of Synths"
+  ],
+  [
+   "Bear Umbra",
+   "Hellkite Charger"
+  ],
+  [
+   "Bear Umbra",
+   "Najeela, the Blade-Blossom"
+  ],
+  [
+   "Breath of Fury",
+   "Caesar, Legion's Emperor"
+  ],
+  [
+   "Breath of Fury",
+   "Gimli's Reckless Might"
+  ],
+  [
+   "Breath of Fury",
+   "Goblin Rabblemaster"
+  ],
+  [
+   "Breath of Fury",
+   "Olivia, Crimson Bride"
+  ],
+  [
+   "Breath of Fury",
+   "Roar of Resistance"
+  ],
+  [
+   "Delina, Wild Mage",
+   "Port Razer"
+  ]
+ ],
+ "predicted_B": [
+  [
+   "Aggravated Assault",
+   "Ancient Copper Dragon"
+  ],
+  [
+   "Aggravated Assault",
+   "Bear Umbra"
+  ],
+  [
+   "Aggravated Assault",
+   "Cavern-Hoard Dragon"
+  ],
+  [
+   "Aggravated Assault",
+   "Nature's Will"
+  ],
+  [
+   "Aggravated Assault",
+   "Neheb, Dreadhorde Champion"
+  ],
+  [
+   "Aggravated Assault",
+   "Old Gnawbone"
+  ],
+  [
+   "Aggravated Assault",
+   "Sword of Feast and Famine"
+  ],
+  [
+   "Aggravated Assault",
+   "The Reaver Cleaver"
+  ],
+  [
+   "Akki Battle Squad",
+   "Brago, King Eternal"
+  ],
+  [
+   "Akki Battle Squad",
+   "Sword of Hearth and Home"
+  ],
+  [
+   "Angel of Destiny",
+   "Seize the Day"
+  ],
+  [
+   "Aurelia, the Warleader",
+   "Brago, King Eternal"
+  ],
+  [
+   "Aurelia, the Warleader",
+   "Impostor Syndrome"
+  ],
+  [
+   "Aurelia, the Warleader",
+   "Shaun, Father of Synths"
+  ],
+  [
+   "Aurelia, the Warleader",
+   "Sword of Hearth and Home"
+  ],
+  [
+   "Bear Umbra",
+   "Hellkite Charger"
+  ],
+  [
+   "Bear Umbra",
+   "Najeela, the Blade-Blossom"
+  ],
+  [
+   "Brago, King Eternal",
+   "Port Razer"
+  ],
+  [
+   "Breath of Fury",
+   "Caesar, Legion's Emperor"
+  ],
+  [
+   "Breath of Fury",
+   "Frostcliff Siege"
+  ],
+  [
+   "Breath of Fury",
+   "Gimli's Reckless Might"
+  ],
+  [
+   "Breath of Fury",
+   "Goblin Rabblemaster"
+  ],
+  [
+   "Breath of Fury",
+   "Impostor Syndrome"
+  ],
+  [
+   "Breath of Fury",
+   "Olivia, Crimson Bride"
+  ],
+  [
+   "Breath of Fury",
+   "Roar of Resistance"
+  ],
+  [
+   "Delina, Wild Mage",
+   "Port Razer"
+  ],
+  [
+   "Derevi, Empyrial Tactician",
+   "Najeela, the Blade-Blossom"
+  ],
+  [
+   "Grim Hireling",
+   "Najeela, the Blade-Blossom"
+  ],
+  [
+   "Hellkite Charger",
+   "Nature's Will"
+  ],
+  [
+   "Hellkite Charger",
+   "Old Gnawbone"
+  ],
+  [
+   "Hellkite Charger",
+   "Sword of Feast and Famine"
+  ],
+  [
+   "Hellkite Charger",
+   "The Reaver Cleaver"
+  ],
+  [
+   "Najeela, the Blade-Blossom",
+   "Nature's Will"
+  ],
+  [
+   "Najeela, the Blade-Blossom",
+   "Old Gnawbone"
+  ],
+  [
+   "Najeela, the Blade-Blossom",
+   "Professional Face-Breaker"
+  ],
+  [
+   "Najeela, the Blade-Blossom",
+   "Sword of Feast and Famine"
+  ],
+  [
+   "Najeela, the Blade-Blossom",
+   "The Reaver Cleaver"
+  ],
+  [
+   "Savage Beating",
+   "Surge to Victory"
+  ]
+ ],
+ "sha256": "ebcce2741a66acbca8b8c40c15db5d428ac773aaa8ccfa5ee0f0dde8713be63c"
+}
