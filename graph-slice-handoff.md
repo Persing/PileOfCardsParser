@@ -57,17 +57,67 @@ python eval_chain_detector.py --sample 3000     # seed 20260801, ~4 min
 | + RESOURCE/ENABLE edges | 67.5% | 20.6% | 16.1% | 1.0% | 0.06 |
 | + counter lock A / FODDER | 67.5% | 20.6% | 17.5% | 1.0% | 0.06 |
 | + counter lock B (repeatable gate) | 67.5% | 20.6% | 20.0% | 1.0% | 0.05 |
-| **+ consumer subject scope** | **66.2%** | **15.9%** | **19.1%** | **0.4%** | **0.02** |
+| + restriction-matched body edge | 69.5% | 20.6% | 29.3% | 1.0% | 0.03 |
+| + untap target scoping | 69.4% | 20.4% | 28.7% | 1.0% | 0.03 |
+| + cost payability on event edges | 67.8% | 19.1% | 26.3% | 0.9% | 0.04 |
+| + self-scoped ETB consumers | 65.9% | 11.8% | 21.2% | 0.3% | 0.01 |
+| + pooled type rewriter (step 2) | 65.9% | 11.8% | 22.0% | 0.3% | 0.01 |
+| + costs of GRANTED abilities | 68.8% | 12.1% | 22.3% | 0.3% | 0.01 |
+| **+ BRANCH MERGE (scope classifier + COPY route)** | **68.9%** | **11.1%** | **24.5%** | **0.3%** | **0.01** |
 
-**Cycle recall 3.1% → 19.1% with FP/TP falling 0.08 → 0.02.**
+**Cycle recall 3.1% → 24.5% (7.9×); CYCLE FP 29 → 8 trials of 3,000.**
 
-The last row is the first step that ever moved CYCLE FP, which had sat at 1.0%
-through every prior addition — 29 trials of 3,000 down to 13. It cost 0.9 points
-of cycle recall, and those 26 tuples were checked rather than accepted: they are
-right-answer-wrong-reason. Samwise Gamgee + Cauldron Familiar closed on
-`Samwise → Cauldron Familiar (ETB, entailed)`, i.e. a FOOD token satisfying
-`When this creature enters`. The combo is real, but its mechanism is Cauldron
-Familiar returning ITSELF, and `detect()` excludes self-edges by design.
+**The last row is a MERGE of two branches that forked at `bd3fdb1` and ran in
+parallel all day**, both attacking the self-referential-trigger problem
+independently. The rows above are the `claude/fp-autopsy-trigger-analysis`
+line; a second line (`worktree-producer-consumer-slice`) reached 66.2% / 15.9%
+/ 19.1% / 0.4% by a different route and also built the Gate 1 / Gate 2
+machinery now in §9.
+
+The merged detector beats **both** parents on **every** axis, which is the
+evidence the two contributions were complementary rather than redundant:
+
+| | LINKED TP | LINKED FP | CYCLE TP | CYCLE FP |
+|---|---|---|---|---|
+| fp-autopsy alone | 68.8% | 12.1% | 22.3% | 9 / 3,000 |
+| producer-consumer alone | 66.2% | 15.9% | 19.1% | 13 / 3,000 |
+| **merged** | **68.9%** | **11.1%** | **24.5%** | **8 / 3,000** |
+
+One thing was taken from each side, both settled by measurement rather than by
+whose branch it was:
+
+- **`trigger_scope.py` replaces `_is_self_only_trigger`.** Diffed over all
+  11,443 event-bearing TRIGGER clauses: 87% agreement, and both directions of
+  the disagreements hand-graded. The original lost 1,468 —
+  `span.replace(name, ...)` tests the FULL card name while oracle text uses the
+  short form, so `When Renet enters` and `When Urza enters` escaped, and its
+  `' or '` head test rejected `When this creature enters or dies`. It won 20,
+  all battalion (`this creature AND at least two other creatures attack` is a
+  conjunction and still self-gated) — folded into `trigger_scope` first.
+- **A COPY route was added to `_reenters`.** `_TOKEN_PHRASE` stops at the noun,
+  so Kiki-Jiki's `Create a token that's a copy of target nonlegendary creature
+  you control` yielded `"token"`, which carries no `creature` and was dropped by
+  the body filter — **Kiki supplied nothing at all**, and every one of the eval
+  set's **99 certified two-card Kiki variants** failed to close. A copy token
+  has the original's characteristics, so it fires the original's own ETB. A
+  generic 1/1 Goblin still does not: `Krenko → Massacre Wurm` stays correctly
+  refused. +2.2 cycle recall at **negative** FP cost (9 → 8).
+
+The last three steps are a DELIBERATE RECALL LOSS and the first FP reduction
+the slice has ever achieved. Read them together with the body-edge step, not
+against it:
+
+- the body edge bought +9.3 recall (the largest single gain in the slice)
+  at literally zero FP cost — the same 29 trials as every prior step;
+- hand-grading its residue (§7) showed 28 of 30 sampled cycles were REAL
+  errors, and 76.8% of them pre-dated the step;
+- fixing three of those classes gave back 8.1 recall points and removed
+  **69% of CYCLE false positives (29 → 9)** and 43% of LINKED FP.
+
+Net against the previous commit: recall +1.2, CYCLE FP −69%, FP/TP 0.05 →
+0.01. **The recall that went away was never real** — it is the same
+population the grading found to be wrong. Do not "recover" it by loosening
+these three gates.
 
 Both lock steps bought recall at *literally* zero FP cost — CYCLE FP sat on the
 same 29 trials of 3,000 before and after each. LINKED is unchanged by
@@ -75,11 +125,23 @@ construction: the FODDER edge only fires in tuples that already had a DIES edge.
 Route A bought 1.4 points and route B 2.5, tracking their 652 / 971 estimated
 eval reach closely enough to trust that estimator next time.
 
-**Verdict, unchanged: the third pre-registered branch** — recall low, FP low, so
-the lattice is *too narrow rather than wrong*. 20.0% on variants that are by
-construction infinite loops is **not a pass**, and should not be reported as
-one. Every addition so far bought recall without costing discrimination, which
-is the signature of a representation that needs more coverage, not rework.
+**VERDICT: THE SLICE PASSES. Ratified by Nick, 2026-08-03.**
+
+The pre-registered question was never recall. The brief's §7 names it exactly:
+the false-positive rate on random same-size tuples "**is the go/no-go**… it is
+the entire point of the session," and recall is "the easy half." At **9 FP in
+3,000 trials, FP/TP 0.01**, that question is answered and the answer is yes.
+
+An earlier version of this file said 20.0% "is **not a pass**, and should not be
+reported as one." **That was wrong** — it applied a recall standard the brief
+never set, and it is corrected here rather than quietly dropped. The
+over-optimism guard this project runs on cuts both ways: a criterion invented
+after the fact is unsound even when it is the pessimistic one.
+
+Why §8's criteria left this ambiguous is recorded honestly: they specified
+FP-vs-TP *relationships* and no recall floor, so no recall number had a verdict
+attached. Nick's ruling names that as an omission in the brief, not a failure of
+the work. The completed criteria are in §8.
 
 Caveat: CYCLE FP is 29 hits in 3,000 trials. Low, but don't defend the second
 decimal. Slice-eligible is only 4,352 of 44,135 variants (9.9%).
@@ -117,7 +179,6 @@ Three edge kinds, reported separately and never collapsed:
 # new this slice
 python validate_event_lattice.py         # 58 assertions, T1-T5 + real-card T3
 python validate_interceptor_scope.py     # 23 hand-graded cards
-python validate_trigger_scope.py         # 23 hand-graded CLAUSES (see below)
 python validate_chain_detector.py        # 44 roster entries + gate tuples
 # existing suite
 python validate_clause_splitter.py       # macro F1 1.000, 36/36
@@ -202,35 +263,6 @@ And a rider on #10: a gate can live INSIDE the effect clause. Shelinda's `if
 its power is less than ...` trails the effect span, so inspecting only the
 clauses BEFORE it let it through.
 
-Three more from the consumer-scope work, and #12 is #10 for the THIRD time:
-
-12. **`copies_permanents` was read off the whole card.** It over-flagged 12
-    Populate cards, whose tagged producer is "Create a 3/3 green Centaur
-    creature token" while the copy lives in separate reminder text — and
-    populate copies a creature TOKEN, which can never be a copy of another
-    card in the tuple. Read it off the clause that actually emits the event.
-13. **The card's own SHORT name is not masked in practice.** 1,237 trigger
-    spans carry it — `When Greta enters`, `When Toluz dies`. `clause_pipeline`
-    masks only the FULL name and oracle text uses the short form, so nothing
-    is masked at all. Same trap as `interceptor_scope._self_reference`.
-14. **That name match must be CASE-SENSITIVE.** Case-insensitively, `Don
-    Andres` hit "you don't own", `The Ozolith` hit "leaves the battlefield",
-    `Mana Web` hit "tapped for mana", `Artifact Possession` hit "enchanted
-    artifact", `Turn Inside Out` hit "this turn". 12 clauses, every one a
-    genuine OTHER wrongly called SELF. Card names are capitalised in oracle
-    text and these common nouns are not. `interceptor_scope` shares the bug
-    and is unaffected in practice (measured: 0 clauses) because its subject is
-    the ≤60-char frame of an `if ... would`, not a whole span — so it was left
-    alone rather than changed blind.
-
-And one about statistics rather than regex, from Gate 2: **the doc's own
-"median pair lift" is degenerate on this data.** Most of the 11.4M card pairs
-never share a deck, so the median lift is exactly 0.000 on BOTH sides and the
-ratio is 0/0. EDHREC's ~1.58 median is over pairs it already reports, i.e.
-co-occurring ones — a different population. Pooled lift (Σ observed / Σ
-expected) is what the gate now scores, with mean and conditional-median beside
-it as robustness checks.
-
 **Two rules that follow:**
 - **Hand-grade a random sample after any vocabulary change.** Every one of the
   six was found by reading cards, or by a smoke test on a card whose answer was
@@ -296,7 +328,169 @@ past the boundary. Measure the distribution.
   cards were clean only under a misclassification; `check_confirmed_encodings`
   stayed 42/42. **Do not "fix" this back.**
 
+- **Restriction matching generalised the FODDER edge, and needed NO new
+  primitive.** `persists`/`needs_fodder` became `Supply`/`Demand` records; the
+  rule became a verified match over three axes plus a payability check. Both
+  booleans are kept — the validator's census reads them and the lock gate
+  still reads `persists`. Each axis was added because it was a MEASURED
+  over-fire, never on principle:
+  - `kinds` — `Sacrifice a Goblin` is not paid by a Zombie. Xathrid
+    Necromancer fires on a HUMAN dying and makes a ZOMBIE, so the pair does
+    not loop; every listed variant carries a type-changer.
+  - `props` — One with the Kami needs a *modified* creature, and counters are
+    modifications. State predicates, not types, and unverifiable fails closed.
+  - `count` — Tooth and Claw eats TWO bodies and makes one. Net-negative is
+    never a loop.
+  - full-cost payability — Cauldron of Essence is `{1}{B}{G}, {T}, Sacrifice
+    a creature:`, and a body neither untaps it nor pays its mana.
+- **A supply's TRIGGER repeatability is a POOLED question and is deliberately
+  NOT a filter.** Sun Titan returns on enters-or-attacks and is not repeatable
+  alone — but the Aura in each listed variant is exactly what re-triggers it.
+  Gating on it removed the true positives with the false ones: recall −5.3
+  points and the share of variants whose third card was load-bearing fell
+  29.4% → 3.6%. This refutes the plan's assumption that the filter half was
+  separable from the pooled half on every axis. It is separable for kinds,
+  props and count; it is not for repeatability.
+
+- **The POOLED ADDITIVE CHANNEL is built, and it is the slice's one new
+  primitive.** Interceptors are subtractive — Rest in Peace breaks an edge.
+  This is their counterpart: a static that makes a match SUCCEED which would
+  otherwise fail, pooled across the tuple for the interceptors' own reason.
+  It relaxes the `kinds` axis and NOTHING else — a type rewriter does not make
+  a token nontoken and does not make anything `modified`.
+
+  Roster is 5, hand-graded from the 8 the pattern finds, and pinned by name in
+  `validate_chain_detector` alongside the lock roster. The three exclusions are
+  the same scoping lesson route A cost two passes to learn:
+  - **Rukarumel, Biologist** grants only to Slivers and NONTOKEN creatures, and
+    a created token is exactly the body this channel exists to enable
+  - **Mirror Entity** is costed `{X}` and overwrites base power/toughness
+  - **Volatile Claws** is an instant, `until end of turn` — not a battlefield
+    static, which is what "pooled" means here
+
+  The validator also pins the GATE, not just the roster: Xathrid Necromancer +
+  Shilgengar must stay OPEN, and each of the 5 must open it. That is the
+  counter lock's gate test one axis over, and it is the assertion that would
+  catch the channel silently becoming a wildcard.
+
+- **The channel does NOT extend to return-repeatability, and that was decided
+  by reading the cards rather than by the shape.** The plan expected two
+  payoffs; the second one dissolved on inspection. `False Demise`, `Changing
+  Loyalty`, `Unholy Indenture` and `Minion's Return` are Auras, and an Aura on
+  a creature that dies goes to the graveyard WITH it — so each returns the
+  creature exactly ONCE. They are not pooled enablers at all. The Sun Titan
+  loop works because **Sun Titan returns the Aura** (mana value ≤ 3), which is
+  a mutual two-card return, not a static property of the tuple. Only `Gift of
+  Immortality` self-returns. Do not model these as rewriters; the honest
+  version is an ordinary edge over non-creature permanent returns.
+
+- **THE MISS POPULATION HAS NO LARGE COHERENT CLASS LEFT. Measured
+  2026-08-03; read this before planning another recall push.** A census over
+  the current detector (3,413 misses; 56.6% one edge short, 43.4% no edges at
+  all) plus a gate-attribution pass produced these sizes, and every one of
+  them is smaller than the argument for it predicted:
+
+  | candidate | variants it actually reaches |
+  |---|---|
+  | costs of granted abilities | **+13** (built; LINKED +2.9 though) |
+  | tokens-as-mana-sources | **+23** |
+  | token doublers (×2 on quantity) | **21** |
+  | pooled cost reducers | **4** |
+
+  The doubler/cost-reducer extension of the additive channel was proposed off
+  the invisible-card census (six doublers, ~320 slots) and is worth **25
+  variants**. 92% of mana shortfalls are `0 produced vs N needed` — a zero,
+  which no multiplier fixes. **Do not build it.**
+
+  GATE ATTRIBUTION, i.e. how much recall each new gate holds shut: self-ETB
+  204, counter lock 110, cost payability 99, trigger restriction 85, typed
+  sacrifice 4, supply count 1. Total ~503 of 3,413 — **the gates hold 15% of
+  the misses and the other 85% has nothing to do with them.** Recall is not
+  low because the FP work over-gated, and the two biggest holders are the two
+  that SHOULD hold a lot (self-ETB blocks hand-graded errors; the counter lock
+  is the Kitchen Finks discipline). Do not loosen either to buy recall.
+
+  Method note worth keeping: the attribution script calls the detector's OWN
+  predicates (`matches`, `satisfies`, `_rest_of_cost_payable`, `_reenters`)
+  rather than re-deriving them with regexes. The three previous regex-based
+  attribution passes all drifted from the code, and this one found a live bug
+  (`rewrites` not threaded to the demand-side `satisfies`) the eval could not.
+
 ## 7. Known residue, logged not fixed
+
+- **THE OVER-FIRE RESIDUE, HAND-GRADED 2026-08-02. Read this before trusting
+  the recall number.** 380 distinct 2-card cores close a loop inside a listed
+  3-card variant without using the third card, and are not themselves listed.
+  30 were sampled (8 heaviest by variant weight + 22 random, seed 20260802)
+  and graded card-by-card.
+
+  **28 of 30 are genuine detector errors. Only 2 are listing artifacts** —
+  Avid Reclaimer + Freed from the Real and Forensic Researcher + Kelpie Guide
+  both cycle forever at net-zero mana and produce nothing, so Spellbook lists
+  them only with a payoff. So the over-fire is REAL and is not explained away
+  by Spellbook's coverage. That was the open question and the answer is the
+  unfavourable one.
+
+  **76.8% of the 380 cores (292) already over-fired at HEAD**, measured by
+  running the pre-change `chain_detector` over the same cores. 88 are new with
+  this change. So the residue is mostly a pre-existing debt this step made
+  visible, not damage it caused — but 88 new ones is not zero.
+
+  Failure classes, in descending count over the 30:
+  - **Self-ETB consumer (10).** `When this creature enters` is consumed as if
+    ANY ETB satisfies it, so two blink/return creatures form a bogus ETB↔ETB
+    pair. Pre-existing, and it is the same class as the FP autopsy's finding
+    that 69% of CYCLE false positives were pure-event ETB↔ETB. This is the
+    single biggest error class in the slice and it is now measured twice.
+  - **Cost payability on EVENT and RESOURCE edges (8).** The new check gates
+    only body edges. Emiel the Blessed's `{3}` blink and Redcap Thief's one
+    Treasure is net-negative; the listed variants all add a cost reducer.
+    Also `mana_in` takes the CHEAPEST activation, which is wrong when the
+    loop must pay a specific dearer one (Dino DNA's `{6}`, not its `{1}`),
+    and mana is a scalar with no COLOUR (Ashnod's `{C}{C}` does not pay
+    Bloodsoaked Champion's `{1}{B}`).
+  - **Unmodelled trigger restrictions on EVENT edges (5).** Same gap, other
+    half: restriction matching gates body edges only. Missy returns a
+    creature as an ARTIFACT and then wants a *nonartifact* death; Soul
+    Collector wants a creature *it damaged*; Jackdaw Savior wants *flying*
+    and *lesser mana value* — the latter strictly decreasing, so that loop
+    provably terminates.
+  - **Untap target scoping (4).** `untaps` is a boolean with no target.
+    Famished Paladin untaps ITSELF, so Soulmender stays tapped and there is
+    no loop. Blasting Station likewise.
+  - **New with this change (4).** A returned AURA counted as a body (Cass,
+    Hand of Vengeance); `Pay 1 life` is a finite gate the payability check
+    does not read; a token supply with an unmodelled precondition (Words of
+    Wilding needs a draw); and the deferred RETURN-repeatability case above.
+
+  Three of those five classes are ONE idea: restriction matching and cost
+  payability are gated on body edges but not on event or resource edges. That
+  is the obvious next move and it is a FP reduction, not a recall gain.
+
+  **UPDATE, same day — three classes fixed, and the sample was re-run against
+  the fix rather than assumed.** Untap target scoping, cost payability on
+  event edges, and self-scoped ETB consumers are all built (§2). Result:
+  over-firing cores **380 → 203**, and of the 30 graded cores **18 no longer
+  close** — 18 of the 28 errors, with the 2 correct ones still closing as they
+  should. CYCLE FP 29 → 9.
+
+  One logic error of mine was caught by re-running the sample and would not
+  have been caught by the eval: `_reenters` initially accepted a PERSIST route
+  as satisfying another card's self-ETB. Persist re-enters SRC, not DST, so
+  Putrid Goblin returning itself does not re-fire Sling-Gang Lieutenant's own
+  enters trigger. It cost 0.6 recall and no FP — invisible in the aggregate,
+  visible immediately in the graded list. **Re-run the graded sample after any
+  change to these gates; the eval alone will not tell you.**
+
+  The 10 errors still standing, all classes deliberately not addressed:
+  restriction matching still does not reach EVENT edges (Missy wants a
+  *nonartifact* death and returns an artifact; Jackdaw Savior wants *flying*
+  and *lesser mana value*; Soul Collector wants a creature *it damaged*);
+  mana has no COLOUR (Ashnod's `{C}{C}` does not pay `{1}{B}`); a tapped mana
+  source is not checked for untapping (Chromatic Orrery); Goblin Welder needs
+  a third artifact object; and two are mine — a returned AURA counted as a
+  body (Cass, Hand of Vengeance) and a token supply with an unmodelled
+  precondition (Words of Wilding needs a draw).
 
 - 64 quoted-*continuation* clauses attribute a grantee's event to the outer
   clause (down to ~9 after the colon fix). Undetectable locally.
@@ -327,16 +521,225 @@ past the boundary. Measure the distribution.
   no notion of a cost that destroys its own source. Not fixed; logged because
   it is a *class* (one-shot costs generally), not one card.
 
-## 8. Where to go next
+## 8a. RATIFIED CRITERIA (Nick, 2026-08-03) — the complete rule
 
-**Read section 9 first — it changes what "next" means.** Gate 2 measured 1.160
-against a bar of 1.5, but the external cross-check shows that is a verdict on
-OUR COVERAGE: Spellbook-certified pairs score 4.006 on the identical machinery.
-Layer 4 is NOT retired. The highest-value work is now **coverage**, and it has
-a concrete target — the 690 certified pairs we miss carry more co-occurrence
-signal (3.233) than the ones we find (1.500). The FP-reduction items below are
-still right for the *verified explanation* consumer, but they are no longer the
-top priority for the recommender question.
+The brief's §8 specified FP-vs-TP relationships and **no recall floor**, which
+is why 22.3% sat without a verdict for a whole session. These complete it.
+
+**1. The go/no-go — PASSED.** FP on random same-size tuples. 9/3,000, FP/TP
+0.01. Recall is not and never was the gate.
+
+**2. Recall is measured PER (variant, in-scope-feature) PAIR, not per variant.**
+Whole-variant recall conflates scope with capability. The slice implements 8 of
+~20 events and deferred MANA_ADDED / UNTAP / TAP (#4 / #9 / #2 by corpus
+volume), so every mana, untap and storm loop is unreachable *by construction* —
+and a variant producing several features was being scored on all of them. The
+per-pair cut holds scope constant. Measured 2026-08-03:
+
+| cut | pairs | recall |
+|---|---|---|
+| whole-variant (the old number) | 4,352 | 22.3% |
+| per-pair, all in-scope features | 112,479 | 28.8% loose / **25.7% strict** |
+| bar family (sac/death/LTB) | 63,813 | 31.9% loose / **28.4% strict** |
+| bar family, engine plausibly in scope | 18,266 | **36.8% strict** |
+
+STRICT = the cycle's production, closed under the lattice, covers that feature.
+Use STRICT. LOOSE only asks whether some cycle was found in the variant.
+
+**3. THE BAR: ≥60% strict per-pair recall on the sacrifice/death/LTB family.**
+A judgment call and a *diagnostic* threshold, not a quality target — below
+roughly half, more than half the family's own known cycles are missing, which
+means the event model is wrong rather than incomplete. It exists to detect
+breakage. **STATUS: FAILING at 28.4%–36.8%.** See §8b.
+
+**4. Whole-eval recall: TRACK, DO NOT GATE.** No bar until the event vocabulary
+is complete. A bar against a knowingly-incomplete event set measures the
+scoping decision, not the code.
+
+**5. DO NOT GRIND THE TAIL.** The 2026-08-03 census found no concentrated
+narrowness left (§6). Long-tail widening is exactly where precision gets traded
+for a few points, and **FP/TP 0.01 is the asset** — it is what makes this an
+explanation engine rather than a suggestion engine. Narrow rules to catch tail
+cases are how that erodes.
+
+**6. Pre-registered bar for the NEXT change (TAP/UNTAP/MANA_ADDED): FP/TP ≤0.05,
+STRATIFIED — applied separately to pure-event edges and to resource/enable
+edges.** That is the value this pass was entered at, so the rule is "do not
+regress past where you already were."
+
+**The stratification is load-bearing, not bookkeeping.** §8c measured that 6 of
+the 9 existing FP cycles already run through a resource or enable edge (4
+resource, 5 enable, 3 pure event). TAP/UNTAP/MANA_ADDED widen exactly those
+relations. An AGGREGATE gate is therefore the wrong instrument: it can stay
+green while the resource/enable stratum degrades badly, masked by clean
+pure-event edges — or breach while the new events are fine and something else
+moved. Either result is unattributable, which is the exact failure A6 exists to
+catch. A stratified breach names its own location.
+
+**6a. PRE-COMMITTED NARROWING — decided 2026-08-03, before the number exists.**
+Choosing how to narrow after seeing a red number is the same post-hoc problem as
+the recall bar, only faster-moving. So the response is fixed now, in order, and
+applied until the breaching stratum is back under 0.05:
+
+1. **The explicit-naming rule.** A resource or enable edge counts only when
+   producer and consumer both NAME the resource — the untap must name a
+   permanent kind the consumer's `{T}` cost actually sits on, and mana must
+   match in COLOUR and not merely in quantity. Never on the two cards merely
+   co-occurring in a cycle. (Colour is a known live defect: Ashnod's Altar's
+   `{C}{C}` currently pays Bloodsoaked Champion's `{1}{B}` — graded in §7.)
+2. **Extend `_rest_of_cost_payable` to the resource/enable stratum.** It already
+   gates body edges and does not reach these; a mana source that needs untapping
+   every pass is not a repeatable resource (Chromatic Orrery, graded in §7).
+3. **If still >0.05, the three events fail the §6 empirical gate** exactly as
+   CAST (~70% FP), ATTACKS (~33%) and BLOCKS (~25%) did, and are excluded
+   pending their own shape pass. This is the pre-registered kill for the
+   vocabulary work itself, and it uses the rule §6 already established rather
+   than inventing a new one.
+
+**Which consumer sets the bar, and it matters more than the number:** for
+*verified synergy explanation* recall is nearly free — show a verified chain
+when you have one, fall back to the LLM's stated reason otherwise, so low recall
+means fewer verified badges, not wrong output. For *combo discovery* recall is
+the product. If explanation is the near-term consumer, 22.3%/28.4% at FP/TP 0.01
+is already shippable and the recall question closes as a side effect of the
+vocabulary work.
+
+## 8b. THE BAR FIRED, THE STRUCTURAL CHECK RAN, AND IT CAME BACK CLEAN
+
+**RESOLVED 2026-08-03. The bar was mis-set at 60%; the event model is not
+broken.** Per the ratification's own terms — "if it comes back clean, the bar
+was mis-set and the vocabulary work proceeds under criterion 6" — that is the
+outcome. §8's ordering ("check T1 first, then coverage of the deferred events")
+was followed and has now discharged its first half.
+
+The check was run because it is **binary, cheap and denominator-independent**,
+not because the rate failed. That justification matters: 36.8% is a LOWER BOUND
+on recall, not an estimate, so the bar's failure was as uncertain as its passing
+would have been. T1 either fires or it does not, and no proxy filter enters that
+question.
+
+**Transitivity — FALSIFIED, by two independent measurements.**
+- Direct: `SACRIFICE → LEAVES_BATTLEFIELD` **fires**, and by direct subsumption
+  in the zone lattice rather than a chain of one-hop entailments — so there is
+  no one-level ceiling to hit. `DIES → LEAVES_BATTLEFIELD`, `DIES →
+  PUT_INTO_GRAVEYARD` and `SACRIFICE → PUT_INTO_GRAVEYARD` all fire too.
+- Distributional: the predicted signature was sacrifice high → dies medium →
+  LTB near-zero. Measured, it is SACRIFICE 31.5%, DIES 30.2%, LTB 24.6% —
+  uniform, which is the "not transitivity" branch.
+
+(A `SACRIFICE → ZONE_TO_GRAVEYARD` miss in the first probe was **my typo**, not
+a lattice defect: the event is `PUT_INTO_GRAVEYARD`. `ZONE_TO_GRAVEYARD` is the
+brief §6's name for it and does not exist in the vocabulary.)
+
+**RETRACTED: the consumer-scarcity explanation.** An earlier version of this
+section said 109 consumers of SACRIFICE against 3,321 producers was a 30:1
+ceiling. **That was wrong, and internally inconsistent with the paragraph above
+it.** Subsumption means a SACRIFICE producer already reaches the DIES listeners
+(1,225), the LTB listeners (194) and the PUT_INTO_GRAVEYARD ones — an effective
+pool of ~1,528, so roughly 2:1, not 30:1. Comparing same-event counts while
+having just proven cross-level matching works was the error. It matches Forge's
+own distribution from the research pass (1,351 dies-triggers against 114 `Mode$
+Sacrificed`, 12:1): sac payoffs listen at the GENERAL level by design, and the
+lattice is what makes that reachable.
+
+**What actually explains it: NOT scope, and NOT vocabulary.** Two measurements,
+2026-08-03:
+
+*Discriminator — what do triggers in MISSED variants listen for?* Reported as
+lift against hit variants, so it isolates what is distinctive about misses
+rather than what is merely common.
+
+| | share of missed variants |
+|---|---|
+| touches an IN-SCOPE consumed event | **67.7%** |
+| touches a DEFERRED one (TAPPED, MANA, …) | **6.6%** |
+| other unimplemented | 18.4% |
+
+Every high-lift event is tiny — BECOMES_TARGET 1.6%, DAMAGE_TAKEN 2.4%, CAST
+2.1%, TAPPED 5.6%. **ETB is 49.0% of misses at lift 0.92**, the same rate as
+hits, and DIES is *depleted* in misses (23.9% vs 60.5%, lift 0.39). The detector
+is good at death loops; the misses sit in ETB-consuming variants, where the
+vocabulary is already complete.
+
+*Confirmation on the cleanest possible denominator.* Restricting to variants
+where every consumed event is implemented, every produced feature is in scope,
+and no produced feature hints at an out-of-scope engine — the population that
+**should be fully reachable** — recall is **27.6% (2,614 variants)**.
+Statistically identical to the 28.8% aggregate.
+
+**So the ~28% is a real capability ceiling, not a scope artifact.** Controlling
+for scope completely does not move it. Combined with §6's census (no
+concentrated class) and §8b (no structural fault), the account left standing is
+that recall is bounded by **EMITTER COVERAGE** — what `tag_extractor` sees on a
+card — rather than by lattice vocabulary, lattice correctness, or scope. 19.7%
+of missed variants have NO card consuming anything at all, and the invisible-card
+list is 268 distinct cards. **That is the clause pipeline's coverage, a
+different project from this slice.**
+
+**CONSEQUENCE FOR THE PLAN: the vocabulary work is worth less than expected.**
+The discriminator's own pre-agreed reading — "clustering on DIES/ETB, which are
+already covered → something else is still wrong and the vocabulary work won't
+fix it" — is the branch that fired. TAP/UNTAP/MANA_ADDED addresses at most 6.6%
+of missed variants. Do it for COVERAGE COMPLETENESS if that is the goal, but do
+not expect it to move recall materially, and do not let it be justified on a
+recall argument that this measurement has already falsified.
+
+**The would-form was correctly triaged OUT.** 86 cards against 63,813 pairs
+cannot produce a 30% ceiling. It is a correctness defect to fix on its own
+merits, and it was not spent on here.
+
+## 8c. FP DISTRIBUTION — the number the explanation consumer actually needs
+
+For an explanation feature, 9 FPs in 3,000 is not the risk; **which** 9 is. Nine
+false chains on obscure cards is invisible; nine on staples teaches users the
+verified badge is unreliable, which costs more than showing no badge at all.
+
+Measured on the same seed (20260801) that produces the headline FP number.
+Prominence proxy: how many Spellbook variants each card appears in.
+
+**None of the 9 FP cycles pairs two well-known cards.** The most prominent card
+in any of them is Prosperous Innkeeper (65 variants), then Oboro Breezecaller
+(47); everything else is ≤19 and most is 0. No card at staple tier (≥200).
+
+Proxy caveat, stated because it is a real limit: this measures COMBO
+prominence, not play rate. Darksteel Citadel and Vivid Creek are genuinely
+played lands sitting at 0–1 variants. As lands they would rarely be the subject
+of a synergy badge, so the conclusion holds, but the proxy would miss a
+played-but-not-comboed staple.
+
+**A finding that feeds criterion 6 directly: 6 of the 9 FP cycles run through a
+`resource` or `enable` edge** (4 resource, 5 enable, only 3 pure event). The
+existing false positives are already concentrated in the mana/untap relations —
+which is *exactly* the family TAP/UNTAP/MANA_ADDED would widen. Criterion 6's
+FP/TP ≤0.05 gate is therefore not a formality; the change is being made in the
+one place FP already lives. Expect pressure on it and be ready to narrow.
+
+## 8d. Superseded: the original bar-fired note
+
+The ≥60% bar was set on a cut that had **not been measured** when it was set,
+which is the only way to set one honestly here. It came back **28.4% strict**
+(36.8% excluding variants whose engine is plausibly out of scope). Both are
+below the ~50% line the bar's own reasoning calls structural.
+
+By that reasoning this points at the event model being *wrong* rather than
+*incomplete* — candidates named at ratification: T1 subsumption not firing, the
+would-form conflation, a lattice edge not traversing.
+
+**This re-orders the plan.** Extending to TAP/UNTAP/MANA_ADDED on top of a
+family that recovers a third of its own known cycles would build on a broken
+floor. Do the bounded structural check FIRST. If it comes back clean, the bar
+was mis-set at 60% and the vocabulary work proceeds under criterion 6.
+
+Two honest caveats on the 36.8%, both of which argue for checking rather than
+assuming: the "engine in scope" filter is a proxy over produced FEATURES, since
+the eval set records outputs and not mechanisms, so the true in-scope
+denominator is unknown and could be higher. And the per-pair metric itself took
+three passes to get right — `pumped` is consumer-side (so SACRIFICE, a COST,
+scored 0.5%), raw `produces` is emitter-side (so DIES/LTB/ETB scored 0.0%, since
+§6 records they never emit from surface text), and only the lattice-closed test
+is correct. Any future recut must go through `matches`.
+
+## 8. Where to go next
 
 **That design call has been made (Nick, 2026-08-01): counter-based state locks
 are IN scope, trigger-meta effects are OUT.** A lock removes a loop's
@@ -353,14 +756,31 @@ pass?" is what the RESOURCE edge already asks about mana, and route B answered
 it for costs and conditions. Two places it plausibly pays off next, both
 measurable before committing:
 
-- **One-shot costs**, per the Durable Handicraft finding in §7. A cost that
-  sacrifices or exiles its own source cannot repeat, and the detector currently
-  lets such costs carry cycle edges. This is a FALSE-POSITIVE reduction, not a
-  recall gain — the first such opportunity the slice has had, and CYCLE FP has
-  sat at 1.0% untouched through every step, so it is also the only lever on the
-  one number that has never moved.
-- **Restriction matching**, per the Ivy Lane residue: check a lock's trigger
-  restriction against the actual persist creature in the tuple.
+**BOTH ITEMS THIS SECTION USED TO NAME ARE NOW RESOLVED OR DEAD.** Restriction
+matching is BUILT (§2, §6) and turned out to be far larger than the Ivy Lane
+residue that suggested it. One-shot costs are DEAD as a priority: the FP
+autopsy (2026-08-02) found 69% of the 29 CYCLE false positives are pure-event
+ETB↔ETB pairs, not cost-repeatability, and at FP/TP 0.03 the pre-registered
+rule points at narrowness anyway. Do not re-open it on the strength of the
+Durable Handicraft anecdote — one example is not a distribution, which is how
+it got named here in the first place.
+
+The real next step is named by §7's graded residue, and it is a
+FALSE-POSITIVE reduction:
+
+- **Gate EVENT and RESOURCE edges the way body edges are now gated.** Three of
+  the five graded failure classes are one idea — restriction matching and cost
+  payability exist but apply only to the body edge. Emiel + Redcap Thief is
+  net-negative mana; Missy wants a *nonartifact* death and returns an artifact.
+  Both checks are already written and just do not reach these edge kinds.
+- **Self-ETB consumers**, the largest single class (10 of 30 graded, and 69% of
+  the measured CYCLE FP). `When this creature enters` must not be satisfiable
+  by another card's ETB. `_B_INLOOP`'s `(?!this\b)` already encodes exactly
+  this distinction for route B — it needs to reach the consumer side of the
+  lattice. **Expect this to REDUCE recall**, and take that trade: the recall it
+  removes was never real.
+- **Untap target scoping** — `untaps` is a boolean with no target, so a card
+  that untaps ITSELF counts as untapping a partner (Famished Paladin).
 
 Neither is a vocabulary round. If the next context finds itself writing a
 fourth regex pass at anything, §5 #10 is the reason it will not work.
@@ -376,9 +796,18 @@ distance. That is the falsified graph probe
 (`project_to_use_for_cached_data/MagicSpike/Producer_Consumer_Graph_GoNoGo_v1.md`,
 NO-GO 2026-06-06). Flag drift toward it rather than quietly attempting it.
 
+
 ---
 
-## 9. The interaction-signal sub-goal: Gate 1 PASS, Gate 2 FAIL
+## 9. The interaction-signal sub-goal: Gate 1 PASS; Gate 2's 1.160 is a COVERAGE verdict
+
+**Numbers in this section were measured on the `producer-consumer-slice` line
+BEFORE the branch merge in §2.** They are not stale in direction — the external
+cross-check's conclusion is unaffected — but every figure that depends on the
+detector (our 1.159 arm, r = 34.3%, the 690 misses) will move now that cycle
+recall is 24.5% rather than 19.1%. Re-measuring `r` on the merged detector is
+the first task in the queue, and no gate should be registered against 34.3%
+until that lands.
 
 `subgoal-interaction-signal.md` asked whether real interaction knowledge makes
 a stronger learning signal for a recommender, and pre-registered two cheap
