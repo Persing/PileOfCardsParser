@@ -877,6 +877,78 @@ nearly whole. **But pooled said 5.780 / 3.272 = 1.77.** Stratification pulls
 caught down and missed up, so most of the pooled gap was popularity
 composition, which is what a pooled figure cannot see. **Quote 1.22, not 1.77.**
 
+### Task 4 — per-stratum lift: 84% of the arm is flat, 2.4% carries the signal
+
+`python gate4_stratum_lift.py`. Strata as named in `gates_registration_v1.md`
+§2, fixed before the run. Two views because strata overlap: INCLUSIVE (≥1 edge
+in the stratum) and EXCLUSIVE (all of a pair's edges in one stratum, disjoint).
+The exclusive view is the honest one and is what the verdict uses.
+
+**A REGISTRATION ERROR OF MINE, LED WITH RATHER THAN BURIED.** §A.7's uniform
+band was written as `[1.4, 1.6]`, anchored to our arm's **pooled** 1.522 — but
+the metric under test is **stratified**, where the arm is **1.167**. A genuine
+uniform-weak world clusters near 1.167, so the registered band could not have
+been satisfied by the world it was written to describe. This is the A.5 error
+class (a number from one scale used on another) committed *inside the
+registration built to prevent it*. Fifth instance.
+
+**What survives the error.** The dilution model fails robustly however the
+bands were drawn:
+
+| exclusive stratum ≥5% of arm | % arm | stratified |
+|---|---|---|
+| event/ETB | 32.1% | 1.119 |
+| resource/MANA | 22.0% | 1.140 |
+| enable/UNTAP | 14.9% | 1.091 |
+| event/DIES | 14.6% | 1.135 |
+
+**83.6% of the arm, spanning a range of 0.049**, all sitting at the arm's own
+1.167 on a scale that runs to 3.99. There is no dispersion to find. **Weighted
+adjacency loses its basis** (§4), and that does not depend on the mis-set band.
+
+**A finding neither registered model covers: strong strata exist, and they are
+all tiny.**
+
+| exclusive stratum | % arm | stratified |
+|---|---|---|
+| event/LIFE_GAINED | 0.5% | **2.914** |
+| event/DISCARD | 0.3% | 2.422 |
+| event/TOKEN_CREATED | 0.2% | 1.878 |
+| event/LIFE_LOST | 0.4% | 1.855 |
+| event/SACRIFICE | 1.0% | 1.507 |
+
+`event/LIFE_GAINED` at 2.914 sits **above the constituent reference (2.481)**.
+Everything at or above 1.5 is **2.4% of the arm combined**. The registered ≥5%
+share floor — set to avoid thin-cell noise — excluded the entire signal-bearing
+region. Recorded as an *additional* finding, not a rescue: the dilution model
+failed on its own terms, and this is a third structure neither model described.
+
+**Stratum-gate: FAIL.** No stratum reaches lift ≥1.5 with ≥158 certified pairs.
+Closest on lift `event/LIFE_GAINED` (3.048, **14** certified); closest on
+coverage `event` (218 certified, lift 1.191).
+
+**REGISTRATION GAP, flagged not resolved.** §4's retirement table says the
+gates are evaluated *after coverage work*; Addendum B says task 4 *is* the
+stratum-gate's measurement — and task 4 ran *pre*-coverage. The registration
+does not say which. Deciding it now, with the result in hand, is exactly what
+the blindness discipline forbids, so it is left open for explicit ruling.
+
+**Multiplicity — §A.9's caveat confirmed, magnitude modest.**
+
+| band | pairs | pooled | stratified | coverage |
+|---|---|---|---|---|
+| N=1 | 8,585 | 2.655 | 2.284 | 100% |
+| N=2–4 | 2,664 | 2.998 | **2.626** | 89% |
+| N=5–9 | 764 | 3.002 | 2.188 | 32% |
+| N≥10 | 636 | 3.723 | 2.389 | 8% |
+
+Pooled rises monotonically, confirming the direction. **Only the first two rows
+are readable** — coverage collapses to 32% and 8%, the same thin-cell artifact
+§A.9 identified in the certified arm, so the N≥10 pooled 3.723 must not be
+quoted. On the reliable comparison the effect is **2.284 → 2.626, ~+15%**. So
+2.481 understates "pairwise interaction without closure", but modestly: the
+floor sits close to the value.
+
 ### Task 2a — the constituent-pair probe: a GRADIENT, not a cliff
 
 `python gate2a_constituent_probe.py`. The 40,046 three-card variants yield
