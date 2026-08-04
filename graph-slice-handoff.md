@@ -877,6 +877,99 @@ nearly whole. **But pooled said 5.780 / 3.272 = 1.77.** Stratification pulls
 caught down and missed up, so most of the pooled gap was popularity
 composition, which is what a pooled figure cannot see. **Quote 1.22, not 1.77.**
 
+### Task 3 — miss autopsy: 56% is emitter silence, 6% is actionable, half lands in the tail
+
+`python gate3_miss_autopsy.py`. Why each certified miss was missed (by replaying
+`detect()`'s own guards) and where it would land if recovered (from Spellbook's
+`produces`, independent of our detector).
+
+**A POPULATION SLIP OF MINE, CAUGHT BEFORE REPORTING — instance #6.** The script
+scored **1,060** pairs; the registration freezes the r-gate on **1,050**. The
+difference is the 10 pairs `gate2_external_check` drops as undefined (nA or nB
+zero inside the colour-identity-legal universe), which this script does not
+apply. So its r = 30.9% (328/1,060) is *not* the frozen r = 31.0% (325/1,050).
+Immaterial to every conclusion below, but the corrected gate arithmetic is
+**525 needed, 325 held, 200 more pairs** — not the 530/328/202 the script
+printed. Exactly the class §4a's checklist exists to catch, in the first script
+written after the checklist landed.
+
+**Why the 732 misses were missed:**
+
+| reason | n | share |
+|---|---|---|
+| vocab_gap (both emit, nothing joins) | 223 | 30.5% |
+| no_consumer | 188 | 25.7% |
+| no_events | 82 | 11.2% |
+| one_side_silent | 76 | 10.4% |
+| no_producer | 65 | 8.9% |
+| near_enable | 52 | 7.1% |
+| **blocked_selfscope** | **35** | 4.8% |
+| **blocked_cost** | **9** | 1.2% |
+| near_resource | 2 | 0.3% |
+| **unexplained** | **0** | — |
+
+`unexplained` is zero, so the guard replay is consistent with `detect()` — no
+match exists that no guard refused. **Emitter silence dominates: 411 of 732
+(56.1%)** are cards where one or both sides emit nothing our vocabulary sees.
+`card invisible` is **0, by construction** — the frozen population is built from
+cards that resolve to profiles, so the 268 invisible cards were filtered out
+upstream. That category belongs to a different population and must not be
+counted against the r-gate.
+
+**Actionable — a match existed and a guard refused it — is 44 (6.0%).**
+`blocked_selfscope` is **exactly 35**, matching the net 360→325 merge loss.
+Suggestive, not proof: 35 was a net figure and gains could have offset losses.
+
+**THE HIGHEST-VALUE FINDING, and it is a bug I introduced.** The blocked
+examples are `Dualcaster Mage + Twinflame`, `+ Molten Duplication`,
+`+ Three Steps Ahead`, `Fear of Missing Out + Helm of the Host` — archetypal
+real combos. `_COPY_TOKEN` matches all of them, but the COPY route added in the
+branch merge sits behind `_token_line_repeatable`, which is **False** for
+Twinflame, Molten Duplication and Helm of the Host; only Kiki-Jiki's `{T}:`
+line passes.
+
+> **In a two-card combo the repeatability comes from the PARTNER.** Dualcaster
+> Mage copies Twinflame, which re-creates the token. Requiring the token line to
+> be self-repeatable asks whether ONE card is an engine, not whether TWO cards
+> close a loop — the wrong question for a pairwise population.
+
+This is the handoff's own repeatable-gate lesson (§6) inverted: that rule asks
+whether a loop can pay a gate every pass, and the answer can come from the other
+card. **Not fixed here.** Task 3 is an autopsy; fixing mid-audit would blur the
+frozen pre-coverage baseline the post-coverage gate is measured against.
+
+**Where the misses would land if recovered:**
+
+| landing stratum | misses | lift | |
+|---|---|---|---|
+| event/SACRIFICE | 182 | 1.507 | TAIL |
+| **UNKNOWN** | **139** | — | |
+| event/TOKEN_CREATED | 108 | 1.878 | TAIL |
+| resource/MANA | 85 | 1.140 | |
+| event/DAMAGE_DEALT | 44 | 1.222 | |
+| event/ETB | 41 | 1.119 | |
+| event/LIFE_GAINED | 36 | 2.914 | TAIL |
+| event/DIES | 29 | 1.135 | |
+| event/DRAW | 23 | 1.414 | |
+| event/LIFE_LOST | 22 | 1.855 | TAIL |
+| event/PUT_INTO_GRAVEYARD | 14 | 1.205 | |
+| event/DISCARD | 6 | 2.422 | TAIL |
+| enable/UNTAP | 3 | 1.091 | |
+
+**TAIL 354 (48.4%) · BULK 239 (32.7%) · UNKNOWN 139 (19.0%).**
+
+**The number the post-coverage gate needs.** The r-gate wants 200 more pairs
+(frozen population). **354 misses are tail-shaped** — so the gate is
+arithmetically reachable *entirely* through recoveries that land where the
+signal is, without touching the flat bulk. That is the first time coverage work
+and signal concentration have pointed the same direction.
+
+The cost split is the caveat: only 44 misses are actionable today; the other 688
+need new vocabulary, and 139 (19%) have no predictable landing stratum at all
+because their mechanic has no emitter yet. UNKNOWN being a fifth of the misses
+is the honest size of "out-of-family", and it is the part no amount of
+in-family emitter work reaches.
+
 ### Task 4 — per-stratum lift: 84% of the arm is flat, 2.4% carries the signal
 
 `python gate4_stratum_lift.py`. Strata as named in `gates_registration_v1.md`
