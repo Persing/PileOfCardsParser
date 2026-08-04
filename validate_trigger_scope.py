@@ -55,6 +55,17 @@ EXPECTED = [
     ('Nantuko Shrine',       'a player casts a spell',          OTHER),
     ('Xira, the Golden Sting', 'that creature dies',            OTHER),
 
+    # ---- SELF: battalion is a CONJUNCTION, not an alternative subject ----
+    # "this creature AND at least two other creatures attack" still requires
+    # this creature, so no other card can drive it. Bare `other` used to make
+    # these OTHER; 26 clauses, all battalion.
+    ('Boros Elite',          'and at least two other creatures', SELF),
+    ('Haazda Marshal',       'and at least two other creatures', SELF),
+    ('Paired Tactician',     'and at least one other Warrior',   SELF),
+
+    # ---- OTHER: `other THAN` is the exclusion form and must survive ----
+    ('Rhuk, Hexgold Nabber', 'other than',                       OTHER),
+
     # ---- OTHER: the case-sensitivity regressions, all real cards ----
     # Each was called SELF while the name match was case-INSENSITIVE.
     ('The Ozolith',          'leaves the battlefield',          OTHER),  # "the"

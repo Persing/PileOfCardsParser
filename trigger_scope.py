@@ -60,10 +60,18 @@ _THIS_SELF = re.compile(r'\bthis\s+(?:%s)\b' % _SELF_NOUNS, re.I)
 #:
 #: `one or more` earns its place: dropping it flipped 10 clauses to SELF and
 #: four of those were wrong, in the direction that silently deletes edges.
-#: `other` earns its place too -- it is what stops `Whenever an equipped
-#: creature you control other than <self> attacks` reading as self-referential.
+#:
+#: `other` is matched only as `other THAN`, which is the exclusion form -- it is
+#: what stops `Whenever an equipped creature you control other than <self>
+#: attacks` reading as self-referential. Bare `other` was too broad: battalion
+#: reads `Whenever this creature AND at least two other creatures attack`, a
+#: CONJUNCTION in which this creature is still required, so the trigger is
+#: self-gated and no other card can drive it. That distinction came from the
+#: parallel fp-autopsy branch, whose classifier got these 26 clauses right and
+#: this one did not; measured by corpus-wide classification diff, all 26 flips
+#: were battalion and nothing else moved.
 _OTHER_SUBJECT = re.compile(
-    r'\banother\b|\bone or more\b|\bother\b|'
+    r'\banother\b|\bone or more\b|\bother\s+than\b|'
     r'\b(?:enchanted|equipped)\s+(?:creature|land|permanent|player|artifact)\b',
     re.I)
 
