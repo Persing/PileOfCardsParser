@@ -877,6 +877,60 @@ nearly whole. **But pooled said 5.780 / 3.272 = 1.77.** Stratification pulls
 caught down and missed up, so most of the pooled gap was popularity
 composition, which is what a pooled figure cannot see. **Quote 1.22, not 1.77.**
 
+### A.13 ladder check — the 185 land at 1.70: neither registered band, and it kills the page-copying confound
+
+`python gate2b_prereq_arm.py`. Registered before the run: **~2.5** would mean
+the 185 are 3-card constituents mislabeled as 2-card; **~4.0** would mean
+closure-independent lift, i.e. players copying Spellbook pages regardless of
+self-sufficiency — §A.6's first caveat with teeth.
+
+| arm | pairs | pooled | stratified (best coverage) |
+|---|---|---|---|
+| **CLEAN certified (865)** | 865 | **4.552** | **4.338** (99%) |
+| constituent of 3-card | 12,649 | 2.820 | 2.450 (100%) |
+| **unlisted-prerequisite (185)** | 185 | **1.674** | **1.703** (84%) |
+| our detector | 898,566 | 1.522 | 1.167 |
+| baseline (unlabelled) | 11,024,418 | 1.317 | 1.000 |
+
+**Registered expectation MISSED — the answer is a third thing.** 1.70 is
+nowhere near 2.5 and nowhere near 4.0. The 185 sit just above our own arm and
+far below constituents. Recorded as a miss for the prediction, not narrated
+into one of the bands.
+
+**But the outcome is more useful than either band, and it decides §A.6's
+sharpest caveat.** These 185 pairs **are** published on Spellbook as two-card
+variants. If listing drove co-occurrence — if the certified arm's 4.0 were
+players copying pages — they would lift like certified pairs. They lift
+**1.70**, barely above baseline (1.271× pooled). So **being listed confers
+almost no co-occurrence lift; mechanical self-sufficiency does.** The
+page-copying confound is substantially ruled out, by data rather than by
+argument, and §A.6's first caveat should be downgraded accordingly.
+
+It also independently corroborates the reachability classification: pairs the
+detector calls uncatchable are pairs players do not in fact assemble as a unit.
+Two different methods — a description-text heuristic and a co-occurrence
+measurement — agree on the same 185.
+
+**The yardstick was contaminated and is now clean.** The certified reference
+quoted throughout as **3.993** was 17.6% diluted by these pairs. The clean
+865-pair figure is **4.338 stratified / 4.552 pooled**. Every future quote of
+"the certified reference" should use the clean number; the ladder becomes
+**4.34 → 2.45 → 1.70 → 1.17 → 1.00**, with the new rung sitting between our arm
+and the constituents and much nearer our arm.
+
+**Comparability note, stated because the discipline demands it.** This run's
+baseline is *unlabelled pairs* including those our detector edges (1.317 over
+11.02M), whereas §A.9's baseline excluded them (1.302 over 10.13M). That is why
+the constituent arm reads 2.450 here against 2.481 there — a ~1% difference
+fully explained by the known baseline difference, not drift. Ratios in this
+table are internally consistent and should not be mixed with §A.9's.
+
+**Thin-cell caveat on the 185.** Its threshold ladder wobbles
+(1.291@30 / 2.124@15 / 1.815@10 / 1.703@5) as coverage climbs 16% → 84% —
+the same small-arm artifact §A.9 identified. Pooled 1.674 and the 84%-coverage
+1.703 agree closely, so the figure is stable where it is measurable; the @30
+and @15 rungs are not quotable.
+
 ### Step 2 scoping — 17.6% of the frozen population is UNREACHABLE BY CONSTRUCTION
 
 `python gate3b_stratum_crosstab.py`. Crossing miss-reason against landing
