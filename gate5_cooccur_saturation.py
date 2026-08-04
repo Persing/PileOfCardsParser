@@ -5,12 +5,18 @@ the training co-occurrence count past which memorisation demonstrably suffices,
 so a graph edge cannot contribute.
 
 EVERY DECISION RULE IN THIS SCRIPT WAS FIXED BEFORE IT RAN. They live in
-`gate5_saturation_prereg_v1.md` (registered 2026-08-04, commit 0c758e6;
-Amendment 1 at 6a79b34). Bin edges, the asymptote estimator, the knee
+`gate5_saturation_prereg_v2.md`. Bin edges, the asymptote estimator, the knee
 criterion, both fallbacks and the units guard are transcribed from that
 document and are NOT to be tuned to the result. An experiment whose output is
 a registered number needs a registered stopping rule, or "no clear knee ->
 pick something" reinstates the free parameter [P-15] exists to close.
+
+v1 (`gate5_saturation_prereg_v1.md`) is VOID: it declared PPMI-sum as the
+baseline, and PPMI divides the marginals out by construction, so it is built
+NOT to memorise. "The point past which memorisation suffices" was unfindable
+under it -- unsatisfiable by construction, not unmet by the data. v2 changes
+the scorer to RAW co-occurrence counts and extends the bins; everything else
+carries over. v1's fallback value may not be cited, including as a prior.
 
 THREE THINGS THIS SCRIPT MUST NOT DO, each enforced by an assertion:
 
@@ -51,10 +57,14 @@ MAX_DECK_CARDS = 150             # prereg Amendment 1
 MARGINAL_MIN_DECKS = 20          # the frozen population's own floor
 
 # ── Frozen decision rule (prereg) ─────────────────────────────────────────────
-#: Bin lower edges. Declared, not data-chosen.
-BIN_EDGES = [0, 1, 2, 3, 4, 5, 7, 10, 15, 25, 50]
-BIN_LABELS = ['0', '1', '2', '3', '4', '5-6', '7-9', '10-14', '15-24',
-              '25-49', '50+']
+#: Bin lower edges. Declared, not data-chosen. Extended past v1's 50+ because
+#: raw counts were still climbing steeply there -- with 2,931 scoring decks a
+#: staple pair can co-occur in hundreds of them.
+BIN_EDGES = [0, 1, 2, 3, 4, 5, 7, 10, 15, 25,
+             50, 75, 100, 150, 250, 400, 650, 1000]
+BIN_LABELS = ['0', '1', '2', '3', '4', '5-6', '7-9', '10-14', '15-24', '25-49',
+              '50-74', '75-99', '100-149', '150-249', '250-399', '400-649',
+              '650-999', '1000+']
 N_FOLDS = 5
 Z_ONE_SIDED_95 = 1.6448536269514722
 UNDER_RESOLUTION_MIN_ITEMS = 200
@@ -310,8 +320,9 @@ def main(argv):
     for fi, fold in enumerate(folds):
         score_rows = [train_idx[i][0] for i in range(len(train)) if i not in fold]
         assert len(score_rows) + len(fold) == len(train)
-        C, P, marg = build_ppmi(score_rows, nv)
-        fold_models.append((C, P, marg))
+        C, _P, marg = build_ppmi(score_rows, nv)
+        del _P                      # v2 scores on raw counts; free the PPMI
+        fold_models.append((C, marg))
         print(f"fold {fi}: {len(score_rows):,} scoring decks, "
               f"{C.nnz:,} co-occurring pairs", flush=True)
 
@@ -370,26 +381,33 @@ def main(argv):
     results = []           # (bin, pair_key, hit_ppmi, hit_pop)
     done = 0
     for (fi, di), items in by_deck.items():
-        C, P, marg = fold_models[fi]
+        C, marg = fold_models[fi]
         idxs, cid = train_idx[di]
         ctx_all = np.array(sorted(set(idxs)))
         legal = (card_ci & ~cid) == 0                    # CI-legal candidates
         in_deck = np.zeros(nv, dtype=bool)
         in_deck[ctx_all] = True
-        S_all = np.asarray(P[ctx_all].sum(axis=0)).ravel()
+        #: v2 scorer: RAW co-occurrence sum. No marginal correction -- the
+        #: absence of one is the point, since memorisation is what we are
+        #: trying to locate.
+        S_all = np.asarray(C[ctx_all].sum(axis=0)).ravel()
 
         for (b, i, j, cnt) in items:
             target = i if mask_rng.random() < 0.5 else j
-            scores = S_all - np.asarray(P[target].todense()).ravel()
+            scores = S_all - np.asarray(C[target].todense()).ravel()
             elig = legal & (~in_deck)
             elig[target] = True
             s = np.where(elig, scores, -np.inf)
             rank = int((s > s[target]).sum()) + 1
-            hit_ppmi = rank <= K
+            hit_raw = rank <= K
+            # Popularity-only reference. Reported, never part of a decision
+            # rule -- raw counts track popularity closely, so "memorisable"
+            # substantially means "the target is a staple", and that belongs
+            # in the artifact rather than buried in a diagnostic.
             sp_ = np.where(elig, marg, -np.inf)
             rank_p = int((sp_ > sp_[target]).sum()) + 1
             hit_pop = rank_p <= K
-            results.append((b, (i, j), hit_ppmi, hit_pop))
+            results.append((b, (i, j), hit_raw, hit_pop))
         done += 1
         if done % 500 == 0:
             print(f"  scored {done:,}/{len(by_deck):,} decks", flush=True)
@@ -427,6 +445,9 @@ def main(argv):
 
     item_curve = curve(item_k, item_n)
     pair_curve = curve(pair_k, pair_n)
+    pop_curve = curve(pop_k, item_n)
+    for row, prow in zip(item_curve, pop_curve):
+        row['popularity_recall'] = prow['recall']
 
     def knee(kk, nn):
         """Prereg rule 2+3. Returns (c_star, A_hat, significantly_below)."""
@@ -473,7 +494,10 @@ def main(argv):
     pooled_pop = sum(pop_k) / sum(item_n)
 
     out = {
-        'prereg': 'gate5_saturation_prereg_v1.md (0c758e6, amended 6a79b34)',
+        'prereg': 'gate5_saturation_prereg_v2.md',
+        'supersedes': 'gate5_saturation_prereg_v1.md (VOID: PPMI cannot '
+                      'express memorisation; its value may not be cited)',
+        'scorer': 'raw co-occurrence sum',
         'protocol': {'corpus': os.path.basename(CENSUS), 'seed': SEED,
                      'split': '80/20 deck-level', 'K': K,
                      'deck_filter': [MIN_DECK_CARDS, MAX_DECK_CARDS],
@@ -488,7 +512,7 @@ def main(argv):
                        'significantly_below': below_item, 'c_star': c_item},
         'pair_collapsed': {'curve': pair_curve, 'A_hat': A_pair,
                            'significantly_below': below_pair, 'c_star': c_pair},
-        'sanity_floor': {'ppmi_pooled_recall': pooled_ppmi,
+        'sanity_floor': {'raw_pooled_recall': pooled_ppmi,
                          'popularity_pooled_recall': pooled_pop,
                          'passes': pooled_ppmi > pooled_pop},
         'median_fallback': {'value': median_fallback,
@@ -508,21 +532,23 @@ def main(argv):
 
     # ── report ───────────────────────────────────────────────────────────────
     print(f"\n{'='*78}\nGATE 5 -- co-occurrence saturation\n{'='*78}")
-    print(f"\nsanity floor: PPMI recall@{K} {pooled_ppmi:.4f} vs popularity "
+    print(f"\nsanity floor: raw recall@{K} {pooled_ppmi:.4f} vs popularity "
           f"{pooled_pop:.4f} -> "
           f"{'PASS' if out['sanity_floor']['passes'] else 'FAIL'}")
     for name, cur, A, below, cs in (
             ('ITEM-LEVEL', item_curve, A_item, below_item, c_item),
             ('PAIR-COLLAPSED', pair_curve, A_pair, below_pair, c_pair)):
         print(f"\n{name}   A_hat = {A:.4f}" if A else f"\n{name}")
-        print(f"  {'bin':>6s} {'n':>7s} {'recall':>8s} {'95% CI':>16s} "
-              f"{'1s-upper':>9s}")
+        print(f"  {'bin':>8s} {'n':>7s} {'recall':>8s} {'95% CI':>17s} "
+              f"{'1s-upper':>9s} {'(pop)':>7s}")
         for row in cur:
             r = row['recall']
-            print(f"  {row['bin']:>6s} {row['n']:>7,} "
+            pr = row.get('popularity_recall')
+            print(f"  {row['bin']:>8s} {row['n']:>7,} "
                   f"{(f'{r:.4f}' if r is not None else '--'):>8s} "
                   f"[{row['ci95_lo']:.4f},{row['ci95_hi']:.4f}] "
-                  f"{row['wilson_upper_1s']:>9.4f}")
+                  f"{row['wilson_upper_1s']:>9.4f} "
+                  f"{(f'{pr:.4f}' if pr is not None else ''):>7s}")
         print(f"  significantly below A_hat: {below or 'none'}")
         print(f"  c* = {cs}")
     print(f"\nunder-resolved bins (<{UNDER_RESOLUTION_MIN_ITEMS} available): "

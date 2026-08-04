@@ -1,4 +1,15 @@
-# Co-occurrence saturation point — pre-registration (BEFORE the measurement)
+# Co-occurrence saturation point — pre-registration v1 — **VOID**
+
+> **RULING (2026-08-04): VOID, not failed.** The declared scorer cannot express
+> the construct this document exists to measure, so the criterion is
+> unsatisfiable by construction rather than unmet by the data. Superseded by
+> `gate5_saturation_prereg_v2.md`. Nothing below may be cited as evidence about
+> where saturation lies. See **Void record** at the foot of this document.
+> The rest of the document is preserved unedited, as the void's subject.
+
+---
+
+
 
 **Registered 2026-08-04, before `gate5_cooccur_saturation.py` was run.**
 Population artifact referenced for *exclusion only*: `gate_population_v1.json`
@@ -176,3 +187,50 @@ unchanged.
   population.
 - Nothing else. In particular, **the value of `c*` itself does not license
   revising any rule above.**
+
+---
+
+## Void record (2026-08-04)
+
+**Ruling: VOID under the rule registered in §A.13** — *"a post-registration
+discovery about a frozen population never amends it; the gate is void only if
+the discovery makes the criterion unsatisfiable"*. Same shape as the
+stratum-gate's fate in §A.19, and reached the same way: by arithmetic about
+what the criterion could ever return, not by dislike of what it did return.
+
+**The defect.** The scorer declared above is **PPMI-sum**. PPMI is
+`log(count·total / (marg_a·marg_b))` — it divides the marginals out *by
+construction*. Two popular staples therefore score LOW however often they
+co-occur, and the high-co-occurrence bins are precisely the popular-card bins.
+This document asks for *"the point past which memorisation demonstrably
+suffices"*. **PPMI is built not to memorise.** No dataset could have produced
+a saturation point under it: the criterion is unsatisfiable on its own terms.
+
+**The evidence** (`gate5_scorer_diagnostic.py`, 400 items/bin, identical items
+and bins across three scorers):
+
+| bin | n | ppmi | raw | pop |
+|---|---|---|---|---|
+| 0 | 400 | 0.1675 | 0.0050 | 0.0000 |
+| 4 | 400 | 0.3325 | 0.0700 | 0.0375 |
+| 10–14 | 400 | 0.2350 | 0.1550 | 0.1050 |
+| 25–49 | 400 | 0.1225 | 0.3350 | 0.2500 |
+| 50+ | 400 | **0.0575** | **0.5500** | 0.4400 |
+
+PPMI is an inverted U, worst exactly where memorisation should be easiest. Raw
+counts rise monotonically and do express the construct.
+
+**What worked, and is worth keeping.** The degenerate-detection rule fired
+correctly. Faced with an inverted curve it refused to read a knee off it and
+went to the declared fallback, rather than permitting a post-hoc pick. The
+pre-registration did its job; the specification it protected was wrong.
+
+**Scope of this void.** It retires *this document's measurement*, not the
+[P-15] placeholder and not the saturation approach. `gate5_saturation_prereg_v2.md`
+re-registers the same question with a scorer that can answer it.
+
+**Both-directions protection.** The v1 fallback value (`c* = 2`,
+`c*_applied = 3`) is **void along with the rest** and may not be cited — not as
+a prior, not as a sanity check, not as "roughly where v1 landed". It was
+produced by a legitimate procedure over a mis-specified measurement, which is
+exactly the kind of number that survives by looking earned.
