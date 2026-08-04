@@ -53,6 +53,37 @@ from gate2_edge_lift import load_identity
 
 STRATUM_GATE_LIFT = 1.5
 STRATUM_GATE_COVER = 0.15          # of the 1,050 certified pairs
+
+#: THE NAMED STRATA, transcribed verbatim from `gates_registration_v1.md` §2.
+#:
+#: ADDED 2026-08-04, BEFORE the post-coverage evaluation run, and the reason is
+#: an integrity hole rather than a tidy-up. `strata_of` enumerates labels from
+#: the DATA, so coverage work that introduces a new event silently introduces a
+#: new stratum -- and the gate loop below would happily award it a PASS. Steps
+#: 3a and 3c(ii) added exactly three such events (ATTACKS, COMBAT_DAMAGE_DEALT,
+#: DAMAGE_TAKEN), none of them named when the gate was frozen.
+#:
+#: Registration §2: "Named strata -- fixed NOW, before task 4, so the claim
+#: cannot be retrofitted." A stratum invented by the coverage work it is meant
+#: to judge is the definition of a retrofitted claim. Unnamed strata are still
+#: REPORTED -- every number stays visible, as §2 requires -- but they are
+#: labelled ineligible and cannot produce a PASS.
+#:
+#: Note `event/TOKEN_CREATED` is absent from the registration's list and is
+#: therefore ineligible too, which matches how §A.10 already handled it: quoted
+#: as an exploratory finding, explicitly outside the registered models.
+NAMED_STRATA = frozenset({
+    # by kind
+    'event', 'resource', 'enable',
+    # by (kind, event)
+    'event/ETB', 'event/DIES', 'event/PUT_INTO_GRAVEYARD',
+    'event/LEAVES_BATTLEFIELD', 'event/DAMAGE_DEALT', 'event/DRAW',
+    'event/SACRIFICE', 'event/LIFE_GAINED', 'event/DISCARD', 'event/LIFE_LOST',
+    'event/PUT_ONTO_BATTLEFIELD', 'resource/MANA', 'enable/UNTAP',
+    'enable/FODDER',
+    # by entailment
+    'event:direct', 'event:entailed',
+})
 DISPERSION_MIN_SHARE = 0.05        # of our arm
 REFERENCE = (('certified 2-card', 3.993), ('constituent', 2.481),
              ('our arm', 1.167), ('baseline', 1.000))
@@ -288,21 +319,36 @@ def main(argv):
     need = STRATUM_GATE_COVER * 1050
     print(f"  PASS = >=1 named stratum with stratified lift >= "
           f"{STRATUM_GATE_LIFT} covering >= {need:.0f} certified pairs")
-    passed = []
-    for s, c, share, v30, k30, u30, v5 in inc_rows:
-        if v5 >= STRATUM_GATE_LIFT and c['cert'] >= need:
-            passed.append((s, v5, c['cert']))
+    print(f"  Eligible = NAMED in registration §2. Strata introduced by the "
+          f"coverage work\n  this gate judges are reported but cannot pass "
+          f"(see NAMED_STRATA).")
+    eligible = [r for r in inc_rows if r[0] in NAMED_STRATA]
+    unnamed = [r for r in inc_rows if r[0] not in NAMED_STRATA]
+    passed = [(s, v5, c['cert']) for s, c, share, v30, k30, u30, v5 in eligible
+              if v5 >= STRATUM_GATE_LIFT and c['cert'] >= need]
     if passed:
         for s, v, n in passed:
             print(f"    PASS  {s:<26} lift {v:.3f}, {n} certified pairs")
     else:
-        print(f"    NO STRATUM PASSES.")
-        best_l = max(inc_rows, key=lambda r: (r[6] if r[6] == r[6] else -1))
-        best_c = max(inc_rows, key=lambda r: r[1]['cert'])
-        print(f"    closest on lift    : {best_l[0]} at {best_l[6]:.3f} "
-              f"({best_l[1]['cert']} certified)")
-        print(f"    closest on coverage: {best_c[0]} with {best_c[1]['cert']} "
-              f"certified (lift {best_c[6]:.3f})")
+        print(f"    NO NAMED STRATUM PASSES.")
+        if eligible:
+            best_l = max(eligible, key=lambda r: (r[6] if r[6] == r[6] else -1))
+            best_c = max(eligible, key=lambda r: r[1]['cert'])
+            print(f"    closest on lift    : {best_l[0]} at {best_l[6]:.3f} "
+                  f"({best_l[1]['cert']} certified)")
+            print(f"    closest on coverage: {best_c[0]} with "
+                  f"{best_c[1]['cert']} certified (lift {best_c[6]:.3f})")
+    would = [(s, v5, c['cert']) for s, c, share, v30, k30, u30, v5 in unnamed
+             if v5 >= STRATUM_GATE_LIFT and c['cert'] >= need]
+    if would:
+        print(f"\n    !! {len(would)} UNNAMED stratum/strata meet the numbers "
+              f"but are INELIGIBLE:")
+        for s, v, n in would:
+            print(f"       {s:<26} lift {v:.3f}, {n} certified pairs")
+        print(f"    Reported, not scored. Passing on a stratum the coverage "
+              f"work invented is\n    the retrofit §2 was written to forbid. "
+              f"A fresh registration could name it,\n    with all present "
+              f"results disclosed as known (§A.10's general rule).")
 
     # ── constituent multiplicity (§A.9's caveat, measured) ───────────────
     print(f"\n{'='*90}\nCONSTITUENT MULTIPLICITY (§A.9 caveat, now measured)"
