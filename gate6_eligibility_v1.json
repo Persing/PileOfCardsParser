@@ -1,0 +1,1516 @@
+{
+  "frozen_inputs": {
+    "section1_commit": "eb30189",
+    "section2_commit": "80571c0",
+    "delta_min": 0.05,
+    "z2": 6.182557,
+    "n_min_lower_bound": 124,
+    "P14_range": [
+      0.02,
+      0.1
+    ]
+  },
+  "detector": {
+    "caught_of_1050": 437,
+    "caught_in_P10_union": 181,
+    "missed": 613,
+    "reachable_misses": 419,
+    "reachable_mapped_into_union": 176
+  },
+  "corpus": {
+    "train_decks": 3664,
+    "holdout_decks": 916
+  },
+  "rows": {
+    "500": {
+      "landing_lower": {
+        "pairs": 357,
+        "clusters": 149,
+        "items": 346,
+        "pairs_absent_from_holdout": 208,
+        "dropped_by_P15": 0
+      },
+      "landing_upper": {
+        "pairs": 600,
+        "clusters": 236,
+        "items": 520,
+        "pairs_absent_from_holdout": 364,
+        "dropped_by_P15": 0
+      },
+      "named_only_lower": {
+        "pairs": 166,
+        "clusters": 65,
+        "items": 136,
+        "pairs_absent_from_holdout": 101,
+        "dropped_by_P15": 0
+      }
+    },
+    "813": {
+      "landing_lower": {
+        "pairs": 357,
+        "clusters": 149,
+        "items": 346,
+        "pairs_absent_from_holdout": 208,
+        "dropped_by_P15": 0
+      },
+      "landing_upper": {
+        "pairs": 600,
+        "clusters": 236,
+        "items": 520,
+        "pairs_absent_from_holdout": 364,
+        "dropped_by_P15": 0
+      },
+      "named_only_lower": {
+        "pairs": 166,
+        "clusters": 65,
+        "items": 136,
+        "pairs_absent_from_holdout": 101,
+        "dropped_by_P15": 0
+      }
+    }
+  },
+  "delta_star_floor": {
+    "item_end": 0.017868661849710983,
+    "pair_end": 0.041493671140939596
+  },
+  "stage1_verdict": "INCONCLUSIVE",
+  "caveats": [
+    "n_eff is bounded by n_pairs (ICC=1) and n_items (ICC=0); the evaluation run that would give the ICC does not exist.",
+    "PRODUCES_MAP cannot emit 6 of [P-10]'s 14 members, so the misses component is a LOWER bound -- the anti-conservative direction for a negative."
+  ],
+  "n": 357,
+  "pairs": [
+    [
+      "Abdel Adrian, Gorion's Ward",
+      "Eldrazi Displacer"
+    ],
+    [
+      "Abdel Adrian, Gorion's Ward",
+      "Necromancy"
+    ],
+    [
+      "Acererak the Archlich",
+      "Rooftop Storm"
+    ],
+    [
+      "Ad Nauseam",
+      "Flare of Fortitude"
+    ],
+    [
+      "Ad Nauseam",
+      "Perch Protection"
+    ],
+    [
+      "Ad Nauseam",
+      "Platinum Angel"
+    ],
+    [
+      "Ad Nauseam",
+      "Platinum Emperion"
+    ],
+    [
+      "Ad Nauseam",
+      "Teferi's Protection"
+    ],
+    [
+      "Adrix and Nev, Twincasters",
+      "Springheart Nantuko"
+    ],
+    [
+      "Aetherflux Reservoir",
+      "Bloodthirsty Conqueror"
+    ],
+    [
+      "Aetherflux Reservoir",
+      "Brash Taunter"
+    ],
+    [
+      "Aetherflux Reservoir",
+      "Cyberdrive Awakener"
+    ],
+    [
+      "Aetherflux Reservoir",
+      "Exquisite Blood"
+    ],
+    [
+      "Aetherflux Reservoir",
+      "Karn, the Great Creator"
+    ],
+    [
+      "Aetherflux Reservoir",
+      "Tezzeret, Betrayer of Flesh"
+    ],
+    [
+      "Aettir and Priwen",
+      "Defiling Daemogoth"
+    ],
+    [
+      "Aggravated Assault",
+      "Ancient Copper Dragon"
+    ],
+    [
+      "Aggravated Assault",
+      "Baylen, the Haymaker"
+    ],
+    [
+      "Aggravated Assault",
+      "Bear Umbra"
+    ],
+    [
+      "Aggravated Assault",
+      "Cavern-Hoard Dragon"
+    ],
+    [
+      "Aggravated Assault",
+      "Nature's Will"
+    ],
+    [
+      "Aggravated Assault",
+      "Neheb, Dreadhorde Champion"
+    ],
+    [
+      "Aggravated Assault",
+      "Old Gnawbone"
+    ],
+    [
+      "Aggravated Assault",
+      "Savage Ventmaw"
+    ],
+    [
+      "Aggravated Assault",
+      "Sphinx of the Second Sun"
+    ],
+    [
+      "Aggravated Assault",
+      "Sword of Feast and Famine"
+    ],
+    [
+      "Aggravated Assault",
+      "The Reaver Cleaver"
+    ],
+    [
+      "Akki Battle Squad",
+      "Brago, King Eternal"
+    ],
+    [
+      "Akki Battle Squad",
+      "Helm of the Host"
+    ],
+    [
+      "Akki Battle Squad",
+      "Rionya, Fire Dancer"
+    ],
+    [
+      "Akki Battle Squad",
+      "Sword of Hearth and Home"
+    ],
+    [
+      "Alhammarret's Archive",
+      "Peer into the Abyss"
+    ],
+    [
+      "All Will Be One",
+      "Ob Nixilis, Captive Kingpin"
+    ],
+    [
+      "Altar of Dementia",
+      "Jumbo Cactuar"
+    ],
+    [
+      "Angel of Destiny",
+      "Seize the Day"
+    ],
+    [
+      "Anger",
+      "Breath of Fury"
+    ],
+    [
+      "Animate Dead",
+      "Worldgorger Dragon"
+    ],
+    [
+      "Anointed Procession",
+      "Replication Technique"
+    ],
+    [
+      "Anointed Procession",
+      "Springheart Nantuko"
+    ],
+    [
+      "Apex Altisaur",
+      "Darksteel Plate"
+    ],
+    [
+      "Apex Altisaur",
+      "Eldrazi Monument"
+    ],
+    [
+      "Apex Altisaur",
+      "Hammer of Nazahn"
+    ],
+    [
+      "Aphetto Alchemist",
+      "Mesmeric Orb"
+    ],
+    [
+      "Arabella, Abandoned Doll",
+      "Storm Herd"
+    ],
+    [
+      "Archangel of Thune",
+      "Shalai and Hallar"
+    ],
+    [
+      "Archangel of Thune",
+      "Triskelion"
+    ],
+    [
+      "Archangel of Thune",
+      "Walking Ballista"
+    ],
+    [
+      "Archfiend of Despair",
+      "Heartless Hidetsugu"
+    ],
+    [
+      "Archfiend of Despair",
+      "Quietus Spike"
+    ],
+    [
+      "Archfiend of Despair",
+      "Tree of Perdition"
+    ],
+    [
+      "Archfiend of Despair",
+      "Unstoppable Slasher"
+    ],
+    [
+      "Archfiend of Despair",
+      "Virtus the Veiled"
+    ],
+    [
+      "Archmage Emeritus",
+      "Chain of Smog"
+    ],
+    [
+      "Archmage Emeritus",
+      "Fury Storm"
+    ],
+    [
+      "Arixmethes, Slumbering Isle",
+      "Freed from the Real"
+    ],
+    [
+      "Arixmethes, Slumbering Isle",
+      "Pemmin's Aura"
+    ],
+    [
+      "Ashaya, Soul of the Wild",
+      "Bumi, Unleashed"
+    ],
+    [
+      "Ashnod's Altar",
+      "Nim Deathmantle"
+    ],
+    [
+      "Ashnod's Altar",
+      "Together Forever"
+    ],
+    [
+      "Assault Suit",
+      "Endrek Sahr, Master Breeder"
+    ],
+    [
+      "Astarion, the Decadent",
+      "Peer into the Abyss"
+    ],
+    [
+      "Astarion, the Decadent",
+      "Quietus Spike"
+    ],
+    [
+      "Astarion, the Decadent",
+      "Tree of Perdition"
+    ],
+    [
+      "Astarion, the Decadent",
+      "Unstoppable Slasher"
+    ],
+    [
+      "Astarion, the Decadent",
+      "Virtus the Veiled"
+    ],
+    [
+      "Astral Dragon",
+      "Cursed Mirror"
+    ],
+    [
+      "Aurelia, the Warleader",
+      "Brago, King Eternal"
+    ],
+    [
+      "Aurelia, the Warleader",
+      "Helm of the Host"
+    ],
+    [
+      "Aurelia, the Warleader",
+      "Impostor Syndrome"
+    ],
+    [
+      "Aurelia, the Warleader",
+      "Shaun, Father of Synths"
+    ],
+    [
+      "Aurelia, the Warleader",
+      "Sword of Hearth and Home"
+    ],
+    [
+      "Auton Soldier",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Avacyn, Angel of Hope",
+      "Boros Reckoner"
+    ],
+    [
+      "Barbed Servitor",
+      "Dawnsire, Sunstar Dreadnought"
+    ],
+    [
+      "Basalt Monolith",
+      "Mesmeric Orb"
+    ],
+    [
+      "Basking Broodscale",
+      "Mazirek, Kraul Death Priest"
+    ],
+    [
+      "Basking Broodscale",
+      "Rosie Cotton of South Lane"
+    ],
+    [
+      "Basking Broodscale",
+      "Tarrian's Soulcleaver"
+    ],
+    [
+      "Bear Umbra",
+      "Hellkite Charger"
+    ],
+    [
+      "Bear Umbra",
+      "Najeela, the Blade-Blossom"
+    ],
+    [
+      "Benthic Biomancer",
+      "Wizard Class"
+    ],
+    [
+      "Blasphemous Act",
+      "Repercussion"
+    ],
+    [
+      "Blasting Station",
+      "Luminous Broodmoth"
+    ],
+    [
+      "Blasting Station",
+      "Polyraptor"
+    ],
+    [
+      "Bloodchief Ascension",
+      "Mindcrank"
+    ],
+    [
+      "Bloodletter of Aclazotz",
+      "Peer into the Abyss"
+    ],
+    [
+      "Bloodletter of Aclazotz",
+      "Quietus Spike"
+    ],
+    [
+      "Bloodletter of Aclazotz",
+      "Tree of Perdition"
+    ],
+    [
+      "Bloodletter of Aclazotz",
+      "Unstoppable Slasher"
+    ],
+    [
+      "Bloodletter of Aclazotz",
+      "Virtus the Veiled"
+    ],
+    [
+      "Bloodthirster",
+      "Rionya, Fire Dancer"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Dina, Soul Steeper"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Enduring Tenacity"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Marauding Blight-Priest"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Sanguine Bond"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Starscape Cleric"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Vito, Thorn of the Dusk Rose"
+    ],
+    [
+      "Bloodthirsty Conqueror",
+      "Vizkopa Guildmage"
+    ],
+    [
+      "Body of Knowledge",
+      "Niv-Mizzet, Parun"
+    ],
+    [
+      "Body of Knowledge",
+      "Niv-Mizzet, the Firemind"
+    ],
+    [
+      "Boros Charm",
+      "Boros Reckoner"
+    ],
+    [
+      "Boros Reckoner",
+      "Dawnsire, Sunstar Dreadnought"
+    ],
+    [
+      "Boros Reckoner",
+      "Eldrazi Monument"
+    ],
+    [
+      "Boros Reckoner",
+      "Fire Covenant"
+    ],
+    [
+      "Boros Reckoner",
+      "Shielded by Faith"
+    ],
+    [
+      "Brago, King Eternal",
+      "Port Razer"
+    ],
+    [
+      "Brash Taunter",
+      "Dawnsire, Sunstar Dreadnought"
+    ],
+    [
+      "Brash Taunter",
+      "Fire Covenant"
+    ],
+    [
+      "Breath of Fury",
+      "Brudiclad, Telchor Engineer"
+    ],
+    [
+      "Breath of Fury",
+      "Caesar, Legion's Emperor"
+    ],
+    [
+      "Breath of Fury",
+      "Carmen, Cruel Skymarcher"
+    ],
+    [
+      "Breath of Fury",
+      "Determined Iteration"
+    ],
+    [
+      "Breath of Fury",
+      "Frostcliff Siege"
+    ],
+    [
+      "Breath of Fury",
+      "Garna, the Bloodflame"
+    ],
+    [
+      "Breath of Fury",
+      "Gimli's Reckless Might"
+    ],
+    [
+      "Breath of Fury",
+      "Goblin Rabblemaster"
+    ],
+    [
+      "Breath of Fury",
+      "Impostor Syndrome"
+    ],
+    [
+      "Breath of Fury",
+      "Legion Warboss"
+    ],
+    [
+      "Breath of Fury",
+      "Loyal Apprentice"
+    ],
+    [
+      "Breath of Fury",
+      "Olivia, Crimson Bride"
+    ],
+    [
+      "Breath of Fury",
+      "Purphoros, Bronze-Blooded"
+    ],
+    [
+      "Breath of Fury",
+      "Rionya, Fire Dancer"
+    ],
+    [
+      "Breath of Fury",
+      "Roar of Resistance"
+    ],
+    [
+      "Breath of Fury",
+      "Shaun, Father of Synths"
+    ],
+    [
+      "Breath of Fury",
+      "Siege-Gang Lieutenant"
+    ],
+    [
+      "Breath of Fury",
+      "Tannuk, Steadfast Second"
+    ],
+    [
+      "Breath of Fury",
+      "Tuktuk Rubblefort"
+    ],
+    [
+      "Breath of Fury",
+      "Urabrask the Hidden"
+    ],
+    [
+      "Breath of Fury",
+      "Urabrask's Forge"
+    ],
+    [
+      "Breath of Fury",
+      "\u00c9owyn, Shieldmaiden"
+    ],
+    [
+      "Bruvac the Grandiloquent",
+      "Cut Your Losses"
+    ],
+    [
+      "Bruvac the Grandiloquent",
+      "Maddening Cacophony"
+    ],
+    [
+      "Bruvac the Grandiloquent",
+      "Singularity Rupture"
+    ],
+    [
+      "Bruvac the Grandiloquent",
+      "Traumatize"
+    ],
+    [
+      "Caged Sun",
+      "Toph, the First Metalbender"
+    ],
+    [
+      "Cayth, Famed Mechanist",
+      "Intruder Alarm"
+    ],
+    [
+      "Chain of Smog",
+      "Deekah, Fractal Theorist"
+    ],
+    [
+      "Chain of Smog",
+      "Professor Onyx"
+    ],
+    [
+      "Chain of Smog",
+      "Sedgemoor Witch"
+    ],
+    [
+      "Chain of Smog",
+      "Storm-Kiln Artist"
+    ],
+    [
+      "Chain of Smog",
+      "Witherbloom Apprentice"
+    ],
+    [
+      "Chandra's Ignition",
+      "Jumbo Cactuar"
+    ],
+    [
+      "Chandra's Incinerator",
+      "Repercussion"
+    ],
+    [
+      "Chatterfang, Squirrel General",
+      "Pitiless Plunderer"
+    ],
+    [
+      "Chulane, Teller of Tales",
+      "Intruder Alarm"
+    ],
+    [
+      "Circle of Dreams Druid",
+      "Staff of Domination"
+    ],
+    [
+      "Cleric Class",
+      "Shalai and Hallar"
+    ],
+    [
+      "Cleric Class",
+      "Triskelion"
+    ],
+    [
+      "Cleric Class",
+      "Walking Ballista"
+    ],
+    [
+      "Clockspinning",
+      "There and Back Again"
+    ],
+    [
+      "Cloudstone Curio",
+      "Dracogenesis"
+    ],
+    [
+      "Coat of Arms",
+      "Scurry Oak"
+    ],
+    [
+      "Coercive Recruiter",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Coercive Recruiter",
+      "The Jolly Balloon Man"
+    ],
+    [
+      "Combat Celebrant",
+      "Helm of the Host"
+    ],
+    [
+      "Combat Celebrant",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Combat Celebrant",
+      "Rionya, Fire Dancer"
+    ],
+    [
+      "Consecrated Sphinx",
+      "Wedding Ring"
+    ],
+    [
+      "Cool but Rude",
+      "Necropotence"
+    ],
+    [
+      "Cryptcaller Chariot",
+      "Greater Good"
+    ],
+    [
+      "Cryptolith Rite",
+      "Emiel the Blessed"
+    ],
+    [
+      "Curiosity",
+      "Glint-Horn Buccaneer"
+    ],
+    [
+      "Curiosity",
+      "Magmakin Artillerist"
+    ],
+    [
+      "Curiosity",
+      "Niv-Mizzet, Parun"
+    ],
+    [
+      "Curiosity",
+      "Niv-Mizzet, the Firemind"
+    ],
+    [
+      "Cut Your Losses",
+      "Fraying Sanity"
+    ],
+    [
+      "Dakmor Salvage",
+      "The Gitrog Monster"
+    ],
+    [
+      "Dawnsire, Sunstar Dreadnought",
+      "Pain for All"
+    ],
+    [
+      "Dawnsire, Sunstar Dreadnought",
+      "Phyrexian Vindicator"
+    ],
+    [
+      "Dawnsire, Sunstar Dreadnought",
+      "Screaming Nemesis"
+    ],
+    [
+      "Dawnsire, Sunstar Dreadnought",
+      "Stuffy Doll"
+    ],
+    [
+      "Dawnsire, Sunstar Dreadnought",
+      "Wrathful Raptors"
+    ],
+    [
+      "Dawnsire, Sunstar Dreadnought",
+      "Wrathful Red Dragon"
+    ],
+    [
+      "Deekah, Fractal Theorist",
+      "Fury Storm"
+    ],
+    [
+      "Delina, Wild Mage",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Delina, Wild Mage",
+      "Port Razer"
+    ],
+    [
+      "Derevi, Empyrial Tactician",
+      "Najeela, the Blade-Blossom"
+    ],
+    [
+      "Devastating Onslaught",
+      "Exalted Sunborn"
+    ],
+    [
+      "Dina, Essence Brewer",
+      "Jumbo Cactuar"
+    ],
+    [
+      "Dina, Soul Steeper",
+      "Exquisite Blood"
+    ],
+    [
+      "Dockside Extortionist",
+      "Temur Sabertooth"
+    ],
+    [
+      "Double Major",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Doubling Season",
+      "Replication Technique"
+    ],
+    [
+      "Doubling Season",
+      "Springheart Nantuko"
+    ],
+    [
+      "Drannith Magistrate",
+      "Urabrask, Heretic Praetor"
+    ],
+    [
+      "Dualcaster Mage",
+      "Starfall Invocation"
+    ],
+    [
+      "Elven Chorus",
+      "Emiel the Blessed"
+    ],
+    [
+      "Elvish Archdruid",
+      "Staff of Domination"
+    ],
+    [
+      "Emiel the Blessed",
+      "Song of Freyalise"
+    ],
+    [
+      "Enduring Tenacity",
+      "Exquisite Blood"
+    ],
+    [
+      "Exalted Sunborn",
+      "Springheart Nantuko"
+    ],
+    [
+      "Exquisite Blood",
+      "Marauding Blight-Priest"
+    ],
+    [
+      "Exquisite Blood",
+      "Sanguine Bond"
+    ],
+    [
+      "Exquisite Blood",
+      "Starscape Cleric"
+    ],
+    [
+      "Exquisite Blood",
+      "Vito, Thorn of the Dusk Rose"
+    ],
+    [
+      "Exquisite Blood",
+      "Vizkopa Guildmage"
+    ],
+    [
+      "Fathom Mage",
+      "Wizard Class"
+    ],
+    [
+      "Fear of Missing Out",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Fiendish Duo",
+      "Heartless Hidetsugu"
+    ],
+    [
+      "Fire Covenant",
+      "Screaming Nemesis"
+    ],
+    [
+      "Fire Covenant",
+      "Stuffy Doll"
+    ],
+    [
+      "Fire Covenant",
+      "Wrathful Raptors"
+    ],
+    [
+      "Fire Covenant",
+      "Wrathful Red Dragon"
+    ],
+    [
+      "Firebending Student",
+      "Hellkite Charger"
+    ],
+    [
+      "Flumph",
+      "Niv-Mizzet, Parun"
+    ],
+    [
+      "Flumph",
+      "Niv-Mizzet, the Firemind"
+    ],
+    [
+      "Flumph",
+      "Orcish Bowmasters"
+    ],
+    [
+      "Fortune Teller's Talent",
+      "Sensei's Divining Top"
+    ],
+    [
+      "Fraying Sanity",
+      "Maddening Cacophony"
+    ],
+    [
+      "Fraying Sanity",
+      "Traumatize"
+    ],
+    [
+      "Freed from the Real",
+      "Jegantha, the Wellspring"
+    ],
+    [
+      "Fury Storm",
+      "Professor Onyx"
+    ],
+    [
+      "Fury Storm",
+      "Ral, Storm Conduit"
+    ],
+    [
+      "Fury Storm",
+      "Sedgemoor Witch"
+    ],
+    [
+      "Fury Storm",
+      "Storm-Kiln Artist"
+    ],
+    [
+      "Fury Storm",
+      "Witherbloom Apprentice"
+    ],
+    [
+      "Gemrazer",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Ghoulcaller Gisa",
+      "Intruder Alarm"
+    ],
+    [
+      "Gisela, Blade of Goldnight",
+      "Heartless Hidetsugu"
+    ],
+    [
+      "Glint-Horn Buccaneer",
+      "Keen Sense"
+    ],
+    [
+      "Glint-Horn Buccaneer",
+      "Malcolm, Keen-Eyed Navigator"
+    ],
+    [
+      "Glint-Horn Buccaneer",
+      "Ophidian Eye"
+    ],
+    [
+      "Glint-Horn Buccaneer",
+      "Tandem Lookout"
+    ],
+    [
+      "Goblin Bombardment",
+      "Polyraptor"
+    ],
+    [
+      "Goblin Welder",
+      "Intruder Alarm"
+    ],
+    [
+      "Goblin Welder",
+      "Thornbite Staff"
+    ],
+    [
+      "Gravecrawler",
+      "Phyrexian Altar"
+    ],
+    [
+      "Great Oak Guardian",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Great Oak Guardian",
+      "Orthion, Hero of Lavabrink"
+    ],
+    [
+      "Greater Good",
+      "Ominous Seas"
+    ],
+    [
+      "Grim Hireling",
+      "Najeela, the Blade-Blossom"
+    ],
+    [
+      "Grinding Station",
+      "Underworld Breach"
+    ],
+    [
+      "Gyre Sage",
+      "Staff of Domination"
+    ],
+    [
+      "Hatred",
+      "Jarad, Golgari Lich Lord"
+    ],
+    [
+      "Haze of Rage",
+      "Storm-Kiln Artist"
+    ],
+    [
+      "Heartless Hidetsugu",
+      "Solphim, Mayhem Dominus"
+    ],
+    [
+      "Heartless Hidetsugu",
+      "Twinflame Tyrant"
+    ],
+    [
+      "Heartless Hidetsugu",
+      "Vizkopa Guildmage"
+    ],
+    [
+      "Heartless Hidetsugu",
+      "Wound Reflection"
+    ],
+    [
+      "Heliod, Sun-Crowned",
+      "Shalai and Hallar"
+    ],
+    [
+      "Heliod, Sun-Crowned",
+      "Triskelion"
+    ],
+    [
+      "Heliod, Sun-Crowned",
+      "Walking Ballista"
+    ],
+    [
+      "Hellkite Charger",
+      "Nature's Will"
+    ],
+    [
+      "Hellkite Charger",
+      "Old Gnawbone"
+    ],
+    [
+      "Hellkite Charger",
+      "Sword of Feast and Famine"
+    ],
+    [
+      "Hellkite Charger",
+      "The Reaver Cleaver"
+    ],
+    [
+      "Helm of the Host",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Helm of the Host",
+      "Port Razer"
+    ],
+    [
+      "Helm of the Host",
+      "Scourge of the Throne"
+    ],
+    [
+      "Hermit Druid",
+      "Nexus of Fate"
+    ],
+    [
+      "Hornet Nest",
+      "Terror of the Peaks"
+    ],
+    [
+      "Hornet Nest",
+      "Warstorm Surge"
+    ],
+    [
+      "Howlsquad Heavy",
+      "Staff of Domination"
+    ],
+    [
+      "Imperious Perfect",
+      "Intruder Alarm"
+    ],
+    [
+      "Intruder Alarm",
+      "Jan Jansen, Chaos Crafter"
+    ],
+    [
+      "Intruder Alarm",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Intruder Alarm",
+      "Krenko, Mob Boss"
+    ],
+    [
+      "Intruder Alarm",
+      "Marrow-Gnawer"
+    ],
+    [
+      "Intruder Alarm",
+      "Orthion, Hero of Lavabrink"
+    ],
+    [
+      "Intruder Alarm",
+      "Rhys the Redeemed"
+    ],
+    [
+      "Intruder Alarm",
+      "Shorikai, Genesis Engine"
+    ],
+    [
+      "Intruder Alarm",
+      "The Jolly Balloon Man"
+    ],
+    [
+      "Intruder Alarm",
+      "Ulamog's Dreadsire"
+    ],
+    [
+      "Irenicus's Vile Duplication",
+      "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+      "Jarad, Golgari Lich Lord",
+      "Jumbo Cactuar"
+    ],
+    [
+      "Jeskai Ascendancy",
+      "Sprout Swarm"
+    ],
+    [
+      "Jumbo Cactuar",
+      "Ruthless Technomancer"
+    ],
+    [
+      "Jumbo Cactuar",
+      "Swords to Plowshares"
+    ],
+    [
+      "Jumbo Cactuar",
+      "Wall of Reverence"
+    ],
+    [
+      "Jumbo Cactuar",
+      "Windswift Slice"
+    ],
+    [
+      "Karametra's Acolyte",
+      "Staff of Domination"
+    ],
+    [
+      "Keen Sense",
+      "Magmakin Artillerist"
+    ],
+    [
+      "Keen Sense",
+      "Niv-Mizzet, Parun"
+    ],
+    [
+      "Keen Sense",
+      "Niv-Mizzet, the Firemind"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Migratory Greathorn"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Quantum Misalignment"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Sea-Dasher Octopus"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Spark Double"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Worldgorger Dragon"
+    ],
+    [
+      "Kiki-Jiki, Mirror Breaker",
+      "Zealous Conscripts"
+    ],
+    [
+      "Kindred Discovery",
+      "The Locust God"
+    ],
+    [
+      "Krark-Clan Ironworks",
+      "Together Forever"
+    ],
+    [
+      "Magmakin Artillerist",
+      "Ophidian Eye"
+    ],
+    [
+      "Magmakin Artillerist",
+      "Snake Umbra"
+    ],
+    [
+      "Magmakin Artillerist",
+      "Tandem Lookout"
+    ],
+    [
+      "Marauding Raptor",
+      "Polyraptor"
+    ],
+    [
+      "Marrow-Gnawer",
+      "Thornbite Staff"
+    ],
+    [
+      "Marwyn, the Nurturer",
+      "Staff of Domination"
+    ],
+    [
+      "Mayhem Devil",
+      "Silverclad Ferocidons"
+    ],
+    [
+      "Mesmeric Orb",
+      "Seeker of Skybreak"
+    ],
+    [
+      "Metalworker",
+      "Staff of Domination"
+    ],
+    [
+      "Mikaeus, the Unhallowed",
+      "Triskelion"
+    ],
+    [
+      "Mikaeus, the Unhallowed",
+      "Walking Ballista"
+    ],
+    [
+      "Mirkwood Bats",
+      "Plague of Vermin"
+    ],
+    [
+      "Mirrorform",
+      "Omnath, Locus of Rage"
+    ],
+    [
+      "Mondrak, Glory Dominus",
+      "Springheart Nantuko"
+    ],
+    [
+      "Monk Gyatso",
+      "Zacama, Primal Calamity"
+    ],
+    [
+      "Najeela, the Blade-Blossom",
+      "Nature's Will"
+    ],
+    [
+      "Najeela, the Blade-Blossom",
+      "Old Gnawbone"
+    ],
+    [
+      "Najeela, the Blade-Blossom",
+      "Professional Face-Breaker"
+    ],
+    [
+      "Najeela, the Blade-Blossom",
+      "Selvala, Heart of the Wilds"
+    ],
+    [
+      "Najeela, the Blade-Blossom",
+      "Sword of Feast and Famine"
+    ],
+    [
+      "Najeela, the Blade-Blossom",
+      "The Reaver Cleaver"
+    ],
+    [
+      "Narset, Parter of Veils",
+      "Teferi's Puzzle Box"
+    ],
+    [
+      "Nexus of Fate",
+      "Varragoth, Bloodsky Sire"
+    ],
+    [
+      "Niv-Mizzet, Parun",
+      "Niv-Mizzet, Visionary"
+    ],
+    [
+      "Niv-Mizzet, Parun",
+      "Ophidian Eye"
+    ],
+    [
+      "Niv-Mizzet, Parun",
+      "Ripjaw Raptor"
+    ],
+    [
+      "Niv-Mizzet, Parun",
+      "Snake Umbra"
+    ],
+    [
+      "Niv-Mizzet, Parun",
+      "Tandem Lookout"
+    ],
+    [
+      "Niv-Mizzet, Visionary",
+      "Niv-Mizzet, the Firemind"
+    ],
+    [
+      "Niv-Mizzet, the Firemind",
+      "Ophidian Eye"
+    ],
+    [
+      "Niv-Mizzet, the Firemind",
+      "Ripjaw Raptor"
+    ],
+    [
+      "Niv-Mizzet, the Firemind",
+      "Snake Umbra"
+    ],
+    [
+      "Niv-Mizzet, the Firemind",
+      "Tandem Lookout"
+    ],
+    [
+      "Niv-Mizzet, the Firemind",
+      "Thornbite Staff"
+    ],
+    [
+      "Notion Thief",
+      "Teferi's Puzzle Box"
+    ],
+    [
+      "Notion Thief",
+      "Wedding Ring"
+    ],
+    [
+      "Nuka-Cola Vending Machine",
+      "Peregrin Took"
+    ],
+    [
+      "Ob Nixilis, the Hate-Twisted",
+      "Peer into the Abyss"
+    ],
+    [
+      "Orcish Bowmasters",
+      "Peer into the Abyss"
+    ],
+    [
+      "Overgrown Battlement",
+      "Staff of Domination"
+    ],
+    [
+      "Parallel Lives",
+      "Replication Technique"
+    ],
+    [
+      "Parallel Lives",
+      "Springheart Nantuko"
+    ],
+    [
+      "Pariah",
+      "Stuffy Doll"
+    ],
+    [
+      "Pariah",
+      "Vigor"
+    ],
+    [
+      "Peer into the Abyss",
+      "Psychic Corrosion"
+    ],
+    [
+      "Peer into the Abyss",
+      "Psychosis Crawler"
+    ],
+    [
+      "Peer into the Abyss",
+      "Razorkin Needlehead"
+    ],
+    [
+      "Peer into the Abyss",
+      "Sheoldred, the Apocalypse"
+    ],
+    [
+      "Peer into the Abyss",
+      "Teferi's Ageless Insight"
+    ],
+    [
+      "Peer into the Abyss",
+      "Twenty-Toed Toad"
+    ],
+    [
+      "Peer into the Abyss",
+      "Underworld Dreams"
+    ],
+    [
+      "Pensive Professor",
+      "Wizard Class"
+    ],
+    [
+      "Polyraptor",
+      "Terror of the Peaks"
+    ],
+    [
+      "Polyraptor",
+      "Warstorm Surge"
+    ],
+    [
+      "Port Razer",
+      "Rionya, Fire Dancer"
+    ],
+    [
+      "Priest of Titania",
+      "Staff of Domination"
+    ],
+    [
+      "Primal Vigor",
+      "Replication Technique"
+    ],
+    [
+      "Primal Vigor",
+      "Springheart Nantuko"
+    ],
+    [
+      "Purphoros, God of the Forge",
+      "The World Tree"
+    ],
+    [
+      "Retreat to Coralhelm",
+      "The Jolly Balloon Man"
+    ],
+    [
+      "Rionya, Fire Dancer",
+      "Scourge of the Throne"
+    ],
+    [
+      "Rite of Harmony",
+      "The Locust God"
+    ],
+    [
+      "Rosie Cotton of South Lane",
+      "Scurry Oak"
+    ],
+    [
+      "Savage Beating",
+      "Surge to Victory"
+    ],
+    [
+      "Soul Immolation",
+      "Tree of Perdition"
+    ],
+    [
+      "Spirit of the Labyrinth",
+      "Teferi's Puzzle Box"
+    ],
+    [
+      "Sprout Swarm",
+      "Stormsplitter"
+    ],
+    [
+      "Sprout Swarm",
+      "Thousand-Year Storm"
+    ],
+    [
+      "Sprout Swarm",
+      "Witherbloom, the Balancer"
+    ],
+    [
+      "Staff of Domination",
+      "Viridian Joiner"
+    ],
+    [
+      "Star of Extinction",
+      "Wrathful Red Dragon"
+    ],
+    [
+      "Syr Konrad, the Grim",
+      "The Mindskinner"
+    ],
+    [
+      "Temur Sabertooth",
+      "Zacama, Primal Calamity"
+    ],
+    [
+      "Tree of Perdition",
+      "Wound Reflection"
+    ],
+    [
+      "Unstoppable Slasher",
+      "Wound Reflection"
+    ]
+  ],
+  "sha256": "7458e102c4a1067a536274a7a13634413e95b081263c5de6d80e70822028d411",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "Certified pairs whose caught edges land in the [P-10] union, or whose reachable-miss produces-landing maps into it; [P-15] filter applied at report time.",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}
