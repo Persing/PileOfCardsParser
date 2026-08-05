@@ -1,0 +1,77 @@
+{
+  "prereg": "gate5_saturation_prereg_v3.md (readout only)",
+  "measurement": "gate5_saturation_v2.json (frozen, unmodified)",
+  "voided_readout": "prereg v2 knee criterion -- unsatisfiable at A_hat = 1.0 for any finite n",
+  "criterion": "smallest bin edge past which every bin has one-sided 95% Wilson lower bound >= 0.95",
+  "primary_threshold": 0.95,
+  "sensitivity": {
+    "0.800": {
+      "item_level": {
+        "c_star": 400,
+        "c_star_applied": 500
+      },
+      "pair_collapsed": {
+        "c_star": 400,
+        "c_star_applied": 500
+      }
+    },
+    "0.850": {
+      "item_level": {
+        "c_star": 400,
+        "c_star_applied": 500
+      },
+      "pair_collapsed": {
+        "c_star": null,
+        "c_star_applied": null
+      }
+    },
+    "0.900": {
+      "item_level": {
+        "c_star": 400,
+        "c_star_applied": 500
+      },
+      "pair_collapsed": {
+        "c_star": null,
+        "c_star_applied": null
+      }
+    },
+    "0.950": {
+      "item_level": {
+        "c_star": 400,
+        "c_star_applied": 500
+      },
+      "pair_collapsed": {
+        "c_star": null,
+        "c_star_applied": null
+      }
+    },
+    "0.975": {
+      "item_level": {
+        "c_star": 650,
+        "c_star_applied": 813
+      },
+      "pair_collapsed": {
+        "c_star": null,
+        "c_star_applied": null
+      }
+    },
+    "0.990": {
+      "item_level": {
+        "c_star": 650,
+        "c_star_applied": 813
+      },
+      "pair_collapsed": {
+        "c_star": null,
+        "c_star_applied": null
+      }
+    }
+  },
+  "observation_units_agree": false,
+  "c_star": 400,
+  "c_star_applied": 500,
+  "registered_quantity": {
+    "statistic": "training co-occurrence count (training decks containing both members of a pair)",
+    "scale": "counts on the full training 80% of archidekt_census_popular.jsonl; 1.0 = one deck",
+    "population": "held-out items whose certified pair falls below c_star_applied"
+  }
+}
