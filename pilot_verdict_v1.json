@@ -1,0 +1,88 @@
+{
+  "p14_sensitivity": [
+    {
+      "delta": 0.02,
+      "p_disc": 0.17120486737641782,
+      "n_min_registered": 2646.209727387642,
+      "n_min_exact": 2735,
+      "verdict": "NEGATIVE"
+    },
+    {
+      "delta": 0.03,
+      "p_disc": 0.18120486737641783,
+      "n_min_registered": 1244.7882925280608,
+      "n_min_exact": 1302,
+      "verdict": "NEGATIVE"
+    },
+    {
+      "delta": 0.04,
+      "p_disc": 0.19120486737641784,
+      "n_min_registered": 738.8343972471577,
+      "n_min_exact": 781,
+      "verdict": "NEGATIVE"
+    },
+    {
+      "delta": 0.05,
+      "p_disc": 0.20120486737641785,
+      "n_min_registered": 497.5842431662599,
+      "n_min_exact": 530,
+      "verdict": "NEGATIVE"
+    },
+    {
+      "delta": 0.06,
+      "p_disc": 0.21120486737641783,
+      "n_min_registered": 362.7183833988466,
+      "n_min_exact": 389,
+      "verdict": "NEGATIVE"
+    },
+    {
+      "delta": 0.0617,
+      "p_disc": 0.21290486737641784,
+      "n_min_registered": 345.7668930623899,
+      "n_min_exact": 372,
+      "verdict": "STRADDLE"
+    },
+    {
+      "delta": 0.08,
+      "p_disc": 0.23120486737641782,
+      "n_min_registered": 223.34958201191293,
+      "n_min_exact": 240,
+      "verdict": "STRADDLE"
+    },
+    {
+      "delta": 0.1,
+      "p_disc": 0.25120486737641784,
+      "n_min_registered": 155.3088469516638,
+      "n_min_exact": 167,
+      "verdict": "STRADDLE"
+    }
+  ],
+  "verdict": "NEGATIVE",
+  "p0": 0.06932006633499171,
+  "p0_ucl": 0.07560243368820892,
+  "p_disc_bound": 0.20120486737641785,
+  "n_min_registered": 497.5842431662599,
+  "n_min_exact": 530,
+  "ceiling_cluster": 149,
+  "ceiling_item": 346,
+  "negative_test": true,
+  "live_test": false,
+  "delta_star_item": 0.06167569094720718,
+  "delta_star_cluster": 0.10262770405192576,
+  "p6_minus_delta_star_item": -0.011675690947207176,
+  "p6_minus_delta_star_cluster": -0.05262770405192575,
+  "fragile": true,
+  "p14_range": [
+    0.02,
+    0.1
+  ],
+  "z_squared": 6.182557232019766,
+  "delta_min": 0.05,
+  "rule": "pilot_prereg_v1.md [P-20]: NEGATIVE on the registered bar vs the item end, LIVE on the exact bar vs the cluster end, disagreement -> STRADDLE",
+  "n": 0,
+  "pairs": [],
+  "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "Arm-2 pilot re-derivation of [P-9] with the measured p0_UCL, and the section 3.3 verdict under the [P-20] exit-asymmetry rule.",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}

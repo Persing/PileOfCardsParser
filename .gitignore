@@ -22,3 +22,14 @@ __pycache__/
 /spellbook_variants.json
 /spellbook_chains.jsonl
 /spellbook_eval_set.json
+
+# Arm-2 pilot: regenerable from the committed code at seed 42, and training is
+# deterministic (two independent 60-epoch runs agreed on loss at every logged
+# epoch). Kept out of git for size. The DECISION-BEARING artifacts --
+# pilot_arm2_v1.json, pilot_verdict_v1.json -- are committed and digest-verified
+# through gate_artifacts, and pilot_hits_v1.jsonl (the per-item evidence) is
+# small enough to keep.
+/pilot_arm2_model.pt
+/pilot_struct_arm2.npy
+/pilot_text_emb.npy
+/pilot_items_v1.jsonl

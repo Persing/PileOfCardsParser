@@ -1,0 +1,23 @@
+{
+  "n_items": 9045,
+  "n_decks": 911,
+  "k_hits": 627,
+  "p0": 0.06932006633499171,
+  "icc_deck": 0.0986686729479048,
+  "m0": 9.928626950716502,
+  "mbar": 9.928649835345773,
+  "deff_pilot": 1.888018056531143,
+  "n_eff": 4790.738080449498,
+  "p0_ucl": 0.07560243368820892,
+  "p0_ucl_naive_not_used": 0.07384299706214906,
+  "k": 10,
+  "items_per_deck": 10,
+  "train_loss_first": 3.35350347401803,
+  "train_loss_final": 2.787617932286179,
+  "n": 0,
+  "pairs": [],
+  "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "Arm-2 pilot on bulk holdout under the frozen section 1 protocol: recall@10 at the masked-item level over the [P-16] candidate pool, with the [P-21] deck-clustering correction applied to the Wilson one-sided 95% upper limit. Supplies p0_UCL to [P-9].",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}
