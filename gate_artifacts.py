@@ -226,7 +226,8 @@ def verify_all():
         rows.append((POPULATION, 'file', 'OK'))
     except (ArtifactMismatch, OSError) as e:
         rows.append((POPULATION, 'file', f'FAIL {e}'))
-    for n in ('unreachable_prereq_v1.json', 'unreachable_body_v1.json'):
+    for n in ('unreachable_prereq_v1.json', 'unreachable_body_v1.json',
+              'gate6_eligibility_v1.json'):
         try:
             load_derived(n)
             rows.append((n, 'content', 'OK'))

@@ -524,7 +524,7 @@ def main(argv):
     }
 
     root = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(root, 'gate5_saturation_v1.json'), 'w',
+    with open(os.path.join(root, 'gate5_saturation_v2.json'), 'w',
               encoding='utf-8') as f:
         json.dump(out, f, indent=2)
 
@@ -555,7 +555,7 @@ def main(argv):
     print(f"\nc*         = {c_star}")
     print(f"c*_applied = {c_applied}   (ceil(c* x {N_FOLDS}/{N_FOLDS-1}), "
           f"the units guard)")
-    print("\nwrote gate5_saturation_v1.json")
+    print("\nwrote gate5_saturation_v2.json")
     return 0
 
 
