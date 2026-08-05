@@ -68,12 +68,43 @@ candidate mask is restricted to the first 3,356 rows. This mirrors MagicSpike's 
 
 **Value: backfill. The pool is never shrunk to what happens to join.**
 
-The name→oracle_id join against Scryfall's oracle dump is lossless — **0 of 3,356**
-vocabulary names unresolved. The oracle_id→`card_index` join into MagicSpike's
-feature tables is not: **301 of 3,356 (9.0%)** have no row. Those 301 are encoded
-from the Scryfall dump — struct via `features.struct_vec(row, None, model="B")`,
-text via the saved `artifacts/embedding_model/` — so they are built exactly as the
-13,262 existing rows were.
+The name→oracle_id join against Scryfall's oracle dump is lossless — **0 of 4,461**
+index rows unresolved. The join into MagicSpike's feature tables is not, and it is
+done **twice** because this project has committed the population/identity error
+class six times:
+
+| join | resolves | note |
+|---|---|---|
+| oracle_id → `card_index` | 3,690 / 4,461 | primary key |
+| name → `card_index` | 4,006 / 4,461 | a **strict superset** |
+| the two disagree | **0** | asserted at run time, not trusted |
+
+The 316 name-only rows are cards whose oracle_id in `card_features.parquet` differs
+from the current Scryfall dump's — an older dump, not a mismatch of identity. Since
+the joins never contradict each other where both resolve, oracle_id is primary and
+name is the fallback, and the zero-disagreement invariant is **asserted** rather than
+assumed. **455 rows are backfilled, 65 of them inside the 3,356 scored pool (1.9%)**;
+0 lacked a Scryfall record.
+
+*Recorded correction:* an earlier probe of this gap read 301-of-3,356 against
+`card_index.json` (13,262 rows, oracle_id-keyed). That file omits the ~78 commanders
+and forces the oracle_id path. Against `card_features.parquet` with the name
+fallback the real in-pool gap is **65**. The rule is unchanged; only the count was
+wrong, and it is corrected here rather than left to disagree with the code.
+
+Backfill builds struct via `features.struct_vec(row, None, model="B")` and text via
+the saved `artifacts/embedding_model/`, so rows are built exactly as the existing
+ones were. **The encoder is verified, not asserted:** it is re-implemented (the
+installed `sentence-transformers` is incompatible with the interpreter's
+`transformers`, and downgrading a shared interpreter to serve one backfill step
+would reach outside this project), then checked by re-encoding 24 cards that already
+have stored rows. **Minimum cosine against the stored table: 1.000000.** A mismatch
+aborts the backfill rather than writing approximate features.
+
+*Disclosed reconstruction:* for split/MDFC records the Scryfall top-level
+power/toughness/loyalty/oracle_text are absent and the faces carry them; face 0 is
+used for P/T/loyalty and the faces' oracle_text is joined. This is the one place the
+backfill is not literally what `features.py` would have read.
 
 *Permitted basis:* the pool is fixed by [P-16]; missing features are a property of
 a *different* project's artifact and may not redefine it.
