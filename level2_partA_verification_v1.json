@@ -1,0 +1,198 @@
+{
+  "consistency_assertions": 21,
+  "document": "level2_inventory_and_frontier_v1.md",
+  "document_freeze_checks": 8,
+  "icc_pair_feasibility": {
+    "items_carrying_a_qualifying_pair": 33,
+    "distinct_pairs_reached": 25,
+    "clusters_with_at_least_two_items": 6
+  },
+  "icc_pair_status": "CORRECTED",
+  "b0_4_p0_ucl_ceilings": {
+    "357": 0.04718,
+    "530": 0.08216,
+    "600": 0.09631,
+    "900": 0.15696,
+    "1360": 0.24997
+  },
+  "p0_ucl_today": 0.07560243368820892,
+  "n_pass": 21,
+  "n_corrected": 3,
+  "n_recorded": 2,
+  "findings": [
+    "F4's +0.0085 is stage 1's superseded floor determination; the final signed distances are -0.0117 (item) and -0.0526 (cluster), so delta* EXCEEDED [P-6] and the draft's margin pointed the wrong way",
+    "W2's ~45 comparator belongs to the VOIDED stratum-gate, which the parent registration forbids reading as evidence about this gate; 181 is canonical and stands on its own",
+    "F7's premise is false: the certified-pair item set was deliberately never built (pilot_harness.py), and the bulk records cannot substitute -- Step 1 is cheap but not free",
+    "the bar formula 2473*(2*p0+delta) is valid only at delta=0.05, since 2473 IS z^2/delta^2 there, and it takes p0 where p_disc takes p0_UCL",
+    "the A.5 instance count is unsupported in this checkout (highest found is #8, numbering inconsistent, no register present) -- the draft's own rule says omit the count"
+  ],
+  "n": 27,
+  "claims": [
+    [
+      "F1.1",
+      "PASS",
+      "208",
+      "208"
+    ],
+    [
+      "F1.2",
+      "PASS",
+      "357",
+      "357"
+    ],
+    [
+      "F2.1",
+      "PASS",
+      "346",
+      "346"
+    ],
+    [
+      "F2.2",
+      "PASS",
+      "149",
+      "149"
+    ],
+    [
+      "F2.3",
+      "PASS",
+      "0.0415",
+      "0.0415"
+    ],
+    [
+      "F3.1",
+      "PASS",
+      "181",
+      "181"
+    ],
+    [
+      "F4.1",
+      "CORRECTED",
+      "0.0415",
+      "0.0617"
+    ],
+    [
+      "F4.2",
+      "CORRECTED",
+      "0.0085",
+      "-0.0117"
+    ],
+    [
+      "F4.3",
+      "RECORDED",
+      "None",
+      "-0.0526"
+    ],
+    [
+      "F4.4",
+      "PASS",
+      "True",
+      "True"
+    ],
+    [
+      "F6.1",
+      "CORRECTED",
+      "0.069",
+      "0.0693"
+    ],
+    [
+      "F6.2",
+      "RECORDED",
+      "None",
+      "0.0756"
+    ],
+    [
+      "F7.1",
+      "PASS",
+      "346",
+      "346"
+    ],
+    [
+      "W1.1",
+      "PASS",
+      "0",
+      "0"
+    ],
+    [
+      "W1.2",
+      "PASS",
+      "0",
+      "0"
+    ],
+    [
+      "W1.3",
+      "PASS",
+      "True",
+      "True"
+    ],
+    [
+      "B0.1",
+      "PASS",
+      "0.2012",
+      "0.2012"
+    ],
+    [
+      "B0.2",
+      "PASS",
+      "497.6",
+      "497.6"
+    ],
+    [
+      "B0.3",
+      "PASS",
+      "530",
+      "530"
+    ],
+    [
+      "B0.4",
+      "PASS",
+      "124",
+      "124"
+    ],
+    [
+      "B0.5",
+      "PASS",
+      "121.5",
+      "121.5"
+    ],
+    [
+      "B0.6",
+      "PASS",
+      "134",
+      "134"
+    ],
+    [
+      "B0.7",
+      "PASS",
+      "6.182557",
+      "6.182557"
+    ],
+    [
+      "S1.1",
+      "PASS",
+      "0.0987",
+      "0.0987"
+    ],
+    [
+      "S1.2",
+      "PASS",
+      "1.888",
+      "1.888"
+    ],
+    [
+      "S1.3",
+      "PASS",
+      "9045",
+      "9045"
+    ],
+    [
+      "F7.2",
+      "CORRECTED",
+      "'the per-item records exist'",
+      "{'items_carrying_a_qualifying_pair': 33, 'distinct_pairs_reached': 25, 'clusters_with_at_least_two_items': 6}"
+    ]
+  ],
+  "sha256": "69344c52ec28072a91fd59a1d6516faee8c42561e770665e39dc45de37966073",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "Level 2 Part A: every [verify] tag checked against the canonical run record. PASS = draft matched; CORRECTED = draft wrong, canonical value recorded; RECORDED = value the draft left unstated; SKIPPED = input absent, never scored as agreement.",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}

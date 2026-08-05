@@ -226,10 +226,14 @@ def verify_all():
         rows.append((POPULATION, 'file', 'OK'))
     except (ArtifactMismatch, OSError) as e:
         rows.append((POPULATION, 'file', f'FAIL {e}'))
-    for n in ('unreachable_prereq_v1.json', 'unreachable_body_v1.json',
-              'gate6_eligibility_v1.json'):
+    for n, key in (('unreachable_prereq_v1.json', 'pairs'),
+                   ('unreachable_body_v1.json', 'pairs'),
+                   ('gate6_eligibility_v1.json', 'pairs'),
+                   # Level 2 Part A. Its payload is claim rows rather than
+                   # pairs, which is why the key travels with the name here.
+                   ('level2_partA_verification_v1.json', 'claims')):
         try:
-            load_derived(n)
+            load_derived(n, key)
             rows.append((n, 'content', 'OK'))
         except (ArtifactMismatch, OSError) as e:
             rows.append((n, 'content', f'FAIL {e}'))
