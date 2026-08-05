@@ -1,0 +1,107 @@
+{
+ "alpha_one_sided": 0.05,
+ "ceiling_cluster": 149,
+ "ceiling_item": 346,
+ "delta_min": 0.05,
+ "exact_min_at_p_disc": 0.05,
+ "findings": [
+  "note 2's own algebra carried through gives n = z^2(p-d^2/p)/d^2, which is 0 at the validity floor; the stated derivation yields no bound",
+  "Connor (1987) bottoms at 121.5, below the registered floor of 124",
+  "the exact conditional test bottoms at 134, above it -- only the exact test rescues the registered floor",
+  "section 3's INCONCLUSIVE stands under all three models, since max-achievable 149 exceeds every candidate floor",
+  "the registered form is a lower envelope of the exact requirement, which is why [P-20] uses it for the NEGATIVE exit and not the LIVE exit"
+ ],
+ "grid_points": 173,
+ "live_boundary_p0_ucl": 0.0028713230965092314,
+ "lower_envelope_violations": 0,
+ "minima": {
+  "connor": 121.54072368626593,
+  "exact": 134,
+  "note2_carried": 0.0,
+  "registered": 123.6511446403953
+ },
+ "negative_boundary_p0_ucl": 0.04495487203257279,
+ "power": 0.8,
+ "purpose": "section 4 item 2 -- independent check of the [P-9] paired derivation",
+ "registered_floor": 124,
+ "table": [
+  {
+   "connor": 121.54072368626593,
+   "exact": 134,
+   "note2_carried": 0.0,
+   "p_disc": 0.05,
+   "registered": 123.6511446403953
+  },
+  {
+   "connor": 135.14414973350756,
+   "exact": 149,
+   "note2_carried": 25.855342946879034,
+   "p_disc": 0.0555,
+   "registered": 137.2527705508388
+  },
+  {
+   "connor": 146.2739748009746,
+   "exact": 162,
+   "note2_carried": 45.33875303481159,
+   "p_disc": 0.06,
+   "registered": 148.38137356847434
+  },
+  {
+   "connor": 171.00634647386318,
+   "exact": 189,
+   "note2_carried": 84.78935632484249,
+   "p_disc": 0.07,
+   "registered": 173.11160249655342
+  },
+  {
+   "connor": 195.73817383807304,
+   "exact": 213,
+   "note2_carried": 120.55986602438541,
+   "p_disc": 0.08,
+   "registered": 197.8418314246325
+  },
+  {
+   "connor": 245.20085722119637,
+   "exact": 268,
+   "note2_carried": 185.47671696059297,
+   "p_disc": 0.1,
+   "registered": 247.3022892807906
+  },
+  {
+   "connor": 344.1242990446055,
+   "exact": 373,
+   "note2_carried": 302.0620819072514,
+   "p_disc": 0.14,
+   "registered": 346.22320499310683
+  },
+  {
+   "connor": 492.50755519697213,
+   "exact": 527,
+   "note2_carried": 463.6917924014824,
+   "p_disc": 0.2,
+   "registered": 494.6045785615812
+  },
+  {
+   "connor": 739.8113016737259,
+   "exact": 776,
+   "note2_carried": 721.2983437356393,
+   "p_disc": 0.3,
+   "registered": 741.9068678423718
+  },
+  {
+   "connor": 1234.417041595277,
+   "exact": 1273,
+   "note2_carried": 1224.1463319399134,
+   "p_disc": 0.5,
+   "registered": 1236.511446403953
+  },
+  {
+   "connor": 2470.9293564704963,
+   "exact": 2508,
+   "note2_carried": 2466.8403355758865,
+   "p_disc": 1.0,
+   "registered": 2473.022892807906
+  }
+ ],
+ "z_squared": 6.182557232019766
+}
