@@ -51,8 +51,8 @@ WHAT IT FINDS, stated so the reader does not have to run it:
 
 Run:  python level2_verify_inventory.py
 """
+import hashlib
 import json
-import math
 import os
 
 import gate_artifacts as GA
@@ -260,20 +260,49 @@ def assert_invariants(g6, vd):
 
 
 DOCUMENT = 'level2_inventory_and_frontier_v1.md'
+ADDENDUM = 'level2_prereg_addendum_v1.md'
+
+#: The anti-tuning warning + B0 + B1, as frozen at the freeze commit. B4 item 1
+#: attests that this text preceded any filled Q-row; an attestation to an
+#: ORDER is worth exactly as much as the guarantee that the ordered thing has
+#: not since been edited. Transcribed on one line, per the POPULATION_SHA256
+#: lesson. Span: '## Part B ...' up to (not including) '### B2 --'.
+FROZEN_SPAN_SHA256 = 'f2c86b63b8273d47d294f68debd6b0b6ffc7deb4c28c33dac70bc29048a192de'
+FROZEN_SPAN_START = '## Part B — Reopening frontier'
+FROZEN_SPAN_END = '### B§2 —'
+
+
+def _read_canonical(name):
+    path = os.path.join(_HERE, name)
+    if not os.path.exists(path):
+        return None
+    with open(path, 'rb') as f:
+        return GA.canonical_bytes(f.read()).decode('utf-8')
+
+
+def frozen_span(text):
+    """The exact bytes B4 item 1 attests to, or a refusal."""
+    try:
+        start = text.index(FROZEN_SPAN_START)
+        end = text.index(FROZEN_SPAN_END)
+    except ValueError:
+        raise GA.ArtifactMismatch(
+            f'{DOCUMENT}: cannot locate the frozen B0-B1 span. Its delimiters '
+            f'are part of what was frozen; if they moved, establish which side '
+            f'is wrong before computing anything.')
+    return text[start:end]
 
 
 def check_document(rows):
     """The freeze conditions, asserted rather than eyeballed.
 
-    The document's own status line makes three claims about itself. A status
-    line nothing checks is documentation, not a guard -- the same lesson
+    The document's own status line makes claims about itself. A status line
+    nothing checks is documentation, not a guard -- the same lesson
     `gate_artifacts` was written for, one level up from artifacts to prose.
     """
-    path = os.path.join(_HERE, DOCUMENT)
-    if not os.path.exists(path):
+    text = _read_canonical(DOCUMENT)
+    if text is None:
         return None
-    with open(path, encoding='utf-8') as f:
-        text = f.read()
     # An UNRESOLVED tag is `[verify: ...]`; prose that merely names the sweep
     # is not one. Likewise the voided comparator may be DISCUSSED as removed --
     # what it may not do is stand as a live contrast. Both checks test the
@@ -289,7 +318,27 @@ def check_document(rows):
         ('the superseded +0.0085 is not carried as the live margin',
          '−0.0117' in text and '−0.0526' in text),
         ("W2's forbidden comparator appears only as removed", not live_45),
+        ('frozen B0-B1 span matches its registered digest',
+         hashlib.sha256(frozen_span(text).encode('utf-8')).hexdigest()
+         == FROZEN_SPAN_SHA256),
     ]
+
+    # The addendum may ADD placeholders the parent left free; it may not fill a
+    # Q-row and it may not edit the frozen span. The span digest above already
+    # proves the second, which is why it is registered rather than promised.
+    add = _read_canonical(ADDENDUM)
+    if add is not None:
+        checks += [
+            ('addendum fills no Q-row', '| ______ |' not in add),
+            ('addendum declares it changes no frozen constraint',
+             'changes no B§0 constraint' in add),
+            ('addendum leaves the parent B§4 unsigned',
+             'UNSIGNED' in add and 'does not sign it' in add),
+            ('addendum carries a direction audit', 'Direction audit' in add),
+            ('[Q-7] and [Q-8] are registered',
+             '[Q-7]' in add and '[Q-8]' in add),
+            ('parent points at the addendum', ADDENDUM in text),
+        ]
     # every CORRECTED canonical value must actually appear in the prose
     for r in rows:
         if r['status'] == 'CORRECTED':

@@ -1,7 +1,7 @@
 {
   "consistency_assertions": 21,
   "document": "level2_inventory_and_frontier_v1.md",
-  "document_freeze_checks": 8,
+  "document_freeze_checks": 15,
   "icc_pair_feasibility": {
     "items_carrying_a_qualifying_pair": 33,
     "distinct_pairs_reached": 25,

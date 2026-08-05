@@ -1,0 +1,91 @@
+# Level 2 — Registration Addendum v1 ([Q-7]–[Q-8])
+
+**Status:** REGISTERED. Frozen before the certified-pair item set exists, before any ICC_pair value has been computed, and before any sub-corpus has been trained. Its commit precedes the commit carrying any Step-1 or Step-1b output.
+
+**Parent:** `level2_inventory_and_frontier_v1.md` rev. 3 (Part A final, B§0/B§1 frozen, no Q-row carrying a value). This addendum adds **[Q-7]** and **[Q-8]**. It **changes no B§0 constraint, no B§1 step, no B§2 permitted/forbidden row, and no B§3 terminal state**, and it fills no Q-row. The parent's frozen B§0–B§1 span is pinned by digest in `level2_verify_inventory.py` and asserted on every run; if this addendum had altered it, that check would fail.
+
+---
+
+## Why this document exists
+
+Two gaps, both found by review of the parent *before* any measurement ran, and both of the same shape the parent's own Part A convicts.
+
+**The first is [P-15]'s situation for a third time.** B§1's Step 1 says to build a certified-pair item set and hand it to `icc_one_way()`. [P-19] freezes the *estimator*; nothing freezes the *items it is fed*. Which pair member is masked, how many items a (deck, pair) contributes, how ties and ineligible members are handled, what seed — each moves m̄ and therefore ICC, and ICC is the single number Step 1 exists to produce. A free parameter that determines an outcome, sitting outside the registration. It is closed the same way: permitted and forbidden sources, frozen before anything is scored.
+
+**The second is F3's rule firing on Part B's own machinery.** B§1 registers [Q-3] as a *fixed-pool* elasticity, which is correct for the measurement — it isolates the training effect from the vocabulary artifact. But the forward model cannot stay fixed-pool, because in the actual future the pool grows with the corpus and pool growth pushes p₀ **down**. So fixed-pool drift is an **upper bound on the headwind**, which raises the bar, which biases the frontier toward **EMPTY-FRONTIER** — the outcome present pressure already points at (p₀ᵁᶜᴸ 0.07560 against a 530-cap boundary of 0.08216 is 0.0066 of slack, inside one plausible increment of drift, and cap-conditional on an unfilled [Q-2]).
+
+F3's transferable rule: *every one-sided estimate in an eligibility computation carries a registered requirement to bound the other side whenever the verdict is the side the estimate is biased toward.* That is exactly this situation, and the other side is nearly free.
+
+**Direction-of-conservatism, inherited from the parent's W2 and extended.** The expected outcome is EMPTY-FRONTIER, and a *lower* bar makes it harder to reach. Both placeholders below are therefore set to make EMPTY harder wherever the choice is free — the same stance the Level-1 registrant took in choosing the paired design and the widest [P-10]. Each carries an explicit **direction** so a reader can audit the set for a pattern rather than take each on trust.
+
+---
+
+## [Q-7] Certified-pair item generation rule — the [P-18] analogue
+
+**Value:**
+
+1. **Population.** The 357 qualifying pairs, loaded through `gate_artifacts.load_derived('gate6_eligibility_v1.json')`. Never re-derived from the recipe (`gates_registration_v1.md` §1).
+2. **Incidence.** One incidence per **(holdout deck, qualifying pair)** in which both members are present after the [P-0]/[P-1] name resolution and dedup. This reproduces the ceiling's **346 items in 149 clusters by construction** — the ICC must be denominated in the same unit as the band it corrects, or it corrects nothing.
+3. **Scoring.** **Both** members of each incidence are masked and scored, in **one** evaluation run over the existing `pilot_arm2_model.pt` checkpoint (692 scored items). No retraining.
+4. **Primary readout.** One item per incidence, the masked member selected by `random.Random(42)` keyed on the sorted `(deck_id, pair)` tuple — reproducible, and independent of any card property.
+5. **Mandatory bracketing readouts, from the same scored set, no extra compute.**
+   - **ICC-upper row:** always mask the member with the *lower* training-deck frequency. Maximal within-pair homogeneity across decks → largest ICC.
+   - **ICC-lower row:** deterministic alternation on a stable key. Minimal induced homogeneity → smallest ICC.
+
+   The primary lies between them by construction, and the two rows bracket n_eff and therefore the ceiling.
+6. **Eligibility.** The masked member must lie in the [P-16] pool, or the item cannot be ranked. Incidences whose masked member is outside the pool are **excluded, counted, and disclosed** — they shrink the *evaluable* ceiling exactly as F1's 208 absent pairs shrink the registered one, and F1's rule requires them to be reported rather than absorbed.
+7. **Estimator.** `icc_one_way()` from `pilot_eval_arm2.py`, unmodified, clustered on the **pair**. Design effect `deff_pair = 1 + (m̄_pair − 1)·icc_pair`, taking the estimator's returned mean cluster size — **not** the constant 10 that [P-21] uses for decks, since pair cluster sizes are unequal.
+
+*Permitted basis:* the frozen pair artifact; the frozen 80/20 split; the [P-16] pool; the existing trained checkpoint. All four predate this addendum and none is a free choice.
+
+*Forbidden basis:* any generation choice made, revised, or re-selected after observing its effect on ICC, m̄, n_eff, or the ceiling. Re-deriving the pair list from its recipe. Scoring an item whose masked member is outside the pool. Reporting the primary row without the two bracketing rows.
+
+*Direction:* **the bracket exists because the choice has one.** Consistently masking the same member raises ICC → lowers n_eff → shrinks the ceiling → makes EMPTY-FRONTIER **easier**, which is anti-conservative for the outcome present pressure already favours. Alternation runs the other way. Registering both, with the primary between, means no single generation choice can carry the verdict — and the ICC-lower row is the one that bounds the side we are biased toward.
+
+*Verdict-protection, restated:* the Level-1 negative held at **both** ends of the 149–346 band, so no value this rule can produce touches it. Nothing here re-scores Level 1.
+
+---
+
+## [Q-8] Pool-growth penalty, and the composed forward model
+
+**Value:**
+
+1. **The penalty is measured, not assumed.** p₀ as a function of **pool size at fixed training data**, obtained by re-scoring the existing bulk evaluation items against **nested candidate pools** — the same trained checkpoint, the same items, re-ranking only. No retraining, no new item set.
+2. **The nested pools are the ones that actually arise**, not synthetic ones: `build_pool()` evaluated on the same deck subsamples [Q-1] uses, giving the measured vocabularies 667 / 1,619 / 2,508 / 3,356. Sharing subsamples with [Q-1] is what makes this nearly free — [Q-1]'s runs already produce P(k), the pool size as a function of deck count.
+3. **Scoreability is reported alongside, never absorbed.** p₀ at pool P is computed only over items whose *target* lies in P; the surviving item count is reported with every point. A p₀ that rose because the hard targets fell out of the pool is not a p₀ that rose.
+4. **The composed forward model:** p₀(k) = the [Q-3] fixed-pool training elasticity at deck count k, adjusted by the [Q-8] penalty evaluated at P(k).
+5. **Two-sided reporting is mandatory.** The frontier is computed and reported under **both**:
+   - the **composed model** (primary — training gain net of pool hardening), and
+   - the **fixed-pool model** (bound — training gain alone, an upper bound on the headwind).
+
+   Neither may be reported alone, and B§3's terminal state is assigned from the pair. If the two models disagree on the terminal state, the outcome is **FRAGILE-FRONTIER** by the parent's own definition — a crossing that flips within the joint sensitivity band — and may not be narrated as either neighbour.
+
+*Permitted basis:* the existing checkpoint and bulk item set; `build_pool()` on [Q-1]'s subsamples; the arithmetic composing the two curves. All measured, none declared.
+
+*Forbidden basis:* reporting the frontier under a single drift model; selecting between the composed and fixed-pool models after seeing which lands where; any penalty form fitted, capped or floored to make the frontier cross; treating the fixed-pool curve as the real-world growth path, which the parent's B§1 already forbids.
+
+*Direction:* **this placeholder makes EMPTY-FRONTIER harder to reach, and that is why it is registered rather than left as an observation.** Fixed-pool drift alone overstates the headwind, overstates the bar, and biases toward the outcome that current pressure already favours. Adding the other side is the F3 discharge. Registering it now — before [Q-3] has a single measured point — is what stops it from later looking like a rescue of an unwelcome result.
+
+---
+
+## Attestation
+
+1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.
+2. The parent's frozen B§0–B§1 span is unaltered by this addendum, pinned by sha256 `f2c86b63…` and asserted on every run of `level2_verify_inventory.py`. **This addendum could not have edited the frozen text without failing that check** — which is the point of registering the digest rather than promising restraint.
+3. No Q-row in the parent's B§2 carries a value at this commit. [Q-7] and [Q-8] are protocol and forward-model specifications, not frontier inputs; neither supplies a number to B§2.
+4. The named verifier for the frontier arithmetic (parent B§4 item 4) covers [Q-8]'s composition arithmetic. **[Q-7]'s generation rule is added to that scope**, since m̄ and the eligibility exclusions feed the same computation.
+5. The parent's B§4 remains **UNSIGNED**, and its items 2, 3 and 5 are undischarged. **This addendum does not sign it.**
+
+**Direction audit — the set does not point one way.**
+
+| placeholder | choice | direction |
+|---|---|---|
+| [Q-7] primary (seeded selection) | between the brackets by construction | **neutral** |
+| [Q-7] ICC-upper row | consistent masking, largest ICC | favours EMPTY |
+| [Q-7] ICC-lower row | alternation, smallest ICC | favours REOPENING — **the required other side** |
+| [Q-7] eligibility exclusions | disclosed, shrink the evaluable ceiling | favours EMPTY, and is reported not absorbed |
+| [Q-8] composed model | training gain net of pool hardening | favours REOPENING |
+| [Q-8] fixed-pool bound | training gain alone | favours EMPTY |
+| [Q-8] disagreement rule | FRAGILE-FRONTIER, not a pick | **removes the direction** |
+
+Three rows favour EMPTY, two favour REOPENING, one is neutral and one removes the choice entirely — and in both placeholders the *bounding* row is the one that opposes the expected outcome, which is what F3's rule asks for and what a set assembled to reach a preferred answer would not contain.
