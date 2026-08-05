@@ -21,6 +21,9 @@ import corpus_harness as H
 import chain_detector as CD
 
 PRED = 'combat_vocab_prediction_v1.json'
+import gate_artifacts as GA
+
+#: Loaded ONLY via GA.load_population(); the loader is the verifier.
 POP = 'gate_population_v1.json'
 UNREACH = 'unreachable_prereq_v1.json'
 
@@ -35,11 +38,13 @@ def main(argv):
     print(f"  sha256 {got}  {'OK' if ok else '!! MISMATCH -- STOP'}")
     if not ok:
         return 1
+    # `population_sha256` sat in three prediction artifacts unread by anything.
+    GA.assert_population_matches(pred, PRED)
     want = {tuple(p) for p in pred['predicted_B']}
     wantA = {tuple(p) for p in pred['predicted_A']}
     print(f"  predicted A {len(wantA)}   predicted B {len(want)}")
 
-    pop = json.load(open(POP, encoding='utf-8'))
+    pop = GA.load_population()
     pairs = [tuple(p) for p in pop['pairs']]
     bad = {tuple(p) for p in json.load(open(UNREACH, encoding='utf-8'))['pairs']}
     print(f"population          : {pop['n']:,} pairs")

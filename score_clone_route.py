@@ -13,6 +13,9 @@ import corpus_harness as H
 import chain_detector as CD
 
 PRED = 'clone_route_prediction_v1.json'
+import gate_artifacts as GA
+
+#: Loaded ONLY via GA.load_population(); the loader is the verifier.
 POP = 'gate_population_v1.json'
 
 
@@ -24,12 +27,14 @@ def main(argv):
     print(f"  sha256 {got}  {'OK' if got == pred['sha256'] else '!! MISMATCH'}")
     if got != pred['sha256']:
         return 1
+    # `population_sha256` sat in three prediction artifacts unread by anything.
+    GA.assert_population_matches(pred, PRED)
     want = {tuple(p) for p in pred['predicted']}
     print(f"  predicted {len(want)}  (production-only "
           f"{pred['decomposition']['production_only']}, route-only "
           f"{pred['decomposition']['supply_route_only']})")
 
-    pop = json.load(open(POP, encoding='utf-8'))
+    pop = GA.load_population()
     pairs = [tuple(p) for p in pop['pairs']]
     print("profiling corpus (patched detector) ...")
     profiles = CD.build_profiles(list(H.cards_with_oracle()))

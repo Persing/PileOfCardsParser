@@ -17,30 +17,68 @@ identified in any of it. It is frozen in `gate5_saturation_v2.json`.
 
 **Void — the knee criterion.** v2 asked for the smallest bin past which no bin
 falls *significantly below* the asymptote Â. The top two bins came in at recall
-exactly 1.0, so Â = 1.0. For any finite *n* the one-sided Wilson **upper** limit
-of a perfect proportion is strictly below 1.0 — so every bin, **including the
-perfect ones**, counted as significantly below Â, no bin could qualify, and the
-degenerate fallback fired.
+exactly 1.0, so **Â = 1.0**. At that boundary a bin clears "not significantly
+below Â" **only by being exactly perfect**: a single miss in 3,000 puts the
+bin's upper limit strictly below 1.0.
 
-> The rule is unsatisfiable precisely when saturation is *perfect* — which is
-> the case it exists to detect.
+> The rule stops being a significance test and becomes an **exactness test**.
+> Its output is fixed by the single worst item in the tail bins rather than by
+> any rate, so one missed item anywhere above the candidate `c*` moves `c*` a
+> whole bin. Unbounded single-item sensitivity, in a rule whose own text
+> claims to be a 95% interval test.
 
 This is statable without reference to any measured value, which is what makes
-it a specification defect rather than a disappointing result. Same class as
-v1's void, and the same class as the stratum-gate in §A.19: unsatisfiable by
-construction.
+it a specification defect rather than a disappointing result — the same test
+§A.19 applied to the stratum-gate.
 
-**Corroborating symptom.** v2's two observation units disagreed (`None` vs
-`650`). That was not clustering doing real work — it was the boundary
-resolving differently by luck of sample size: the pair-collapsed top bin has
-n = 14, wide enough for the interval to hit the 1.0 clamp. The v2 verification
-note that read arm disagreement as evidence about [P-13] would have been
-misread; the disagreement diagnosed the criterion.
+### Correction to this section (2026-08-04, after the rule was fixed)
+
+The rule above is unchanged. Its **justification as first written was partly
+false**, and the record is corrected rather than quietly edited.
+
+**What was wrong.** The first draft claimed *"for any finite n the one-sided
+Wilson upper limit of a perfect proportion is strictly below 1.0"*. **That is
+false.** The Wilson endpoints are the roots of
+`p²(1+u) − p(2p̂+u) + p̂² = 0` with `u = z²/n`; at `p̂ = 1` the discriminant
+collapses to `u²` and the roots are exactly `n/(n+z²)` and **exactly 1**. The
+upper limit is 1.0 at every finite *n*. (The claim would hold for Jeffreys or
+Agresti–Coull intervals, but not for Wilson, and not for Clopper–Pearson.)
+
+**What actually happened in the run was floating point.** Evaluated in floats
+the expression lands within an ulp of 1.0 and **the direction of the error
+varies with n** — `1 − 1ulp` at n = 3000, but at or above 1.0 at n = 12 and
+n = 14. Under a `wilson_upper < Â` test with Â = 1.0, that ulp decided the
+comparison.
+
+**Three consequences, all against the original write-up.**
+
+1. **v2 is satisfiable, not unsatisfiable.** Re-run with analytically correct
+   Wilson, v2 returns **c\* = 650, c\*_applied = 813** — and **both observation
+   units agree**. The "no bin could ever qualify" claim is withdrawn.
+2. **The arm disagreement was not a small-sample effect.** `None` vs `650` was
+   rounding direction, not interval width; analytically the arms are identical
+   at `p̂ = 1`. The earlier "n = 14 widens the interval onto the clamp" reading
+   is withdrawn.
+3. **The fallback's absurdity is withdrawn as supporting evidence.** `c* = 2`
+   fired *only* because of the rounding bug; with correct arithmetic the
+   fallback never fires at all. That argument cannot be used for the void.
+
+**The void still holds**, on the zero-tolerance ground stated above, which
+survives all three corrections and contains no measured number. `wilson_upper`
+now special-cases `k >= n`, so sub-ulp noise cannot reach a decision rule again.
+
+**Coherence check worth keeping.** v2-done-right (813) is exactly v3's answer at
+thresholds 0.975 and 0.99. An exactness test is the θ → 1 limit of v3's
+threshold family, so the two specifications are not rival readings of the curve
+— they sit at opposite ends of one sensitivity table. That is a better
+characterisation of the void than "v2 was broken", and it means **the fragility
+band (500 vs 813) is bracketed by two independently motivated criteria** rather
+than by an arbitrary threshold sweep.
 
 **Void scope.** v2's fallback output (`c* = 2`, `c*_applied = 3`) is void and
-may not be cited. It is contradicted by its own curve: recall at co-occurrence
-2 is 0.0230. A number that survives a correct procedure over a broken readout
-is exactly the kind that survives by looking earned.
+may not be cited — it is contradicted by its own curve (recall at co-occurrence
+2 is 0.0230) *and* it is now known to be an artifact of arithmetic rather than
+of the rule.
 
 ## The v3 readout rule
 

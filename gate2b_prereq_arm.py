@@ -38,6 +38,9 @@ from eval_chain_detector import EVAL_PATH
 from gate1_deck_density import CENSUS
 from gate2_edge_lift import load_identity
 
+import gate_artifacts as GA
+
+#: Loaded ONLY via GA.load_population(); the loader is the verifier.
 POP = 'gate_population_v1.json'
 
 #: §A.13's heuristic, restated verbatim so the arm is reproducible. Near-certainly
@@ -87,7 +90,7 @@ def main(argv):
     by = {tuple(sorted(set(v['cards']))): v for v in variants
           if len(v['cards']) == 2 and len(set(v['cards'])) == 2}
 
-    pop = json.load(open(POP, encoding='utf-8'))
+    pop = GA.load_population()
     frozen = [tuple(p) for p in pop['pairs']]
     print(f"frozen population: {pop['n']:,} pairs (artifact)")
 

@@ -41,6 +41,9 @@ from gate3_miss_autopsy import diagnose, landing_strata, STRATUM_LIFT, TAIL
 from gate2b_prereq_arm import is_unlisted_prereq
 from eval_chain_detector import EVAL_PATH
 
+import gate_artifacts as GA
+
+#: Loaded ONLY via GA.load_population(); the loader is the verifier.
 POP = 'gate_population_v1.json'
 UNREACHABLE = 'unreachable_prereq_v1.json'
 #: Step 3b's second structural class (Aura/Equipment with no body available in
@@ -105,7 +108,7 @@ def main(argv):
         if a == '--dump':
             dump = argv[i + 1]
 
-    pop = json.load(open(POP, encoding='utf-8'))
+    pop = GA.load_population()
     pairs = [tuple(p) for p in pop['pairs']]
     print(f"frozen population : {pop['n']:,} pairs (artifact, not recipe)")
 

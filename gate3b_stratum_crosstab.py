@@ -28,6 +28,9 @@ import chain_detector as CD
 from gate3_miss_autopsy import diagnose, landing_strata, STRATUM_LIFT, TAIL
 from eval_chain_detector import EVAL_PATH
 
+import gate_artifacts as GA
+
+#: Loaded ONLY via GA.load_population(); the loader is the verifier.
 POP = 'gate_population_v1.json'
 
 
@@ -39,7 +42,7 @@ def main(argv):
         if a == '--top':
             top = int(argv[i + 1])
 
-    pop = json.load(open(POP, encoding='utf-8'))
+    pop = GA.load_population()
     pairs = [tuple(p) for p in pop['pairs']]
     print(f"loaded frozen population: {pop['n']:,} pairs (artifact, not recipe)")
 

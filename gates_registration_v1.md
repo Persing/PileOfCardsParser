@@ -23,9 +23,31 @@ rule) but does **not** license changing the thresholds.
 
 > `gate_population_v1.json` — 1,050 pairs
 > sha256 `e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e`
+> **canonical form: sha256 over LF-normalised UTF-8 bytes**
 >
 > **Any script computing gate arithmetic MUST load this file. Re-deriving the
-> population from its recipe is not permitted.**
+> population from its recipe is not permitted.** Load it **only** through
+> `gate_artifacts.load_population()`, which verifies before returning.
+
+**Canonical form added 2026-08-04. This IMPLEMENTS the digest above; it adds no
+policy and changes no number** (per the ratified guard principle: a guard that
+implements frozen registered text is legitimate with disclosure; one that adds
+new policy needs fresh registration). The digest was always over LF bytes —
+only LF reproduces `e05fed2f…`, so the canonical form was never a choice, just
+unstated. Leaving it unstated is what made the guard unverifiable in practice:
+this repo runs `core.autocrlf=true`, so working copies are CRLF and a
+raw-bytes verifier reports a mismatch on an intact artifact. That is worse than
+a false alarm, because the indicated repair is to "fix" a file that was never
+broken.
+
+**A digest without its canonical form is under-specified, and an unverified
+digest is documentation rather than a guard.** For the whole life of this
+guard, nine scripts opened the population directly and none checked it — so the
+decorative period carried both failure modes at once: a real corruption would
+have passed silently, and the first verifier written would have raised on a
+healthy file. Verification now lives **inside the access path**, because a
+guard available at every call site and mandatory at none is not a guard.
+`python gate_artifacts.py` sweeps every registered artifact.
 
 The recipe that produced it, for provenance only: two-card Commander Spellbook
 variants with both cards appearing in ≥20 decks of

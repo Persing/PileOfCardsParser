@@ -77,21 +77,31 @@ gap.
 
 ## The observation units do not really disagree
 
-The primary threshold shows item-level 400 and pair-collapsed `None`, but that
-is **power loss, not signal**. Pair-collapsing takes one observation per
+Under **v3** the primary threshold shows item-level 400 and pair-collapsed
+`None` — **power loss, not signal.** Pair-collapsing takes one observation per
 distinct pair, and the high-co-occurrence bins hold very few distinct pairs
-appearing in very many decks — the top bins fall from 3,000 items to 14 and 12
+appearing in very many decks: the top bins fall from 3,000 items to 14 and 12
 pairs. Their Wilson lower bounds (0.8380, 0.8160) therefore fail a 0.95
-standard despite point estimates of exactly 1.0000.
+standard despite point estimates of exactly 1.0000. This is a genuine
+small-sample effect and is unrelated to v2's rounding bug.
 
 The point estimates agree closely throughout (0.9767 vs 0.9385 at 400–649;
 1.0000 vs 1.0000 above). **Item-level is the correct arm** for this readout
 regardless, since [P-4] evaluates at the masked-item level.
 
-This also corrects a note carried in the v2 verification plan: arm disagreement
-was to be read as evidence that clustering does real work and that [P-13] must
-be frozen first. Here it is a small-sample artifact in the collapsed arm. The
-curves agree; only their confidence widths differ.
+So the v2 verification note — read arm disagreement as evidence that clustering
+does real work and that [P-13] must be frozen first — is **misleading in both
+directions here**: under v2 the disagreement was floating-point rounding, and
+under v3 it is scarcity of distinct pairs. Neither is evidence about
+clustering. The curves agree; only their confidence widths differ.
+
+**This foreshadows a real constraint at [P-13] fill time, recorded now while
+the §3.2 ceiling is still uncomputed so that choosing it later cannot look
+results-driven:** pair-collapsed units are *scarce* in exactly the region the
+contrast cares about. If the ceiling turns out tight in pair units,
+**item-with-design-effect-correction may be the only branch with enough
+effective n** — a legitimate consideration on its merits, noted in advance
+precisely so that it is not first raised after the ceiling is known.
 
 ## Void history
 
@@ -110,12 +120,32 @@ to 0.0575 in the top bin, while raw counts rise 0.005 → 0.55.
 
 **v2 — VOID (readout only; measurement stands).** Asked for the smallest bin
 past which no bin falls *significantly below* the asymptote Â. The top bins came
-in at recall exactly 1.0, so Â = 1.0, and for any finite *n* the one-sided
-Wilson **upper** limit of a perfect proportion is strictly below 1.0 — so every
-bin, including the perfect ones, counted as significantly below Â. The rule is
-unsatisfiable precisely when saturation is perfect, the case it exists to
-detect. Its fallback output (`c* = 2`, `c*_applied = 3`) is void and may not be
-cited; the same run measured recall at co-occurrence 2 as 0.0230.
+in at recall exactly 1.0, so **Â = 1.0**, and at that boundary a bin clears the
+test **only by being exactly perfect** — one miss in 3,000 puts it strictly
+below. The rule stops being a significance test and becomes an **exactness
+test**, its output fixed by the single worst item in the tail bins rather than
+by any rate. Its fallback output (`c* = 2`, `c*_applied = 3`) is void and may
+not be cited; the same run measured recall at co-occurrence 2 as 0.0230.
+
+> **Corrected 2026-08-04.** This void was first justified by the claim that
+> *"the one-sided Wilson upper limit of a perfect proportion is strictly below
+> 1.0 at any finite n"*. **That is false** — at `p̂ = 1` the Wilson roots are
+> exactly `n/(n+z²)` and exactly `1`. What actually happened was floating
+> point: the computed value sits within an ulp of 1.0 and **errs in different
+> directions at different n** (below at n = 3000, at-or-above at n = 12/14),
+> and that ulp decided a `< Â` comparison.
+>
+> Three retractions follow. **(1)** v2 is *satisfiable*: with correct
+> arithmetic it returns `c* = 650`, `c*_applied = 813`, **both arms agreeing**.
+> **(2)** The arm disagreement below was rounding, not sample size — the arms
+> are analytically identical at `p̂ = 1`. **(3)** The fallback's absurdity is
+> withdrawn as supporting evidence; it fired only because of the bug.
+>
+> The void stands on the zero-tolerance ground alone, which contains no
+> measured number. And **v2-done-right (813) is exactly v3's answer at
+> thresholds 0.975–0.99** — an exactness test is the θ → 1 limit of v3's
+> family, so the two criteria bracket the fragility band rather than rivalling
+> each other.
 
 **What worked.** In both cases the pre-registered degeneracy handling refused to
 let a knee be read off a curve that could not support one, and fired a declared

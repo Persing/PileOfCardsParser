@@ -36,7 +36,6 @@ Run:  python gate5_cooccur_saturation.py [--k 10] [--per-bin 3000]
 import argparse
 import collections
 import gzip
-import hashlib
 import json
 import math
 import os
@@ -46,6 +45,7 @@ import sys
 import numpy as np
 import scipy.sparse as sp
 
+import gate_artifacts as GA
 from gate1_deck_density import CENSUS, ORACLE, _repo_root
 
 # ── Frozen protocol (skeleton section 1) ──────────────────────────────────────
@@ -69,7 +69,6 @@ N_FOLDS = 5
 Z_ONE_SIDED_95 = 1.6448536269514722
 UNDER_RESOLUTION_MIN_ITEMS = 200
 
-POP_SHA256 = 'e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e'
 COLORS = 'WUBRG'
 
 
@@ -83,8 +82,22 @@ def bin_of(count):
 
 
 def wilson_upper(k, n, z=Z_ONE_SIDED_95):
-    """Upper limit of the one-sided Wilson interval. Returns 1.0 when n == 0."""
+    """Upper limit of the one-sided Wilson interval. Returns 1.0 when n == 0.
+
+    p_hat == 1 IS SPECIAL-CASED, and not for cosmetic reasons. The Wilson
+    endpoints are the roots of p^2(1+u) - p(2*p_hat+u) + p_hat^2 = 0 with
+    u = z^2/n; at p_hat = 1 the discriminant collapses to u^2 and the roots are
+    exactly n/(n+z^2) and exactly 1. The upper limit is therefore 1.0 at every
+    finite n. Evaluated in floating point the expression lands within an ulp of
+    1.0 and the direction of the error VARIES WITH n -- 1-1ulp at n=3000, but
+    at or above 1.0 at n=12 and n=14. Under a `wilson_upper < A_hat` test with
+    A_hat = 1.0 that ulp decides the comparison, which is how v2's two
+    observation units came to disagree (None vs 650) when they are
+    analytically identical. Sub-ulp noise must never reach a decision rule.
+    """
     if n == 0:
+        return 1.0
+    if k >= n:
         return 1.0
     p = k / n
     denom = 1.0 + z * z / n
@@ -179,30 +192,15 @@ def load_decks(ident):
 def load_certified(ident):
     """Frozen population as normalised name pairs. Verified by sha256.
 
-    LINE ENDINGS ARE NORMALISED BEFORE HASHING, and that is not a workaround
-    for a broken artifact -- the artifact is intact. `gates_registration_v1.md`
-    section 1 publishes sha256 e05fed2f... as the integrity guard, and that
-    digest is over the file's *git blob* content, which is LF. This repo runs
-    core.autocrlf=true, so the working copy is CRLF and hashes to 214a60f4...
-    Hashing raw bytes would therefore fail on every Windows checkout while the
-    artifact is byte-identical in git. Normalising CRLF->LF reproduces the
-    registered digest on any platform.
-
-    Worth recording: no other script in this repo verifies this digest, so
-    this is the first place the section 1 guard is actually enforced in code.
+    Verification lives in `gate_artifacts.load_population()`, not here. This
+    script originally carried its own inline digest check -- the first in the
+    repo to check the section 1 guard at all -- but a guard with one guard-post
+    is still optional at the other eight call sites. The loader is now the
+    verifier: it canonicalises (CRLF->LF, because the published digest is over
+    the git blob and this repo runs core.autocrlf=true), compares, and refuses
+    to return data on mismatch.
     """
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                        'gate_population_v1.json')
-    raw = open(path, 'rb').read()
-    canon = raw.replace(b'\r\n', b'\n')
-    got = hashlib.sha256(canon).hexdigest()
-    if got != POP_SHA256:
-        raise SystemExit(
-            f"gate_population_v1.json sha256 mismatch\n  expected {POP_SHA256}"
-            f"\n  got      {got}\nThe registration forbids computing against a "
-            "re-derived population.")
-    doc = json.loads(canon.decode('utf-8'))
-    assert doc['n'] == len(doc['pairs']) == 1050, "population artifact changed"
+    doc = GA.load_population()
     out = set()
     for a, b in doc['pairs']:
         na, nb = norm(a, ident), norm(b, ident)

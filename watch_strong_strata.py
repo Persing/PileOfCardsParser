@@ -47,6 +47,9 @@ import corpus_harness as H
 import chain_detector as CD
 from gate4_stratum_lift import NAMED_STRATA, strata_of
 
+import gate_artifacts as GA
+
+#: Loaded ONLY via GA.load_population(); the loader is the verifier.
 POP = 'gate_population_v1.json'
 WATCH = 'strong_stratum_watch_v1.json'
 COVER_NEEDED = 158                  # registration §2, 15% of 1,050
@@ -91,7 +94,7 @@ def upper_rate(d, n):
 
 def measure():
     profiles = CD.build_profiles(list(H.cards_with_oracle()))
-    pairs = [tuple(p) for p in json.load(open(POP, encoding='utf-8'))['pairs']]
+    pairs = GA.population_pairs()
     bad = set()
     for f in ('unreachable_prereq_v1.json', 'unreachable_body_v1.json'):
         try:
