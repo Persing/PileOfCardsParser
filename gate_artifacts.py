@@ -40,6 +40,26 @@ TWO DIGEST FLAVOURS, deliberately distinguished:
 
 A file digest proves the artifact is the registered one. A content digest
 proves an internal payload is self-consistent. They are not substitutes.
+
+READ/WRITE SYMMETRY -- why this module also EMITS artifacts:
+
+Making the loader the verifier closes the read side, but the sweep that
+motivated it found decorative metadata created on the WRITE side: three
+prediction artifacts published `population_sha256` that nothing read, and two
+unreachable sets published self-digests that nothing checked. Fixing readers
+one at a time cannot prevent the next writer from minting another.
+
+So publication goes through here too. `publish_*` computes the digest with the
+SAME function the loader verifies with, stamps the canonical form beside it,
+and READS THE ARTIFACT BACK THROUGH THE LOADER before returning. A digest the
+loader did not produce, or would not accept, cannot be written. Decorative
+metadata stops being a thing a careful author avoids and becomes a thing the
+module cannot emit.
+
+The guard's own first catch is the fail-closed property demonstrating itself:
+the first artifact it verified was its own constant, and a digest transcribed
+one character short can never match anything -- so a defect that would have sat
+decorative forever became a loud error on the first run instead.
 """
 import hashlib
 import json
@@ -147,6 +167,57 @@ def assert_population_matches(pred, name='prediction'):
     return True
 
 
+def _write_lf(path, doc):
+    """Write JSON with LF endings, matching the canonical form."""
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(doc, f, indent=2)
+        f.write('\n')
+
+
+def publish_derived(name, payload, predicate, payload_key='pairs', **extra):
+    """Emit a derived artifact as (data, predicate, hash), then verify it.
+
+    The digest is computed by `content_digest` -- the same function
+    `load_derived` verifies with -- and the artifact is read back through the
+    loader before this returns. A digest this module did not produce, or would
+    not accept, cannot be written.
+    """
+    payload = [list(p) for p in payload]
+    doc = dict(extra)
+    doc.update({
+        'n': len(payload),
+        payload_key: payload,
+        'sha256': content_digest(payload),
+        'canonicalization': CANONICALIZATION,
+        'predicate': predicate,
+        'population_sha256': POPULATION_SHA256,
+    })
+    path = os.path.join(_HERE, name)
+    _write_lf(path, doc)
+    check = load_derived(name, payload_key)          # round-trip or raise
+    if check['sha256'] != doc['sha256']:
+        raise ArtifactMismatch(f"{name} did not survive its own round-trip")
+    return doc['sha256']
+
+
+def publish_frozen(name, doc):
+    """Emit a file-digest artifact and return the digest to publish with it.
+
+    For anything registered by FILE digest, as the population is. Returns the
+    digest AND the canonical form together, because publishing one without the
+    other is what left the population's guard unverifiable for its whole life.
+    """
+    path = os.path.join(_HERE, name)
+    _write_lf(path, doc)
+    digest = file_digest(path)
+    got = _load_verified(name, digest)               # round-trip or raise
+    if got != doc:
+        raise ArtifactMismatch(f"{name} did not survive its own round-trip")
+    return {'sha256': digest, 'canonicalization': CANONICALIZATION,
+            'publish_as': f'sha256 `{digest}`\ncanonical form: '
+                          f'{CANONICALIZATION}'}
+
+
 def verify_all():
     """Sweep every registered artifact. Returns rows, raises on nothing."""
     rows = []
@@ -167,7 +238,13 @@ def verify_all():
                    ('combat_vocab_prediction_v1.json', None)):
         path = os.path.join(_HERE, n)
         if not os.path.exists(path):
-            rows.append((n, 'content', 'ABSENT'))
+            # Not an oversight for the COPY fix: the artifact discipline was
+            # invented in response to it, and reconstructing from its prose is
+            # the operation that failed as A.5 #7 (got 72, registration said
+            # 28). Graded and closed, not pending.
+            note = ('ABSENT -- registered gap, see copy_fix_evidence_grade_v1.md'
+                    if n.startswith('copy_fix') else 'ABSENT')
+            rows.append((n, 'content', note))
             continue
         with open(path, 'rb') as f:
             doc = json.loads(canonical_bytes(f.read()).decode('utf-8'))

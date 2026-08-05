@@ -1,5 +1,12 @@
 # COPY-route fix — registered prediction (BEFORE the patch)
 
+> **Evidence grade: TESTIMONY-STRENGTH.** This prediction ships no `.json` and
+> has no `score_*.py`; the three later repairs have both. The *count* is
+> reconstructible from the decomposition below (6 + 22 = 28), but the
+> *membership* is never enumerated — and set equality is what the PASS claims.
+> Deliberately **not** reconstructed: see `copy_fix_evidence_grade_v1.md`.
+> Nothing below is revised.
+
 **Registered 2026-08-04, before any code change.** Baseline detector at
 `0050be8`. Population: `gate_population_v1.json`
 (sha256 `e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e`,
