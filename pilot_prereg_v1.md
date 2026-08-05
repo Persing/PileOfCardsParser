@@ -85,7 +85,8 @@ removes the channel rather than accepting it in a favourable direction.
 
 ## [P-18] Item-generation rule
 
-**Value: 10 masked items per holdout deck — 9,160 items — seed 42**, generated under
+**Value: 10 masked items per holdout deck — seed 42** (realised **9,045**; see the
+amendment below), generated under
 the same curriculum arm 2 is trained for (`few_frac = 0.5`, `few_max = 12`, matching
 `MaskingDeckDataset`). One item = one masked card occurrence in one holdout deck,
 per [P-4]. Item ids are `(deck_id, target_name, context_hash)` and are stable across
@@ -99,6 +100,26 @@ point. *Forbidden basis:* any count chosen after seeing recall, or tuned per dec
 and lowers n_min — i.e. makes the negative **harder**. A generous count is therefore
 conservative in the direction [P-5] requires, and 10/deck is generous relative to
 `eval.py`'s default of ~12 items/deck over 24 decks.
+
+**AMENDMENT, made at generation time and before any model existed (2026-08-05).**
+The stated total of 9,160 = 10 × 916 was arithmetic, not a measurement, and the
+generator realises **9,045 items over 911 decks** for two mechanical reasons. Both
+are statable without reference to any hit, recall figure or p₀ — no scoring code had
+been written when this was recorded — so fixing them here is a specification repair,
+not a response to a result.
+
+1. **Five holdout decks produce no items.** They carry fewer than two [P-16]-pool
+   cards, so no (target, context) pair can be formed. 911 of 916 decks contribute.
+2. **Duplicate draws are dropped (65 of 9,110).** Ten draws per deck sample *with
+   replacement* from a small space, so short decks repeat a (target, context) pair.
+   A repeat is the same masked task scored twice — correlated 1.0 by construction —
+   and would inflate [P-21]'s `ICC_deck` with an artifact carrying no information.
+   Dedupe is mechanical: keep the first occurrence by `item_id`.
+
+*Direction of the amendment:* dropping duplicates **lowers** ICC_deck, which lowers
+DEFF_pilot, which lowers p₀ᵁᶜᴸ and n_min — i.e. it makes the negative **harder**, the
+same direction [P-18] was already conservative in. It removes an artifact rather than
+buying a verdict.
 
 ## [P-19] ICC estimator
 
