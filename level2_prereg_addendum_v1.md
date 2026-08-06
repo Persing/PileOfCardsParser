@@ -277,6 +277,66 @@ A12 condition 2 asks whether the GPU replicate mean falls within the CPU replica
 
 ---
 
+## AMENDMENT 7 — the run-level variance component, and three class-retiring registrations
+
+Arising from the consolidated review of the seed and device batches (2026-08-06). Every figure below was reproduced from the published artifacts before registration.
+
+### A16 — the seed lottery is a RUN-LEVEL variance component that no item count reduces
+
+Single-arm run-level **sd = 0.00746** (CPU, n=4, 1.00×). Two independently seeded arms therefore contrast with **sd = √2 × 0.00746 = 0.0105 — 21% of δ_min = 0.05.**
+
+**This is invisible to every item-denominated power calculation in this program.** The frontier could name an N, the experiment could run with ample item-level power, and one unlucky seed pair could still swing the contrast by a fifth of the effect being tested. **And no screen exists:** A14 established that training loss does not predict p₀ (0.5% loss difference for a 33% p₀ difference), so runs cannot be filtered on convergence quality. The only remedy is more tickets.
+
+*Refinement, disclosed so nobody later "discovers" a smaller number and reads it as a correction:* **the sd estimate is itself unstable at n=4.** CPU gives 0.00746, GPU gives 0.00288 at the same fraction — a **2.59× disagreement** — pooling to 0.00565 (**16%** of δ_min). **Design uses the CPU-only figure because it is the conservative of the two**; the pooled figure is on record as the optimistic end, and neither is a settled noise floor at this replicate count.
+
+*Registered requirement:* **any fresh registration's power model is MIXED** — it carries a run-level variance component alongside the item-level one. An item-denominated n_min alone is under-specified, and this program has been computing one.
+
+*Why this is NOT added to Part A, stated rather than quietly decided:* Part A is **FINAL** and inventories what the **Level-1 run** exposed. The seed lottery was exposed by **Level 2's own Step 1b replicates**. It is inventory-shaped and belongs in the **fresh registration's** inventory — adding it retroactively to Part A would break an attested finality for a finding Part A's subject never produced.
+
+### A17 — multi-seed arms become the DEFAULT design
+
+At A12's ~12–13× speedup a full 1.00× run is ~50 seconds, so multi-seed arms now cost minutes:
+
+| seeds/arm | contrast sd as % of δ_min (conservative) | (pooled) |
+|---|---|---|
+| 1 | **21.1%** | 16.0% |
+| 2 | 14.9% | 11.3% |
+| 4 | **10.6%** | 8.0% |
+| 8 | **7.5%** | 5.7% |
+| 16 | 5.3% | 4.0% |
+
+*Registered:* any fresh registration **states a seed policy and defaults to multi-seed arms**; a single-seed arm requires an explicit justification recorded at registration time rather than adopted by default. **The economics that made single-seed tempting no longer exist**, and that is the whole content of the change.
+
+*Direction:* **neutral** — reducing contrast noise tightens both exits equally.
+
+### A18 — exit-asymmetric interval consumption, registered in GENERAL form
+
+> **Any quantity carried as an interval is consumed exit-asymmetrically: each exit takes the end of the interval that disfavours it.**
+
+Concretely for the bar-band (A14): **EMPTY-FRONTIER must hold under n_min = 409.4** — the friendliest draw, the end that disfavours EMPTY — and **a named reopening N must clear ~498**, the end that disfavours reopening. A band consumed favourably at both ends would prove whatever was wanted.
+
+This is **[P-20]'s third substrate.** The same rule has now been needed for the approximation choice (registered versus exact bar), the ceiling denomination (cluster versus item end), and now the seed draw. **Registered once here in general form and cited thereafter** — the same retirement move A6 made for validity-versus-license, and for the same reason: three instances is enough to stop re-deriving it.
+
+### A19 — every p₀-family statistic carries the triple (regime, device, seed-policy)
+
+The program now holds three measurement-context lessons of one shape: **regime (A4), device (A12), seed (A14).** Each was learned separately and each cost a correction.
+
+*Registered:* **every quoted p₀-family statistic carries the triple (regime, device, seed-policy), and any cross-context comparison requires an explicit bridge rather than an assumption of comparability.**
+
+*Worked example, which is why the rule is worth its cost:* the registered p₀ᵁᶜᴸ = 0.07560 is **(P18_curriculum_bulk, CPU, single-seed-42)**. Written that way, A4's regime gap and A14's seed gap are both visible in the same line — where under the bare number neither was, and both had to be found separately at the cost of an amendment each. **This retires the class instead of its instances.**
+
+### A20 — the Step-2 gate, restated
+
+1. **Amendment 3's level bridge** — the 191-anchored [Q-1] proxy to a 357-denominated count.
+2. **A4's regime-consistent p₀** — *measured*, never inferred from Step 1's descriptive figures, under a stated seed policy (A17) and a recorded device (A19).
+3. **The bar travels as a seed-band** (A14), consumed under A18's exit-asymmetry rule.
+4. **The run-level variance component enters the power model** (A16).
+5. **Then** the empty-frontier check first, under the joint [Q-3] × [Q-6] worst case, per the frozen B§1.
+
+*Ledger note carried from the review:* the withdrawn "steepening headwind" synthesis was authored by the reviewer and killed by the replicates the reviewer required as its own precondition. **The correction record's source-neutrality (rev. 4) now extends to the reviewer convicting their own claim through machinery they specified** — which is the strongest available evidence that the precondition mechanism is not decorative.
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.
