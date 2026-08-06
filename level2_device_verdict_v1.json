@@ -1,0 +1,113 @@
+{
+  "verdict": "EQUIVALENT",
+  "condition_1_controls_pass": true,
+  "condition_2_p0_pass": true,
+  "control_mismatches": {},
+  "icc_pair_comparison": [
+    {
+      "readout": "rankable/primary",
+      "cpu": 0.19740633510207162,
+      "gpu": 0.19740633510207162,
+      "delta": 0.0
+    },
+    {
+      "readout": "rankable/icc_upper",
+      "cpu": 0.2366271323624466,
+      "gpu": 0.2366271323624466,
+      "delta": 0.0
+    },
+    {
+      "readout": "rankable/icc_lower",
+      "cpu": 0.18831298387442855,
+      "gpu": 0.18831298387442855,
+      "delta": 0.0
+    },
+    {
+      "readout": "strict/primary",
+      "cpu": 0.1960328156045786,
+      "gpu": 0.1960328156045786,
+      "delta": 0.0
+    },
+    {
+      "readout": "strict/icc_upper",
+      "cpu": 0.21578742537813153,
+      "gpu": 0.21578742537813153,
+      "delta": 0.0
+    },
+    {
+      "readout": "strict/icc_lower",
+      "cpu": 0.10341796336531224,
+      "gpu": 0.10341796336531224,
+      "delta": 0.0
+    }
+  ],
+  "icc_max_abs_delta": 0.0,
+  "icc_comparison_is": "inference-only, identical registered weights",
+  "p0_comparison_is": "training+inference",
+  "endpoint_rows": [
+    {
+      "fraction": "0.75",
+      "gpu_mean": 0.06395798783858486,
+      "gpu_min": 0.05914870093974572,
+      "gpu_max": 0.06832504145936982,
+      "cpu_min": 0.060033167495854065,
+      "cpu_max": 0.06500829187396352,
+      "cpu_mean": 0.06138750690989497,
+      "mean_in_cpu_range": true,
+      "spreads_overlap": true,
+      "pass": true
+    },
+    {
+      "fraction": "1.00",
+      "gpu_mean": 0.06619679380873411,
+      "gpu_min": 0.06290768380320619,
+      "gpu_max": 0.06987285793255943,
+      "cpu_min": 0.05185185185185185,
+      "cpu_max": 0.06932006633499171,
+      "cpu_mean": 0.06218905472636816,
+      "mean_in_cpu_range": true,
+      "spreads_overlap": true,
+      "pass": true
+    }
+  ],
+  "device": "NVIDIA GeForce RTX 4090",
+  "torch_gpu": "2.6.0+cu124",
+  "a15_power_note": "CPU 1.00x band 0.0519-0.0693; gross effects only",
+  "n": 6,
+  "claims": [
+    [
+      "rankable/primary",
+      0.19740633510207162,
+      0.19740633510207162
+    ],
+    [
+      "rankable/icc_upper",
+      0.2366271323624466,
+      0.2366271323624466
+    ],
+    [
+      "rankable/icc_lower",
+      0.18831298387442855,
+      0.18831298387442855
+    ],
+    [
+      "strict/primary",
+      0.1960328156045786,
+      0.1960328156045786
+    ],
+    [
+      "strict/icc_upper",
+      0.21578742537813153,
+      0.21578742537813153
+    ],
+    [
+      "strict/icc_lower",
+      0.10341796336531224,
+      0.10341796336531224
+    ]
+  ],
+  "sha256": "23713e931640f3de179bc57da577dd0afd9555aabcef19e355773be31fa66d8d",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "A12 device-equivalence verdict, computed from the registered criteria over the published CPU and GPU artifacts. A15: the CPU band is wide, so EQUIVALENT means \"no device effect large enough to matter against training noise\", not \"the arms agree\".",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}
