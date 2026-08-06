@@ -154,6 +154,54 @@ That the registered 357 applies no member-eligibility rule, while B§0.1 describ
 
 ---
 
+## AMENDMENT 4 — a withdrawn bridge, an observed saturation onset, and a precondition on the [Q-3] fill
+
+Review of Step 1b's result document found one incoherent inference and one finding sitting unread in its own output. A8 is registered **before** the replicates it governs are run.
+
+### A8 — seed replication is a registered precondition of filling [Q-3]
+
+The **0.495 segment** (2,748 → 3,664 decks) is load-bearing: it carries *"steepest segment last, no saturation in sight"*, which is what converts "headwind confirmed" into "headwind **steepening**" — and A10 below makes that a term in the race's synthesis. It rests on **one seed per fraction**. Training is bit-for-bit deterministic under a fixed seed, so replication requires *different* seeds, not reruns.
+
+*Registered:* before [Q-3] is filled in B§2, run **three additional training seeds at each endpoint of the load-bearing segment (0.75× and 1.00×)** — six runs — and report p₀ mean and spread at each. **[Q-3]'s sensitivity row is then swept over the segment-slope range implied by the replicate spread, not over the point estimate.**
+
+*Scope, disclosed so the spread is not over-read:* the deck subsample is held **fixed** at its seed-42 nested prefix; only the training seed varies. This bounds **training noise** and does **not** bound **sampling noise** at fixed k. Bounding that would require re-drawing subsamples, which destroys the nested design that removes between-fraction variance in the first place. The resulting interval is therefore a *lower* bound on total uncertainty — anti-conservative in the usual direction, and named as such.
+
+*Direction:* **neutral by construction.** The replicate spread can widen or narrow the segment slope, and the rule is registered before any replicate exists.
+
+### A9 — the elasticity bridge is WITHDRAWN; vocab² is a mechanism, not a derivation
+
+Step 1b's result document chained *"vocab ∝ k^1.17, pairs ∝ vocab² ∝ k^1.85"*. **That does not cohere: 1.17² = 2.34, not 1.85.** The 1.17 is a four-point OLS dominated by the steep bottom segment; the 1.85 is directly observed over 0.5→1.0. **Welding numbers from different ranges into one causal sentence is mixed provenance — the house error class in miniature, committed in the write-up of a document about that class.**
+
+*Registered:* [Q-1]'s elasticity is **1.85 as directly measured**, carrying its own segment spread (**1.889 / 1.794**). **vocab² is retained as the MECHANISM explaining why pairs outpace vocabulary, and is not the derivation of any exponent.** The quantitative form of that distinction: segment-wise the quadratic **over**-predicts the local pairs slope by 9–13% (2.182 predicted vs 1.889 observed; 1.975 vs 1.794). A mechanism that is right about direction and approximate about magnitude is exactly what may not be chained into an exponent.
+
+### A10 — vocabulary saturation has an OBSERVED ONSET, and it sharpens the race
+
+The vocabulary column, unread until now:
+
+| segment | ×vocab | elasticity |
+|---|---|---|
+| 916 → 1,832 | 2.433 | 1.283 |
+| 1,832 → 2,748 | 1.556 | 1.091 |
+| 2,748 → 3,664 | 1.329 | **0.988 — sublinear** |
+
+**Monotone declining, and sublinear in the top segment.** Mechanically expected: marginal cards clearing the ≥20-deck floor come from ever deeper in a heavy-tailed play distribution. **Since pairs ride on vocabulary squared, k^1.85 is a LOCAL elasticity that should decline above 1×.**
+
+*Registered synthesis, and it is the most decision-relevant sentence Step 1b produced:*
+
+> **The first derivatives oppose, but both second derivatives point EMPTY-ward.** [Q-3]'s headwind is steepening (0.188 → 0.050 → **0.495**, steepest last, no saturation in sight); [Q-1]'s tailwind is riding a driver that is **saturating** (1.283 → 1.091 → **0.988**). **The reopening channel is weakening exactly as the headwind strengthens.**
+
+*Registered consequence for [Q-2]:* its cap argument now has an **observed onset** rather than a shape alone — vocabulary saturation is not a limiting hypothetical, it has **begun inside the measured range**. [Q-2] remains unfilled; Step 2 owns that act.
+
+*Precondition, binding:* the [Q-3] half of the second-derivative claim is exactly what **A8's replicates test**. If the 0.495 segment proves to be jitter, "steepening" weakens to "confirmed but flat", and only the [Q-1] half of the synthesis survives. **A8 and A10 are registered together so that this synthesis may not be quoted while its precondition is outstanding.**
+
+### A11 — two smaller entries for the record
+
+**(a) ICC_deck is scale-stable — a W-entry.** Across a 4× corpus range it runs **0.1037 / 0.0958 / 0.1056 / 0.0987**, a spread of 0.010 with no trend. **The clustering structure is not itself corpus-sensitive over this range**, which licenses carrying the measured ICC_pair into Step 2's projections rather than treating it as a 1×-only artifact. Recorded as a component that held, alongside W1.
+
+**(b) The proxy is flattered from below.** Observed over quadratic prediction: **+18.6% at 0.5×, +5.4% at 0.75×, 0.0% at the anchor** — a monotone convergence consistent with the quadratic being asymptotically right but locally generous. It is one more reason **extrapolation above 1× must be swept rather than trusted**, and it is the same caution [Q-1]'s frozen caveat already carries.
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.
