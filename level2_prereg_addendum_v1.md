@@ -462,6 +462,28 @@ The named verifier's obligation on the frontier arithmetic is **PARTIALLY discha
 
 ---
 
+## AMENDMENT 10 — A4's measurement design, registered before it runs
+
+### A28 — the regime multiplier is measured PAIRED, within model
+
+*Registered:*
+
+1. **Item set:** the frozen [P-18] bulk items — **the same 9,045 items** the curriculum p₀ was measured on. Only the *context regime* differs, which is what isolates the regime effect from every other difference.
+2. **Regimes:** `P18_curriculum` (context = the curriculum-sampled subset, as [P-18] built it) and `whole_deck` (context = all deck cards holding an index row, minus the target — **A1's regime**, the one the certified-pair items use).
+3. **PAIRED, within model.** Each trained model is scored under **both** regimes on the same items. **The regime multiplier m is the within-model ratio**, so seed variance cancels out of the ratio itself rather than being propagated into it. An unpaired comparison against the registered curriculum p₀ would confound the regime effect with the seed lottery A14 measured at ±12%.
+4. **Seed policy: four seeds (42–45) at 1.00×**, per A17's default — which A25 established is load-bearing for the terminal state, not merely for headroom.
+5. **Device: CUDA**, recorded per A19. Licensed by A12, and inference-side quantities were shown device-exact.
+6. **p₀ᵁᶜᴸ** under [P-21] applied identically in both arms: ICC_deck on that arm's own hits, `DEFF = 1 + 9·ICC`, Wilson one-sided 95% upper at `n_eff = n_items/DEFF`.
+7. **Reported statistic:** m as the **mean of within-seed ratios**, with its across-seed spread. The triple (A19) is `(whole_deck, CUDA, 4-seed)`.
+
+*Forbidden basis:* Step 1's descriptive 0.118–0.169 (A4's standing prohibition — unclustered, computed on the certified-pair set, not a baseline arm). Any unpaired ratio against the registered p₀ᵁᶜᴸ. Any seed subset chosen after seeing its ratio.
+
+*Prediction, on record before the run:* per A25, **m ∈ [1.4, 2.0] and the expected outcome is FRAGILE-FRONTIER**, since even the eight-seed survivable threshold is 1.192. **A25's expectation was registered before this design existed and is not revised here.** The post-haircut survivable value at four seeds is **m ≤ 1.143**.
+
+*Direction:* the measurement is **EMPTY-ward if the prediction holds** and REOPENING-ward only if m lands below 1.143 — well under the registered expectation. **The design cannot be tuned toward either**: the item set, the seed set, the regimes and the estimator are all fixed above, and the pairing removes the one nuisance term that could have been exploited.
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.
