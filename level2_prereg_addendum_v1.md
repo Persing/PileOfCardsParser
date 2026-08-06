@@ -86,6 +86,46 @@ Building the item set surfaced two things [Q-7] does not say. **Both are statabl
 
 ---
 
+## AMENDMENT 2 — Step-1-derived constraints, registered before Step 1b runs
+
+Step 1's output implies three things about Step 2's model and one about Step 1b's own design. B§0 and B§1 are frozen and none of this edits them; these enter as **Step-1-derived constraints**, which is precisely the dependency B§1's ordering anticipated when it put Step 1 first.
+
+### A3 — the 1/ICC information cap: clusters are the fundamental currency
+
+For one-way clustering, `n_eff = k·m̄ / (1 + (m̄−1)·ICC)`, which as m̄ grows saturates at **k/ICC**. At the measured ICC_pair = 0.1974 that is **≈ 5.07 effective items per cluster, ever** — and at today's m̄ = 2.38 a cluster yields only **1.87**. No amount of holdout depth extracts more than ~5 items' worth of information from a single certified pair.
+
+**This is a third headwind, previously invisible.** Corpus growth raises m̄ per pair, and the design effect eats a growing share of that gain; only *new clusters* — new qualifying pairs — buy effective n without bound.
+
+*Registered consequence:* **Step 2's ceiling model is written cluster-denominated with the 1/ICC cap applied, not item-denominated with DEFF bolted on.** B§0.1's split-insufficiency fact and the ≥20-deck qualification channel become **more** binding, not less — the structural constraint the frontier was already anchored to is confirmed by measurement rather than weakened by it.
+
+### A4 — regime consistency: the bar and the ceiling are not currently denominated alike
+
+The **530 bar** descends from p₀ᵁᶜᴸ = 0.07560, measured under **[P-18]'s curriculum** on bulk masked items. The **ceiling** now counts certified-pair items generated under **A1's whole-deck context**. A bar and a ceiling denominated in different context regimes cannot be compared — **this is the population/scale class in a new suit: a p₀ from one regime priced against items from another.**
+
+*Registered:* [Q-3]'s anchor carries a **regime annotation**, and Step 2 must compute the frontier **regime-consistent**. If the future experiment's certified items use whole-deck context — which A1 established as the natural regime for a pair incidence — then the discordance bound must be built from p₀ measured *in that regime*.
+
+*Registered prohibition, and it matters more than the requirement:* **the descriptive 0.118–0.169 from Step 1 may NOT be used as that p₀.** Those figures are unclustered, computed on the certified-pair set rather than a baseline arm, and were not measured for this purpose. A regime-consistent p₀ must be **measured, not inferred from them**, and any bar quoted before that measurement exists is an estimate carrying no registration.
+
+*Direction:* whole-deck context is richer than the curriculum average, so a regime-consistent p₀ is expected to exceed 0.0693, raising p_disc and the bar — **EMPTY-ward, on top of the downward ceiling collapse and F6's drift.** Three independent pressures now point the same way, which is stated here so that landing on EMPTY-FRONTIER is recognised as predicted rather than discovered.
+
+### A5 — the fixed-vocabulary reading includes the index, and it makes Step 1b cheaper
+
+[Q-3] registers the scored pool as fixed at the 1× vocabulary. The index is pool + commanders needing rows; holding **both** fixed at their 1× values makes the feature matrices (`pilot_struct_arm2.npy`, `pilot_text_emb.npy`) **invariant across fractions**, so `pilot_features.py` does not need re-running per fraction. Only the training deck set varies.
+
+*Consequence for B§1's cost note, recorded without editing the frozen text:* B§1 budgets 2–3 hours because "each fraction changes the pool, hence the index, hence the feature matrices". **That sentence describes the floating-pool case, which [Q-3] does not use.** Under the registered fixed pool the work is three trainings (the 1× point already exists as `pilot_arm2_model.pt`) plus evaluations. The frozen estimate stands as written; this records why the actual cost is lower.
+
+*Direction:* neutral. This is a consequence of the already-registered fixed-pool decision, not a new choice, and it changes no measured quantity.
+
+### A6 — validity versus license, stated once so it can be cited thereafter
+
+> **A specification argument discovered post-result retains its validity but loses its license.** It may be registered for every future use; it may **not** re-select among already-scored alternatives. *"I could have derived this blind" is not the same act as having derived it blind.*
+
+This is the rule Step 1's A2 handling instantiated: the strict reading's population confound is derivable from rule text alone, so had it been derived **before** scoring, dropping strict would have been a legitimate A-series repair exactly like A1. It became visible only once the population counts existed (289/260/289), so the clean move was to refuse re-selection, take the union interval, and disclose the lower end's provenance.
+
+The rule has two siblings already in this program — the **void-versus-fail** ruling (a void supplies neither outcome, and may never later be read as "would have passed under a fairer bar") and the **[P-12]-overturn** rule. All three draw the same line between *an argument being sound* and *an argument being usable to change an outcome it postdates*. Registered here in general form so future instances cite it rather than re-deriving it.
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.
