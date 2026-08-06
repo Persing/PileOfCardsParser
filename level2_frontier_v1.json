@@ -4,9 +4,9 @@
   "q2_never_cooccur": 92,
   "asymptotic_ceiling": 1342.408792823078,
   "control_predicted": {
-    "C": 139.7414542689164,
-    "I": 324.5999999999998,
-    "n_eff": 257.3859339345989
+    "C": 127.54924684948075,
+    "I": 303.9606936416183,
+    "n_eff": 238.7695158017867
   },
   "control_observed": {
     "C": 149,
@@ -14,113 +14,113 @@
     "n_eff": 274
   },
   "empty_frontier_refuted": true,
-  "k_easy": 1.5403930131004366,
-  "k_hard": 4.076419213973799,
+  "k_easy": 1.685589519650655,
+  "k_hard": 5.368995633187773,
   "sweep": [
     {
       "icc": 0.103418,
       "icc_label": "low",
       "p0_ucl_1x": 0.05777,
       "s": 0.045,
-      "k_star": 1.5403930131004366,
-      "decks": 7055
+      "k_star": 1.685589519650655,
+      "decks": 7720
     },
     {
       "icc": 0.103418,
       "icc_label": "low",
       "p0_ucl_1x": 0.05777,
       "s": 0.19,
-      "k_star": 1.6408296943231442,
-      "decks": 7515
+      "k_star": 1.8231441048034935,
+      "decks": 8350
     },
     {
       "icc": 0.103418,
       "icc_label": "low",
       "p0_ucl_1x": 0.0756,
       "s": 0.045,
-      "k_star": 1.972707423580786,
-      "decks": 9035
+      "k_star": 2.1703056768558953,
+      "decks": 9940
     },
     {
       "icc": 0.103418,
       "icc_label": "low",
       "p0_ucl_1x": 0.0756,
       "s": 0.19,
-      "k_star": 2.2139737991266375,
-      "decks": 10140
+      "k_star": 2.486899563318777,
+      "decks": 11390
     },
     {
       "icc": 0.19740633510207162,
       "icc_label": "primary",
       "p0_ucl_1x": 0.05777,
       "s": 0.045,
-      "k_star": 1.8962882096069869,
-      "decks": 8685
+      "k_star": 2.1342794759825328,
+      "decks": 9775
     },
     {
       "icc": 0.19740633510207162,
       "icc_label": "primary",
       "p0_ucl_1x": 0.05777,
       "s": 0.19,
-      "k_star": 2.1375545851528384,
-      "decks": 9790
+      "k_star": 2.4836244541484715,
+      "decks": 11375
     },
     {
       "icc": 0.19740633510207162,
       "icc_label": "primary",
       "p0_ucl_1x": 0.0756,
       "s": 0.045,
-      "k_star": 2.581877729257642,
-      "decks": 11825
+      "k_star": 2.9541484716157207,
+      "decks": 13530
     },
     {
       "icc": 0.19740633510207162,
       "icc_label": "primary",
       "p0_ucl_1x": 0.0756,
       "s": 0.19,
-      "k_star": 3.245633187772926,
-      "decks": 14865
+      "k_star": 3.945414847161572,
+      "decks": 18070
     },
     {
       "icc": 0.236627,
       "icc_label": "high",
       "p0_ucl_1x": 0.05777,
       "s": 0.045,
-      "k_star": 2.0949781659388647,
-      "decks": 9595
+      "k_star": 2.3941048034934496,
+      "decks": 10964
     },
     {
       "icc": 0.236627,
       "icc_label": "high",
       "p0_ucl_1x": 0.05777,
       "s": 0.19,
-      "k_star": 2.4508733624454146,
-      "decks": 11225
+      "k_star": 2.9334061135371177,
+      "decks": 13434
     },
     {
       "icc": 0.236627,
       "icc_label": "high",
       "p0_ucl_1x": 0.0756,
       "s": 0.045,
-      "k_star": 2.9552401746724892,
-      "decks": 13535
+      "k_star": 3.462882096069869,
+      "decks": 15860
     },
     {
       "icc": 0.236627,
       "icc_label": "high",
       "p0_ucl_1x": 0.0756,
       "s": 0.19,
-      "k_star": 4.076419213973799,
-      "decks": 18670
+      "k_star": 5.368995633187773,
+      "decks": 24590
     }
   ],
   "k_range": [
-    1.5403930131004366,
-    4.076419213973799
+    1.685589519650655,
+    5.368995633187773
   ],
   "decks_range": [
-    7055,
-    18670
+    7720,
+    24590
   ],
   "icc_extrapolation_caveat": "ICC measured at mbar 2.38; behaviour at the far larger mbar a grown corpus implies is UNMEASURED (A21 caveat)",
   "n": 12,
@@ -129,76 +129,76 @@
       "low",
       0.05777,
       0.045,
-      1.5403930131004366
+      1.685589519650655
     ],
     [
       "low",
       0.05777,
       0.19,
-      1.6408296943231442
+      1.8231441048034935
     ],
     [
       "low",
       0.0756,
       0.045,
-      1.972707423580786
+      2.1703056768558953
     ],
     [
       "low",
       0.0756,
       0.19,
-      2.2139737991266375
+      2.486899563318777
     ],
     [
       "primary",
       0.05777,
       0.045,
-      1.8962882096069869
+      2.1342794759825328
     ],
     [
       "primary",
       0.05777,
       0.19,
-      2.1375545851528384
+      2.4836244541484715
     ],
     [
       "primary",
       0.0756,
       0.045,
-      2.581877729257642
+      2.9541484716157207
     ],
     [
       "primary",
       0.0756,
       0.19,
-      3.245633187772926
+      3.945414847161572
     ],
     [
       "high",
       0.05777,
       0.045,
-      2.0949781659388647
+      2.3941048034934496
     ],
     [
       "high",
       0.05777,
       0.19,
-      2.4508733624454146
+      2.9334061135371177
     ],
     [
       "high",
       0.0756,
       0.045,
-      2.9552401746724892
+      3.462882096069869
     ],
     [
       "high",
       0.0756,
       0.19,
-      4.076419213973799
+      5.368995633187773
     ]
   ],
-  "sha256": "4839866c039b0f825c52b078241aa590b5519ad2a6981fc15db45b8b0ce24159",
+  "sha256": "8205eb646b672dfd37a5d2f3b4e8c35bdeca4c39eda76bb2ad3a1f1102e5b11f",
   "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
   "predicate": "Level 2 Step 2 frontier under A23. B0.4 checked first and COMPUTED per A21, never inherited from B0.1. Intervals consumed exit-asymmetrically per A18. Ceiling extrapolated mechanistically from measured per-pair appearance rates; the model under-predicts at the control point, which is the EMPTY-ward direction.",
   "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"

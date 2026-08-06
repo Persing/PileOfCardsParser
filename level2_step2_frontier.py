@@ -75,9 +75,24 @@ def pair_rates():
     return [cnt[q] / len(full) for q in qual], len(full), len(qual)
 
 
-def ceiling(H, rates, icc):
+#: [Q-7].6's eligibility exclusions, measured at 1x: the scored set is
+#: 324 items / 136 clusters of 346 / 149. The ceiling must be denominated in
+#: the units actually SCORED, not the units the incidence construction
+#: produces -- that is F1's rule ("intersect the ceiling with scoreability")
+#: applied to the frontier rather than only to the Level-1 ceiling.
+#:
+#: DIRECTION: the [P-16] pool grows with the corpus, so exclusions SHRINK at
+#: scale and a constant haircut over-corrects. That is the EMPTY-ward
+#: direction, which is the correct error for a figure a collection budget
+#: anchors on. Disclosed rather than modelled away.
+EXCL_ITEMS, EXCL_CLUSTERS = 324 / 346, 136 / 149
+
+
+def ceiling(H, rates, icc, haircut=True):
     C = sum(1.0 - (1.0 - x) ** H for x in rates)
     I = H * sum(rates)
+    if haircut:
+        C, I = C * EXCL_CLUSTERS, I * EXCL_ITEMS
     if C <= 0:
         return 0.0, 0.0, 0.0, 0.0
     mbar = I / C

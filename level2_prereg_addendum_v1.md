@@ -390,6 +390,78 @@ Amendment 3 deferred bridging the 191-anchored [Q-1] proxy to a 357-denominated 
 
 ---
 
+## AMENDMENT 9 — the exclusion denomination, and A4's decision thresholds
+
+### A24 — the ceiling was denominated PRE-exclusion, and the error was masked by cancellation
+
+Step 2's control point compared a predicted n_eff against **274**, which is 346/149 through the design effect — the **pre-[Q-7].6** incidence set. The **scored** set is 324/136 → **254.5**. Two errors of similar size ran in opposite directions:
+
+| error | size | direction |
+|---|---|---|
+| mechanistic model under-predicts (independence ignores deck heterogeneity) | ~7% | conservative |
+| pre-exclusion denomination over-counts | ~9% | optimistic |
+
+**At the control point they nearly cancelled**, which is exactly why the defect survived a control check designed to catch it. **A control that passes by cancellation has not verified anything**, and this is the second time in the programme a check passed for the wrong reason (after F2's impossible ordering, which by contrast fired *because* the errors did not cancel).
+
+*Registered and applied:* the ceiling is denominated in **units actually scored**, `EXCL_ITEMS = 324/346`, `EXCL_CLUSTERS = 136/149`. This is **F1's own rule — "intersect the ceiling with scoreability" — applied to the frontier rather than only to the Level-1 ceiling.**
+
+**The correction is much larger than the ~8% the flag anticipated:**
+
+| | as first reported | with haircut | change |
+|---|---|---|---|
+| easy end (EMPTY test) | 1.54× / 7,055 | **1.69× / 7,720** | +10% |
+| hard end (budget anchor) | 4.08× / 18,670 | **5.37× / 24,590** | **+32%** |
+
+**Near the crossing the ceiling is flat relative to the bar, so a ~9% ceiling cut needs a large k to recover** — the amplification is non-linear and the linear intuition understated it four-fold. **Terminal state unchanged: REOPENING-CONDITION, all twelve cells crossing, EMPTY refuted.** The revised range is **1.69×–5.37×, 7,720–24,590 decks**, and **24,590 is the figure a collection budget anchors on.**
+
+*Direction of the residual:* the [P-16] pool grows with the corpus, so exclusions **shrink** at scale and a constant haircut **over-corrects**. That is EMPTY-ward — the correct error for a budget anchor — and is disclosed rather than modelled away.
+
+### A25 — A4's decision thresholds, converted, and it is a knife-edge
+
+**δ damps the regime effect.** A multiplier *m* on p₀ᵁᶜᴸ gives a bar multiplier of `(2·m·0.0756 + 0.05)/0.2012`, not *m* itself:
+
+| p₀ᵁᶜᴸ × | bar × |
+|---|---|
+| 1.240 | 1.180 |
+| **1.538** | **1.406** |
+| **1.665** | **1.500 — the FRAGILE threshold** |
+| 2.000 | 1.751 |
+
+**THE ABOVE IS THE PRE-HAIRCUT CONVERSION AND IT IS SUPERSEDED BY A24.** Applying the exclusion denomination moves the FRAGILE threshold from **bar ×1.50 to bar ×1.183**, and the survivable regime multiplier from **1.665 to 1.243**. The knife-edge is far sharper than the pre-haircut arithmetic showed, and the correction runs EMPTY-ward.
+
+**Survivable regime multiplier, by seed policy, POST-haircut:**
+
+| seed policy | run-level bar × | survivable m | |
+|---|---|---|---|
+| **single-seed** | 1.273 | **0.906** | **below 1.0 — fails even at NO regime effect** |
+| two-seed | 1.136 | 1.055 | |
+| **four-seed** | 1.068 | **1.143** | |
+| eight-seed | 1.034 | 1.192 | |
+
+**Two conclusions invert.**
+
+1. **A17's multi-seed default is no longer headroom — it is load-bearing for the terminal state itself.** Post-haircut, **single-seed arms cannot produce REOPENING-CONDITION at all**, even with the regime effect exactly absent: the run-level inflation alone (×1.273) already exceeds the ×1.183 threshold. A rule registered as good practice before any of this was visible turns out to be the difference between a budgetable window and FRAGILE-FRONTIER.
+2. **The registered expectation now sits entirely outside the survivable band.** A25's pre-registered m ∈ [1.4, 2.0] lies **above even the eight-seed threshold of 1.192**. *If that expectation holds, the outcome is FRAGILE-FRONTIER regardless of seed policy.*
+
+**The expectation is NOT revised on the strength of this** — it was registered before the measurement and A6's validity-versus-license rule forbids re-selecting it now that its consequence is visible. What is registered is the **consequence**: the expectation and the survivable band no longer overlap, so **A4's measurement is now expected to produce FRAGILE-FRONTIER**, and that expectation is on record *before* the measurement rather than after.
+
+*Expectation registered before the measurement, per house style:* **A4 lands in m ∈ [1.4, 2.0]** — FRAGILE-FRONTIER slightly more likely than not under single-seed accounting, **genuinely uncertain under four-seed**. Basis: the certified-item descriptive figures (0.118–0.169 against 0.0693) give ratios of 1.70–2.44, which **straddle the 1.665 threshold exactly**. *Caveat travelling with the expectation:* A4 measures **bulk** items, not certified ones, and **the regime boost's transfer from certified to bulk is precisely the unmeasured quantity** — so the descriptive ratios bound the expectation, they do not predict it.
+
+### A26 — the 92-pair finding is structural, and it has two consequences worth the record
+
+**A quarter of qualifying certified pairs — 92 of 357 — are combos nobody has ever assembled in 4,580 decks.**
+
+1. **C_max = 265 is a corpus-INDEPENDENT property of this pair set.** Corpus growth adds *new* qualifying pairs (the [Q-1] channel, out of scope while the population is frozen) but **never recovers these 92**. F1's 208 holdout-absent pairs resolve into **92 unreachable by construction + 116 recoverable**.
+2. **The evaluable population therefore skews toward combos players actually assemble** — which is the *right* skew for a recommender test's external validity, and belongs in any fresh registration's population rationale as a strength rather than being discovered later as a bias.
+
+Pairing with the window-not-ray result: **collection has both a floor (~7,700 decks) and, in principle, an expiry.** "More data always helps" is *measured false* for this question — a thing almost no project learns about itself.
+
+### A27 — B§4 item 4's discharge status, recorded
+
+The named verifier's obligation on the frontier arithmetic is **PARTIALLY discharged: consistency checks only.** Full discharge requires **re-execution against `level2_step2_frontier.py` and its archived inputs**, and **the denomination question A24 raises is the first thing that re-execution should settle** — it was found by inspection, not by re-execution, and a check that passes by cancellation is exactly what re-execution exists to catch.
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.

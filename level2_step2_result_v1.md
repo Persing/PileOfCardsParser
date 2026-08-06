@@ -4,9 +4,9 @@ Run 2026-08-06 under Amendment 8's A23 design, registered before C(k) or m̄(k) 
 
 ## Result
 
-> ## **B§3 TERMINAL STATE: REOPENING-CONDITION — the question becomes testable at roughly 1.5×–4.1× the current corpus (7,055–18,670 decks), with every one of twelve sweep cells crossing.**
+> ## **B§3 TERMINAL STATE: REOPENING-CONDITION — the question becomes testable at roughly 1.7×–5.4× the current corpus (7,720–24,590 decks), with every one of twelve sweep cells crossing.**
 >
-> **EMPTY-FRONTIER is REFUTED.** Under the conditions *most favourable to a crossing* — which is the end A18 requires EMPTY to hold at — the ceiling meets the bar at **1.54× (7,055 decks)**.
+> **EMPTY-FRONTIER is REFUTED.** Under the conditions *most favourable to a crossing* — which is the end A18 requires EMPTY to hold at — the ceiling meets the bar at **1.69× (7,720 decks)**.
 
 **Provisional, and the qualifier is load-bearing:** two of A20's five gate items are undischarged, and **both push the bar up**. See "What would overturn this" below — at a regime multiplier of 1.5× the verdict degrades to **FRAGILE-FRONTIER**.
 
@@ -17,9 +17,9 @@ Run 2026-08-06 under Amendment 8's A23 design, registered before C(k) or m̄(k) 
 | bar at 1× | seed-45 p₀ᵁᶜᴸ = 0.05777 (the draw that disfavours EMPTY) | 409.4 |
 | p₀ growth | k^0.045 (A13's replicate-mean segment) | slowest |
 | ICC | 0.1034 (most generous ceiling) | Step 1's low end |
-| **crossing** | | **1.54× — EMPTY REFUTED** |
+| **crossing** | | **1.69× — EMPTY REFUTED** |
 
-At the opposite end — registered p₀ᵁᶜᴸ, faster p₀ growth, least generous ICC — the crossing is **4.08× (18,670 decks)**. Both ends cross, so the outcome is REOPENING-CONDITION rather than FRAGILE-FRONTIER *as computed*.
+At the opposite end — registered p₀ᵁᶜᴸ, faster p₀ growth, least generous ICC — the crossing is **5.37× (24,590 decks)** — the figure a collection budget anchors on. Both ends cross, so the outcome is REOPENING-CONDITION rather than FRAGILE-FRONTIER *as computed*.
 
 ## [Q-2] is now MEASURED, not declared
 
@@ -31,7 +31,9 @@ That is exactly the structural argument [Q-2]'s permitted source asks for — *"
 
 Each qualifying pair carries a per-deck appearance rate estimated on the full corpus; then `C(H) = Σ[1−(1−p_i)^H]` and `I(H) = H·Σp_i`. This recovers holdout-absent pairs that a curve fitted to observed clusters cannot, and it yields C_max directly.
 
-**It under-predicts at the control point** — predicted C 140 / I 325 / n_eff 257 against observed 149 / 346 / 274 — because independence ignores deck-composition heterogeneity. **That is the EMPTY-ward direction, so every crossing reported here is late rather than early.** Disclosed rather than corrected.
+**It under-predicts at the control point**, because independence ignores deck-composition heterogeneity — the EMPTY-ward direction.
+
+**But the control point initially passed by CANCELLATION, and that is the correction of record (Amendment 9 A24).** The ceiling was denominated *pre*-[Q-7].6-exclusion (346/149 → n_eff 274) while the *scored* set is 324/136 → 254.5. The model's ~7% under-prediction and the denomination's ~9% over-count nearly cancelled at 1×, so a control designed to catch this passed for the wrong reason. **A control that passes by cancellation has verified nothing.** The ceiling is now denominated in units actually scored — F1's own rule applied to the frontier — and the effect is far larger than a linear reading suggests: **the hard end moved +32% (4.08× → 5.37×), because near the crossing the ceiling is flat relative to the bar.**
 
 ## What would overturn this — the two outstanding gate items, priced
 
@@ -39,11 +41,11 @@ Each qualifying pair carries a per-deck appearance rate estimated on the full co
 
 | bar × | bar@1× | crossing, easy end | crossing, hard end | verdict |
 |---|---|---|---|---|
-| 1.00 | 498 | 1.54× | 4.08× | REOPENING-CONDITION |
-| 1.25 | 591 | 1.89× | 8.90× | REOPENING-CONDITION |
-| **1.50** | 685 | 2.26× | **NONE** | **FRAGILE-FRONTIER** |
-| 1.70 | 759 | 2.59× | NONE | FRAGILE-FRONTIER |
-| 2.00 | 871 | 3.11× | NONE | FRAGILE-FRONTIER |
+| 1.00 | 498 | 1.69× | 5.37× | REOPENING-CONDITION |
+| 1.25 | 591 | 2.07× | NONE | FRAGILE-FRONTIER |
+| **1.50** | 685 | 2.50× | **NONE** | **FRAGILE-FRONTIER** |
+| 1.70 | 759 | 2.87× | NONE | FRAGILE-FRONTIER |
+| 2.00 | 871 | 3.47× | NONE | FRAGILE-FRONTIER |
 
 **At a multiplier of 1.5 the hard end stops crossing and the verdict degrades to FRAGILE-FRONTIER** — which per B§3 *may not anchor a collection budget on its own*. The consolidated review's estimate of ~1.7× sits inside that region. **A4's measurement is therefore not housekeeping; it is the single measurement that decides which terminal state this registration lands in**, and it is now priced rather than merely named.
 
@@ -70,4 +72,4 @@ Each qualifying pair carries a per-deck appearance rate estimated on the full co
 
 **A20's gate is not discharged**, so filling B§2 would convert a provisional computation into a registered value under conditions the registration itself forbids. Items 1, 3 and 5 are discharged (A22's bridge; A18's exit-asymmetric consumption applied throughout; B§0.4 checked first and computed). **Items 2 and 4 are not**, and item 2 decides the terminal state.
 
-The honest position: **the frontier is computed and points to REOPENING-CONDITION at 7,055–18,670 decks, conditional on the regime-consistent bar landing within ~1.5× of the curriculum one.** Measuring that is now the whole remaining question, and it is cheap — inference-only re-scoring of the existing bulk items under whole-deck context, on hardware A12 just licensed.
+The honest position: **the frontier is computed and points to REOPENING-CONDITION at 7,720–24,590 decks, conditional on the regime-consistent bar landing within ~1.5× of the curriculum one.** Measuring that is now the whole remaining question, and it is cheap — inference-only re-scoring of the existing bulk items under whole-deck context, on hardware A12 just licensed.
