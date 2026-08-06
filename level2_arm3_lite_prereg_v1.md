@@ -45,6 +45,22 @@ s(c) = z·e_c  +  Σ_k λ_k · mean_{x ∈ context} A_k[x, c]
 
 *Cards outside the adjacency contribute exactly 0.* Of the 3,356 [P-16] pool cards, those without a detector profile, plus every commander below the [P-16] floor holding an index row, have no adjacency row. **Their count is recorded in the artifact and disclosed in the result** — that is a scoreability gap of exactly F1's class, and F1's rule requires it reported rather than absorbed.
 
+### A33.1 — `A_k`'s two remaining free parameters, closed before the artifact exists
+
+A33 fixed the *form* of the residual and the *number* of λ's. It left two properties of `A_k` open, and both determine the outcome. **[P-15]'s situation for a fifth time** — closed the same way, before anything is built.
+
+1. **Directionality: the artifact stores the DIRECTED relation; the wrapper reads its SYMMETRIC CLOSURE.** `A_k[x, c] = 1` iff an edge of kind k exists between x and c **in either direction**.
+
+   *Why symmetric, and it is not a preference.* A qualifying pair is unordered — `gate6_eligibility_v1.json` stores `tuple(sorted(p))`, and [Q-7].3 masks **both** members. At scoring time the masked card is as often the producer as the consumer, so a directed-only `A_k[context → candidate]` would score **half of every certified pair at exactly zero by construction**. That is a defect, not a design choice, and it would have depressed `p_disc` toward SUFFICIENT-TODAY — the REOPENING-ward direction — for a reason having nothing to do with the question.
+
+   *Why the artifact keeps the directed form anyway.* Symmetrization is lossy, and a future design taking six relations (producer-side and consumer-side separately) must not have to rebuild the artifact. **The artifact is the measurement; the symmetrization is the wrapper's registered reading of it**, and the two are kept separable so the second is auditable against the first.
+
+2. **Multiplicity: `A_k` is BINARY — presence, not edge count.** `detect` returns one `Edge` per satisfied (event, kind) route, so a pair sharing several event routes carries several edges. Summing them would let a card with many parallel routes dominate the residual on multiplicity alone, which is a property of the detector's event vocabulary rather than of how strongly two cards interact. **Presence is what "these two cards interact" means**, and it is the reading the certified-pair population itself was built under.
+
+*Direction of both choices:* symmetrization **raises** the residual's coverage and therefore, if anything, raises `p_disc` — INSUFFICIENT-ward. Binarization **lowers** the residual's dynamic range — SUFFICIENT-ward. They oppose, neither was selected for its effect, and both are recorded here so the pair can be audited rather than taken on trust.
+
+*Registered as a reported quantity, not an input:* the artifact's edge-kind counts, its edge-bearing pair count, and its on-disk size.
+
 ---
 
 ## A34 — λ's fitting procedure: permitted and forbidden sources
@@ -131,6 +147,8 @@ s(c) = z·e_c  +  Σ_k λ_k · mean_{x ∈ context} A_k[x, c]
 
 | decision | choice | direction |
 |---|---|---|
+| A33.1 symmetric closure of `A_k` | a directed reading would zero half of every certified pair | favours INSUFFICIENT |
+| A33.1 binary `A_k` | multiplicity is detector vocabulary, not interaction strength | favours SUFFICIENT-TODAY |
 | A34 λ learned from zero init | no human selects a value | **removes the direction** |
 | A34 mean-over-context aggregation | prevents deck size proxying for adjacency | **neutral** |
 | A35 primary = certified-pair items | matches the ceiling's denomination | **neutral**; the bulk alternative would have been REOPENING-ward |
@@ -141,7 +159,7 @@ s(c) = z·e_c  +  Σ_k λ_k · mean_{x ∈ context} A_k[x, c]
 | A37 window as written, ×1.068 disclosed | the easier bar is the one in force | favours SUFFICIENT-TODAY |
 | A37 INDETERMINATE named in advance | a near-miss cannot be narrated as a win | **removes the direction** |
 
-Four rows favour INSUFFICIENT, one favours SUFFICIENT-TODAY, two are neutral and two remove the choice entirely. **The single row that favours the outcome this measurement exists to reach is the one the user fixed against the conservative alternative and which is disclosed with its arithmetic** — and every row where the choice was free and consequential runs against SUFFICIENT-TODAY. A set assembled to reach a preferred answer would not look like this.
+Five rows favour INSUFFICIENT, two favour SUFFICIENT-TODAY, two are neutral and two remove the choice entirely. **Both rows favouring the outcome this measurement exists to reach are disclosed with their arithmetic and each is opposed by a row that was fixed the other way** — A33.1's two choices oppose each other by construction, and A37's easier bar is the one A20 gate item 4 leaves in force rather than one selected here. A set assembled to reach a preferred answer would not look like this.
 
 ---
 
