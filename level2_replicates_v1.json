@@ -1,0 +1,172 @@
+{
+  "runs": [
+    {
+      "fraction": 0.75,
+      "seed": 42,
+      "p0": 0.06014372581536761,
+      "p0_ucl": 0.06614737571461514,
+      "icc_deck": 0.10563499438570857,
+      "loss_final": 2.813985426285688,
+      "source": "level2_subsample_v1.json"
+    },
+    {
+      "fraction": 1.0,
+      "seed": 42,
+      "p0": 0.06932006633499171,
+      "p0_ucl": 0.07560243368820892,
+      "icc_deck": 0.0986686729479048,
+      "loss_final": 2.787617932286179,
+      "source": "level2_subsample_v1.json"
+    },
+    {
+      "fraction": 0.75,
+      "seed": 43,
+      "p0": 0.06036484245439469,
+      "p0_ucl": 0.06636185449953028,
+      "icc_deck": 0.10450652932986627,
+      "loss_final": 2.835971540563247,
+      "source": "replicate"
+    },
+    {
+      "fraction": 0.75,
+      "seed": 44,
+      "p0": 0.06500829187396352,
+      "p0_ucl": 0.0712147001866213,
+      "icc_deck": 0.10521415803523307,
+      "loss_final": 2.8784431373371797,
+      "source": "replicate"
+    },
+    {
+      "fraction": 0.75,
+      "seed": 45,
+      "p0": 0.060033167495854065,
+      "p0_ucl": 0.06587967236549475,
+      "icc_deck": 0.09521297305335595,
+      "loss_final": 2.836671916176291,
+      "source": "replicate"
+    },
+    {
+      "fraction": 1.0,
+      "seed": 43,
+      "p0": 0.062354892205638474,
+      "p0_ucl": 0.06853794171410602,
+      "icc_deck": 0.11133292628631541,
+      "loss_final": 2.8082057781386793,
+      "source": "replicate"
+    },
+    {
+      "fraction": 1.0,
+      "seed": 44,
+      "p0": 0.0652294085129906,
+      "p0_ucl": 0.07154975598103852,
+      "icc_deck": 0.11225982590673893,
+      "loss_final": 2.8129227328718756,
+      "source": "replicate"
+    },
+    {
+      "fraction": 1.0,
+      "seed": 45,
+      "p0": 0.05185185185185185,
+      "p0_ucl": 0.05776593793851827,
+      "icc_deck": 0.1275909684695399,
+      "loss_final": 2.8006987780855415,
+      "source": "replicate"
+    }
+  ],
+  "stats": {
+    "0.75": {
+      "n_seeds": 4,
+      "p0_mean": 0.06138750690989497,
+      "p0_sd": 0.002417791899240361,
+      "p0_min": 0.060033167495854065,
+      "p0_max": 0.06500829187396352,
+      "p0_values": [
+        0.060033167495854065,
+        0.06014372581536761,
+        0.06036484245439469,
+        0.06500829187396352
+      ]
+    },
+    "1.00": {
+      "n_seeds": 4,
+      "p0_mean": 0.06218905472636816,
+      "p0_sd": 0.007460570645033178,
+      "p0_min": 0.05185185185185185,
+      "p0_max": 0.06932006633499171,
+      "p0_values": [
+        0.05185185185185185,
+        0.062354892205638474,
+        0.0652294085129906,
+        0.06932006633499171
+      ]
+    }
+  },
+  "endpoints": [
+    0.75,
+    1.0
+  ],
+  "extra_seeds": [
+    43,
+    44,
+    45
+  ],
+  "segment_slope_seed42": 0.495,
+  "segment_slope_means": 0.04509377728503626,
+  "segment_slope_span": [
+    -0.7860211014374172,
+    0.49998673700146623
+  ],
+  "earlier_segments": [
+    0.188,
+    0.05
+  ],
+  "a10_verdict": "JITTER -- the span reaches the earlier segments, \"steepening\" weakens to \"confirmed but flat\" per A10",
+  "bounds": "training noise only; sampling noise at fixed k NOT bounded",
+  "n": 8,
+  "claims": [
+    [
+      0.75,
+      42,
+      0.06014372581536761
+    ],
+    [
+      1.0,
+      42,
+      0.06932006633499171
+    ],
+    [
+      0.75,
+      43,
+      0.06036484245439469
+    ],
+    [
+      0.75,
+      44,
+      0.06500829187396352
+    ],
+    [
+      0.75,
+      45,
+      0.060033167495854065
+    ],
+    [
+      1.0,
+      43,
+      0.062354892205638474
+    ],
+    [
+      1.0,
+      44,
+      0.0652294085129906
+    ],
+    [
+      1.0,
+      45,
+      0.05185185185185185
+    ]
+  ],
+  "sha256": "7eed3513e92cf9e721c8e684700b14fe77a508f3e18920bfa756bfed7161eb2d",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "Amendment 4 A8: training-seed replicates at the endpoints of the load-bearing [Q-3] segment. Deck subsample held FIXED at its seed-42 nested prefix, so this bounds TRAINING noise only and is a LOWER bound on total uncertainty.",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}

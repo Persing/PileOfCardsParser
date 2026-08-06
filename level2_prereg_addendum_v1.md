@@ -229,6 +229,54 @@ The vocabulary column, unread until now:
 
 ---
 
+## AMENDMENT 6 — A8 returned JITTER; the precondition did its job
+
+### A13 — "steepest segment last" is WITHDRAWN, and half of A10's synthesis dies
+
+| fraction | seed 42 | 43 | 44 | 45 | mean | sd |
+|---|---|---|---|---|---|---|
+| 0.75× | 0.0601 *(rank 2 of 4)* | 0.0604 | 0.0650 | 0.0600 | 0.06139 | 0.00242 |
+| 1.00× | **0.0693 — MAXIMUM of 4** | 0.0624 | 0.0652 | 0.0519 | 0.06219 | 0.00746 |
+
+**Seed 42 landed at the top of the 1.00× distribution and mid-pack at 0.75×. That alone manufactured the 0.495 slope.** On replicate means the segment is **0.045** — flat, and indistinguishable from the 0.050 middle segment. The worst-case span is **−0.786 … 0.500**, which includes negative values: under an adverse pairing p₀ would *fall* across that segment.
+
+*Registered:* **A10's [Q-3] half is WITHDRAWN.** The surviving synthesis is:
+
+> The headwind is **confirmed but FLAT**, not steepening. Only the **[Q-1] side of the second-derivative claim stands** — the tailwind's driver is saturating (vocabulary elasticity 1.283 → 1.091 → 0.988), while the headwind shows no curvature that four seeds can distinguish from noise.
+
+**The A8/A10 binding worked exactly as written.** A10 was registered unquotable pending A8, and A8 refuted it. **This is the first time in this program a registered precondition has blocked a claim that would otherwise have been published** — the synthesis was drafted, marked pending, and is now withdrawn rather than corrected after circulation.
+
+*Refinement to the monotonicity verdict, which was reported as holding:* it holds on the seed-42 curve, but **the top segment's rise is not established** — 0.06139 versus 0.06219 with sds of 0.0024 and 0.0075 is indistinguishable. The constraint is **not falsified** (means still rise) and **not confirmed at the top**. The 0.25× and 0.50× points carry no replicates at all, so the lower curve's shape is unbounded by this exercise.
+
+### A14 — p₀ is seed-sensitive, and the registered p₀ᵁᶜᴸ is the most NEGATIVE-ward of four draws
+
+p₀ at 1.00× spans **0.0519–0.0693** across four seeds — a ±12% band — and the registered **p₀ᵁᶜᴸ = 0.07560 descends from seed 42, the maximum.** Propagated through the registered chain (`p_disc = 2·p₀ᵁᶜᴸ + δ`, `n_min = z²·p_disc/δ²`):
+
+| seed | p₀ | p₀ᵁᶜᴸ | p_disc | n_min | vs ceiling 346 |
+|---|---|---|---|---|---|
+| 45 | 0.0519 | 0.05777 | 0.1655 | **409.4** | NEGATIVE holds |
+| 43 | 0.0624 | 0.06854 | 0.1871 | 462.6 | NEGATIVE holds |
+| 44 | 0.0652 | 0.07155 | 0.1931 | 477.5 | NEGATIVE holds |
+| 42 | 0.0693 | 0.07560 | 0.2012 | **497.6** | NEGATIVE holds — *registered* |
+
+**The Level-1 NEGATIVE survives every seed drawn.** Reported as a robustness check and **not as a re-litigation**: the verdict is unchanged, and Level 2's both-directions protection forbids reading it otherwise. Had it *not* survived, that would have required its own registration rather than a paragraph here.
+
+**But the margin is not what the registered number implies.** At seed 45 the bar clears the item-end ceiling by **63**, against the registered figure's **152**. The bar itself carries a **22% spread** across seeds.
+
+*Direction:* **REOPENING-ward, and it is the first correction in this batch that runs against the EMPTY reading.** A lower bar sits closer to the ceiling. Recorded because a correction record that only ever moves one way is measuring the corrector.
+
+*Registered consequence:* **Step 2 carries the bar as a seed-band, not a point.** Any frontier quoting 530 or 497.6 as *the* bar inherits a draw rather than a measurement, and the [Q-3] sensitivity row must sweep the propagated n_min band alongside δ.
+
+*Sub-finding worth keeping:* **training loss does not predict p₀ here.** Seed 45 reached loss 2.8007 with p₀ 0.0519; seed 42 reached 2.7876 with p₀ 0.0693 — a 0.5% loss difference for a **33%** p₀ difference. Convergence quality is not a usable proxy for the evaluation metric, so runs may not be screened or selected on loss.
+
+### A15 — the device comparison's power, stated before the GPU arm runs
+
+A12 condition 2 asks whether the GPU replicate mean falls within the CPU replicate range. **That range at 1.00× is 0.0519–0.0693 — wide.** The test can therefore detect a gross device effect and **cannot detect a subtle one**.
+
+**The criterion is NOT loosened and NOT tightened** — it stands exactly as registered at `91ea5ef`. What is recorded here is its *power*, disclosed before the GPU numbers exist rather than discovered when they arrive. An EQUIVALENT verdict from A12 should be read as *"no device effect large enough to matter against training noise"* — which is the operationally relevant question — and **not** as *"the arms agree."*
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.

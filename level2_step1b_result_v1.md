@@ -86,9 +86,17 @@ That gives **[Q-2] an observed onset rather than a shape alone**: its cap argume
 
 Both curves feed Step 2, and stating that they "point opposite ways" understates what was measured:
 
-> **The first derivatives oppose, but both second derivatives point EMPTY-ward.** [Q-3]'s headwind is steepening (0.188 → 0.050 → **0.495**, steepest last, no saturation in sight); [Q-1]'s tailwind rides a driver that is **saturating** (1.283 → 1.091 → **0.988**). **The reopening channel is weakening exactly as the headwind strengthens.**
+> ~~The first derivatives oppose, but both second derivatives point EMPTY-ward.~~ **WITHDRAWN — A8 returned JITTER (Amendment 6 A13).**
 
-**PRECONDITION, BINDING (Amendment 4 A8): the [Q-3] half of that synthesis is not yet established.** The 0.495 segment rests on one seed per fraction. A8 registers three additional training seeds at each endpoint of that segment as a precondition of filling [Q-3]; until they are reported, **"steepening" is provisional and this synthesis may not be quoted.** If 0.495 proves to be training jitter, the claim weakens to "headwind confirmed but flat" and only the [Q-1] half survives.
+**A8's replicates refuted the [Q-3] half.** Seed 42 gave **0.0693 at 1.00× — the maximum of four seeds** (0.0519 / 0.0624 / 0.0652 / 0.0693) while landing mid-pack at 0.75×. That alone manufactured the 0.495 slope; **on replicate means the segment is 0.045**, indistinguishable from the 0.050 middle segment, with a worst-case span of −0.786 … 0.500 that includes *negative* values.
+
+**The surviving synthesis:**
+
+> The headwind is **confirmed but FLAT**, not steepening. Only the **[Q-1] side** of the second-derivative claim stands — the tailwind's driver is saturating (1.283 → 1.091 → 0.988), while the headwind shows no curvature four seeds can distinguish from noise.
+
+**The binding worked as registered.** A10 was marked unquotable pending A8; A8 refuted it; the claim is withdrawn rather than corrected after circulation. That is the first time a registered precondition in this program has blocked a claim that would otherwise have been published.
+
+**And the monotonicity verdict needs the same refinement.** It holds on the seed-42 curve, but the **top segment's rise is not established** — 0.06139 vs 0.06219 against sds of 0.0024 and 0.0075. Not falsified, not confirmed at the top; and 0.25×/0.50× carry no replicates, so the lower curve's shape is unbounded by this exercise.
 
 Which side dominates is the race B§0.2 describes and B§1 Step 2 is registered to compute, under the joint [Q-3] × [Q-6] worst case with the empty-frontier condition checked **first**. Nothing here computes it, and Amendment 3's level-bridge from the 191-anchored proxy to a 357-denominated count remains deferred.
 
