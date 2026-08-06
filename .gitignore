@@ -1,6 +1,22 @@
 __pycache__/
 *.pyc
 .venv/
+# The CUDA arm's isolated environment (Amendment 5 A12). It is DELIBERATELY
+# separate from the CPU env: the CPU env reproduces the registered arm-2
+# checkpoint bit-for-bit, that property underwrites every cross-script
+# comparison in the gate chain, and an in-place CUDA upgrade that broke it
+# would be unrecoverable -- the registered checkpoint could not be re-derived.
+# Rebuild with: python -m venv .venv-gpu && .venv-gpu/Scripts/python -m pip
+#   install numpy==2.2.6 scipy==1.15.3 torch==2.6.0
+#   --index-url https://download.pytorch.org/whl/cu124
+#   --extra-index-url https://pypi.org/simple
+.venv-gpu/
+# Transient run logs from the Level-2 measurement steps. Every finding they
+# carry is transcribed into the *_result_v1.md documents and the published
+# *_v1.json artifacts -- which are digest-verified where the logs are not, so
+# the artifacts are the record and these are scratch.
+/gpu_install.log
+/level2_*.log
 /project_to_use_for_cached_data/
 /scryfall_cache/
 /scryfall_corpus_full.json
