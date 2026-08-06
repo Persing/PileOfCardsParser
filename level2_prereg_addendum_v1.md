@@ -337,6 +337,59 @@ The program now holds three measurement-context lessons of one shape: **regime (
 
 ---
 
+## AMENDMENT 8 — Step 2's gate, and B§0.1's inference does not survive the measured ICC
+
+Registered while working A20's gate, **before C(k) or m̄(k) is measured and before any frontier is computed.**
+
+### A21 — B§0.1's premise stands; its INFERENCE does not
+
+B§0.1 (FROZEN) reads: *"perfect holdout presence caps the cluster end at 357, below the ~530 bar"* — therefore **split redesign alone can never suffice**, and it is the one frontier constraint declared **drift-robust**, needing no sensitivity row.
+
+**The premise is true and remains true.** The cluster end — the ICC = 1 assumption — does cap at 357, and 357 < 530.
+
+**The inference does not survive Step 1.** A3 registered the ceiling as *cluster-denominated with the 1/ICC cap applied*, not as the cluster count. At the measured ICC_pair = 0.1974:
+
+| clusters present | n_eff cap = C/ICC |
+|---|---|
+| 149 (today) | 755 |
+| 250 | 1,266 |
+| **357 (all qualifying pairs present)** | **1,808** |
+
+**1,808 is above every bar in the 409.4–530 band.** So at perfect holdout presence the ceiling clears the bar, and "split redesign alone can never suffice" no longer follows from its own premise.
+
+**Why the error was invisible at freeze:** B§0.1 was written when ICC was unmeasured and the ceiling was a *band* [C, I] whose pessimistic end was the cluster count. Using that end as *the* ceiling was correct under ICC = 1 and is wrong at ICC = 0.1974. **This is the ceiling-denomination substrate of A18's exit-asymmetry rule, committed before A18 existed to name it.**
+
+**And the drift-robustness claim was about the wrong axis.** B§0.1 justified needing no sensitivity row with *"F6 only raises the bar"* — an argument about the **bar** axis. ICC moved the **ceiling** axis, on which that justification is silent. A constraint declared robust on one axis was refuted on the other.
+
+*Registered consequence, binding on Step 2:* **the empty-frontier check may NOT take B§0.1 as a premise.** B§0.4 must be computed from measured C(k) and m̄(k) against the bar band, not inherited from a frozen inequality whose inference is void.
+
+*B§0.1 is NOT edited.* It is frozen, the digest is asserted on every verifier run, and this enters as a Step-1-derived constraint exactly as A3 did. **A frozen text whose inference is later refuted stays frozen and acquires a recorded refutation — it does not get rewritten.**
+
+*Direction:* **REOPENING-ward, and the largest such correction in the programme.** It is the second consecutive batch whose principal correction runs against the EMPTY reading, after A14's bar-band.
+
+*Caveat, registered with it:* ICC was measured at m̄ = 2.38. Whether it holds at the much larger m̄ that a grown corpus implies is **unmeasured**, and the 1,808 cap inherits that extrapolation risk — the same caution W4 attaches to the [Q-1] square law.
+
+### A22 — Amendment 3's level bridge is DISCHARGED, and it resolves differently than expected
+
+Amendment 3 deferred bridging the 191-anchored [Q-1] proxy to a 357-denominated count. **The bridge is not needed, because the two govern different channels:**
+
+- **Population re-derivation** — more certified pairs *qualify* as the corpus grows. This is the ≥20-deck channel the [Q-1] proxy measures. **It is out of scope while the population artifact is frozen**, since re-deriving it is forbidden (`gates_registration_v1.md` §1) and would require a new registration.
+- **Holdout presence** — how many of the frozen 357 actually *appear* in the holdout. **This is the live channel, and it is where the ceiling grows.** At 1×, 208 of 357 (**58%**) never appear at all — F1's finding, now reread as the growth channel rather than only as a defect.
+
+*Registered:* within this registration the qualifying count is fixed at 357 and **the ceiling grows through holdout presence**, which is directly measurable. The [Q-1] proxy's shape governs the *other* channel and is carried forward for a future registration that re-derives the population; it does not enter this frontier.
+
+### A23 — Step 2's measurement design
+
+*Registered before measuring:*
+
+1. **C(k) and m̄(k) by subsampling the FULL corpus** (train + holdout) at nested prefix fractions from one seed-42 shuffle, re-splitting 80/20 under the frozen [P-1]/[P-2] rule, and counting holdout presence of the frozen 357. Pure counting — no model, hence device- and seed-invariant by A12's binarization result and A19's triple.
+2. **Ceiling:** `n_eff(k) = C(k)·m̄(k) / (1 + (m̄(k)−1)·ICC)` per A3, with ICC taken from Step 1's interval and consumed **exit-asymmetrically** per A18.
+3. **Bar:** `n_min(k) = z²·(2·p₀ᵁᶜᴸ(k) + δ)/δ²`, with p₀ᵁᶜᴸ(k) from [Q-3]'s fixed-pool elasticity, carried as a **seed-band** (A14) and consumed under A18 — **EMPTY must hold at 409.4, a named reopening N must clear ~498.**
+4. **Extrapolation above 1× is swept, not trusted** (W4), and every reported crossing carries the sweep.
+5. **B§0.4's empty-frontier condition is checked FIRST**, per frozen B§1, and now computed rather than inherited (A21).
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.
