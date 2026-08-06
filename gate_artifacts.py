@@ -233,7 +233,9 @@ def verify_all():
                    # pairs, which is why the key travels with the name here.
                    ('level2_partA_verification_v1.json', 'claims'),
                    ('level2_icc_pair_v1.json', 'claims'),
-                   ('level2_subsample_v1.json', 'claims')):
+                   ('level2_subsample_v1.json', 'claims'),
+                   ('level2_replicates_v1.json', 'claims'),
+                   ('level2_device_arm_v1.json', 'claims')):
         try:
             load_derived(n, key)
             rows.append((n, 'content', 'OK'))
