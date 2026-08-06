@@ -1,0 +1,155 @@
+# Level 2 — Amendment 12: arm-3-lite's measurement design ([Q-6])
+
+**Status:** REGISTERED. Frozen before the adjacency artifact exists, before any λ has been fitted, and before any discordance value has been computed. Its commit precedes the commit carrying any arm-3-lite output.
+
+**Parent chain:** `level2_inventory_and_frontier_v1.md` rev. 3 (Part A final, B§0/B§1 frozen) → `level2_prereg_addendum_v1.md` ([Q-7]/[Q-8], Amendments 1–11 = A1–A32). This document continues that numbering as **Amendment 12 (A33–A38)**.
+
+**It changes no B§0 constraint, no B§1 step, no B§2 permitted/forbidden row and no B§3 terminal state, and it fills no Q-row.** The parent's frozen B§0–B§1 span is pinned by sha256 `f2c86b63…` and asserted on every run of `level2_verify_inventory.py`; if this amendment had altered it, that check would fail.
+
+---
+
+## Why this document exists
+
+A32 recorded the operational consequence of the FRAGILE-FRONTIER terminal state: per B§3 a fragile frontier may not anchor a collection budget, so **collecting decks is not by itself a route to reopening**, and **[Q-6]'s arm-3-lite — measuring discordance directly rather than bounding it — is the only path that tightens the bar.** B§2's [Q-6] row permits exactly two things: the Level-1 worst-case bound carried forward, or *"a registered arm-3-lite staging plan that measures discordance directly on a cheap variant."* It forbids *"a tighter bound asserted without the measurement that justifies it."*
+
+This is the registration that row requires. **Every decision below is made before the measurement exists**, which is the only condition under which the resulting `p_disc` can be quoted at all.
+
+**What is at stake.** The bound now in force is `p_disc ≤ 2·p₀ᵁᶜᴸ + δ = 2(0.09108) + 0.05 = 0.2322`, built from A4's measured whole-deck p₀ᵁᶜᴸ. The window a direct measurement must beat, computed at k = 1 from `level2_step2_frontier.py` with the A24 exclusion haircut applied, is `ceiling_n_eff / (z²/δ²)` with `z²/δ² = 2473.0229`:
+
+| ICC assumption | ceiling n_eff at k=1 | crosses if measured p_disc ≤ |
+|---|---|---|
+| low (0.103418) | 265.9 | 0.1075 |
+| **primary (0.197406)** | **238.8** | **0.0965** |
+| high (0.236627) | 229.0 | **0.0926** |
+
+**The window sits 2.3–2.6× below the bound, and that gap is exactly the headroom a measurement can recover.** If measured discordance lands below it, **today's 4,580-deck corpus is already sufficient and no collection is needed at all.** That is the whole reason to build this.
+
+---
+
+## A33 — the injection point, and why it is a wrapper rather than an edit
+
+`Recommender` is a two-tower model: the deck collapses to a single vector `z` **before any candidate is seen**, and `scores = pool_tab @ z` carries no term depending jointly on (individual context card, candidate). Arm 3's pairwise signal cannot be expressed inside that form. Arm 2 was only a wider `d_struct`, which `CardTower` reads generically; **this is the difference memory records as "arm 3 needs architecture."**
+
+*Registered — the lite resolution injects at SCORING time:*
+
+```
+s(c) = z·e_c  +  Σ_k λ_k · mean_{x ∈ context} A_k[x, c]
+```
+
+1. `A_k` is the frozen detector adjacency over the [P-16] pool, one relation per edge kind (`EDGE_EVENT`, `EDGE_RESOURCE`, `EDGE_ENABLE`), loaded through `gate_artifacts.load_derived` and never re-derived from its recipe (`gates_registration_v1.md` §1).
+2. `λ` is a vector of **three** parameters and is the only new degree of freedom in the model.
+3. **`model.py`, `data.py` and `loss.py` are imported BYTE-IDENTICAL.** The CPU baseline's bit-for-bit reproduction was established against those bytes and is a registered asset. All new behaviour lives in a driver, exactly as `level2_device_arm.py` established for CUDA.
+4. The term is a **residual added to the logits**, so **arm 2 is exactly arm 3 with λ = 0.** The arms are therefore paired *by construction*, and §7's lesson — pairing is this system's single highest-leverage design move, now four wins deep — applies without having to be arranged.
+
+*Registered control, not a hope:* the claim in (4) is **asserted at runtime**. On a fixed batch, `info_nce_with_residual(…, λ=0)` must equal the unmodified `info_nce_in_batch(…)` to float tolerance. A mismatch is **CONTROL-FAILURE in A12's sense — it VOIDS the comparison rather than deciding it**, and the driver exits without producing a number. A24's lesson is the reason this is an assertion: *a control that passes by cancellation has verified nothing*, and the only defence is a control that cannot pass for the wrong reason.
+
+*Cards outside the adjacency contribute exactly 0.* Of the 3,356 [P-16] pool cards, those without a detector profile, plus every commander below the [P-16] floor holding an index row, have no adjacency row. **Their count is recorded in the artifact and disclosed in the result** — that is a scoreability gap of exactly F1's class, and F1's rule requires it reported rather than absorbed.
+
+---
+
+## A34 — λ's fitting procedure: permitted and forbidden sources
+
+**A λ tuned on the discordance it feeds would be the tightest possible instance of the class this programme keeps catching.** §6.1 requires the procedure be registered before it runs.
+
+*Value.* λ is an `nn.Parameter` of shape (3,), **initialized at exactly 0**, added to the in-batch InfoNCE logits, and fitted by the **same AdamW, the same 60 epochs, the same batch size, the same temperature and the same 3,664 training decks** as arm 2. It is a trained weight, not a configured constant.
+
+*Permitted basis:* gradient descent on the frozen training split, from a zero init, under hyperparameters carried over unchanged from `pilot_train_arm2.py`. Nothing else.
+
+*Forbidden basis:* any λ fixed, tuned, grid-searched, early-stopped or filtered after seeing holdout hits or any discordance quantity; any seed subset chosen after seeing its λ̂; any selection on training loss (A14: 0.5% loss difference for a 33% p₀ difference — **runs may not be screened on convergence quality, and this rule has already been needed once**).
+
+*Why a learned parameter rather than a registered constant.* **No human ever selects a value, so the forbidden source is unreachable by construction rather than by promise** — the same move `gate_artifacts.py` made when it put verification inside the access path. A fitted-then-declared constant would be defensible only on trust; this is defensible on mechanism.
+
+*Aggregation over context registered a priori:* the **mean over context cards, not the sum.** A sum makes the residual scale with deck size, which under A1's whole-deck regime would confound context length with adjacency density and make the term a proxy for deck size. The choice is registered here because it is free, it is consequential, and it would otherwise be made silently at implementation time — [P-15]'s situation for a fourth time.
+
+*Reported, never consumed as an input:* λ̂ per seed, with its across-seed spread.
+
+---
+
+## A35 — the item set, and the bridge
+
+*Registered:*
+
+1. **PRIMARY population: the certified-pair incidences.** Built by `level2_step1_icc_pair.build_incidences` under [Q-7].2 — 346 incidences over 149 pair clusters, of which [Q-7].6's eligibility exclusions leave **324 items over 136 clusters** at 1×. One item per incidence under **[Q-7].4 `primary` × A2 `rankable`**; the remaining five readouts are reported free, as sensitivity, and none is chosen after the fact.
+2. **Why this population and not the bulk one.** `p_disc` is the discordance rate of *the test the frontier prices*, and that test runs on certified-pair items. **The 238.8 ceiling counts exactly these units.** Denominating the numerator in one population and the denominator in another is A4's error in a new suit, and A4 cost an amendment.
+3. **BRIDGE: the frozen [P-18] bulk items** (9,045) scored under `whole_deck` context — A4's exact population and regime. **Reported alongside, and explicitly NOT the decision input.** A19 requires an explicit bridge for any cross-context comparison rather than an assumption of comparability; this is that bridge, and it costs one extra scoring pass.
+4. **Context regime: `whole_deck` throughout**, per §6.4 — A1's regime, which the certified-pair items carry by construction and which A4 measured the bulk items under. **Not `P18_curriculum`.**
+5. **Triple per A19, attached to every quoted figure:** `(whole_deck, CUDA, 4-seed)`.
+
+*Standing prohibition carried forward:* A4's rule that Step 1's descriptive 0.118–0.169 may **not** be used as a p₀ — unclustered, computed on the certified-pair set, and not measured for this purpose — applies here unchanged.
+
+*A live question this design answers as a by-product:* A31 measured that the whole-deck regime boost **does not transfer from certified pairs to bulk**. Whether discordance behaves the same way is unmeasured, and the bridge measures it. That is a result about the mechanism, not merely a check.
+
+---
+
+## A36 — the estimator
+
+*Registered:*
+
+1. **`p_disc = (b + c) / n`**, over the paired per-item hit indicators, where `b` = arm-2 hit ∧ arm-3 miss and `c` = arm-2 miss ∧ arm-3 hit. This is the McNemar discordant count, which is what `n_min = z²·p_disc/δ²` is denominated in.
+2. **`b` and `c` are reported separately, never only their sum.** Their imbalance is the direction of the arm-3 effect and is free information; collapsing it discards the one quantity that says whether the adjacency helps or hurts.
+3. **Interval:** [P-21]'s machinery applied to the **discordance indicator** rather than the hit indicator — `icc_one_way` from `pilot_eval_arm2.py`, unmodified, clustered on the **pair** for the primary population (on the **deck** for the bridge), `deff = 1 + (m̄ − 1)·icc` taking the estimator's own m̄, and `wilson_upper` at `n_eff = N/deff`.
+4. **Across seeds:** the reported statistic is the **mean of per-seed `p_disc`** with its across-seed sd — A16's run-level variance component, made visible rather than folded away.
+5. **Seed policy: four seeds (42–45) at 1.00×**, per A17's default.
+6. **Pairing (A28.3, §6.3):** the primary contrast is **two trainings per seed** — arm 2 at λ ≡ 0 and arm 3 at λ learned, same seed, same items. **This is the discordance the future experiment actually faces, training variance included.**
+
+*Registered decomposition, reported alongside:* the **same-weights** variant — one arm-3 model per seed, scored at λ = λ̂ and at λ = 0 — isolating the λ-only discordance from the training-variance discordance, exactly as A12 decomposed the device effect into inference-only and training+inference halves.
+
+*Direction, stated because it is the reason the same-weights variant is NOT primary:* same-weights pairing strips training variance out of the discordance and therefore **understates `p_disc`**, which is the REOPENING-ward direction — it would bias the measurement toward "today's corpus suffices." **The tighter estimator is the one that flatters the claim, so it is the one that may not decide it.**
+
+---
+
+## A37 — the decision rule and the three named outcomes
+
+**All three are named before any number exists.** Each carries a non-narration rule, per house convention.
+
+- **SUFFICIENT-TODAY** — the mean `p_disc`'s clustered upper confidence limit is **≤ 0.0926**. Per A18, **both** intervals in play are consumed against the claim: the ICC band takes its conservative end (0.236627, the smallest ceiling), and `p_disc` takes the upper end of its own sampling error. A sufficiency claim that consumed either favourably would prove whatever was wanted. *May not be narrated as a verdict on the sub-goal, nor as a reopening — it states that the corpus axis is no longer the binding constraint, and nothing more.*
+- **INSUFFICIENT** — the point estimate exceeds **0.1075**, the generous end. The bound stands, [Q-6] supplies no tightening, and A32's operational consequence is unchanged. *May not be narrated as evidence that arm 3 does not work; discordance is a nuisance parameter, not an effect size.*
+- **INDETERMINATE** — the point estimate falls inside the window but its UCL does not clear 0.0926.
+
+**INDETERMINATE is named now precisely because it is likely.** The primary population carries n_eff ≈ 254 on the hit indicator, so at a point estimate near 0.09 the UCL will sit near 0.12 and will not clear. **This is the honest small-population outcome and it is registered in advance so that it cannot later be narrated as a near-win** — which is exactly what a result reported only as a point estimate against a threshold would permit. It is a limit of the population, not a failure of the design, and it is the same shape as F1's finding about the ceiling.
+
+*Registered expectation, on record before the run:* **`p_disc` ∈ [0.06, 0.12]**, from the architectural expectation that arm 3 touches ~2.4% of pairs. **The window sits inside that range**, which is why the measurement is worth building and why it is decisive in the point-estimate sense either way. *The expectation is not revised once the number exists* — A6's validity-versus-license rule.
+
+*Disclosed sensitivity, explicitly NOT the rule:* A20 gate item 4 (A16's mixed power model) remains **bounded, not discharged**, and it inflates the bar by ×1.068 at four seeds. Under that inflation the window would tighten to **0.0867 / 0.0904 / 0.1007**. **The decision rule uses the window as written above**, because item 4 is undischarged and the frontier arithmetic this must match is item-denominated. The inflated figures are reported so the outstanding gate item is visible *in* the verdict rather than behind it, and so that a future discharge of item 4 can re-read this measurement without re-running it.
+
+*Watch the units (A25/A30's lesson, which cost a cycle):* the quantities above are **`p_disc` values, not bar multipliers and not p₀ᵁᶜᴸ multipliers.** δ damps between them. A25 was numerically wrong for a full cycle by conflating exactly these, and the conversion is written out in the table above so no reader has to re-derive it.
+
+---
+
+## A38 — verdict protection
+
+**Nothing in this amendment re-scores Level 1, re-opens B§3's terminal state, or signs the parent's §4.**
+
+- The Level-1 negative held at both ends of the 149–346 band; no value produced here can touch it.
+- B§3's FRAGILE-FRONTIER stands as recorded in `level2_a4_result_v1.md`. [Q-6] supplies a **tighter bar for a future registration** — it does not re-run the frontier and does not restate the terminal state.
+- **B§2 remains unfilled.** Filling it is the fresh registration's act (A32), not this one's, and that holds whichever of A37's three outcomes obtains.
+- `fresh_concentration_criterion_v1.md` §4 remains unsigned and undischarged on its retargeted object.
+
+---
+
+## Direction audit — the set does not point one way
+
+| decision | choice | direction |
+|---|---|---|
+| A34 λ learned from zero init | no human selects a value | **removes the direction** |
+| A34 mean-over-context aggregation | prevents deck size proxying for adjacency | **neutral** |
+| A35 primary = certified-pair items | matches the ceiling's denomination | **neutral**; the bulk alternative would have been REOPENING-ward |
+| A35 bridge reported, not consumed | discloses the certified/bulk gap | **neutral** |
+| A36 two-trainings pairing primary | includes training variance | favours INSUFFICIENT — **the required other side** |
+| A36 same-weights as decomposition only | the flattering estimator does not decide | favours INSUFFICIENT |
+| A37 UCL, not the point estimate | both intervals consumed against the claim | favours INSUFFICIENT |
+| A37 window as written, ×1.068 disclosed | the easier bar is the one in force | favours SUFFICIENT-TODAY |
+| A37 INDETERMINATE named in advance | a near-miss cannot be narrated as a win | **removes the direction** |
+
+Four rows favour INSUFFICIENT, one favours SUFFICIENT-TODAY, two are neutral and two remove the choice entirely. **The single row that favours the outcome this measurement exists to reach is the one the user fixed against the conservative alternative and which is disclosed with its arithmetic** — and every row where the choice was free and consequential runs against SUFFICIENT-TODAY. A set assembled to reach a preferred answer would not look like this.
+
+---
+
+## Attestation
+
+1. A33–A38 frozen on **2026-08-06**, in the commit carrying this file — **before the adjacency artifact exists, before any λ is fitted, and before any discordance value is computed.**
+2. The parent's frozen B§0–B§1 span is unaltered, pinned by sha256 `f2c86b63…` and asserted on every run of `level2_verify_inventory.py`. **This amendment could not have edited the frozen text without failing that check.**
+3. No Q-row in the parent's B§2 carries a value at this commit. [Q-6] is a *measurement design* here, not a frontier input; it supplies no number to B§2.
+4. The named verifier for the frontier arithmetic (parent B§4 item 4, and A27's partial-discharge record) **covers A37's conversion from ceiling n_eff to a `p_disc` window**, since it is the same `z²/δ²` arithmetic A24 and A30 both found errors in. A27's outstanding obligation — re-execution of `level2_step2_frontier.py` against its archived inputs — is **not** discharged by this document.
+5. The parent's B§4 remains **UNSIGNED**. This amendment does not sign it.
+6. No value in A37 was selected for where it lands the verdict; the window is arithmetic on quantities registered and measured before this design existed.
