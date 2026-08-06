@@ -44,6 +44,24 @@ F3's transferable rule: *every one-sided estimate in an eligibility computation 
 
 *Verdict-protection, restated:* the Level-1 negative held at **both** ends of the 149–346 band, so no value this rule can produce touches it. Nothing here re-scores Level 1.
 
+### AMENDMENT 1 to [Q-7] — made at generation time, before any item was scored
+
+Building the item set surfaced two things [Q-7] does not say. **Both are statable without reference to any hit, rank or ICC value** — using only the rule's own text and arithmetic about what it could ever return — so under the parent's void criterion they are specification repairs, not responses to a result. That [Q-7], the placeholder written to close exactly this class, itself carried two instances of it is recorded rather than smoothed over.
+
+**A1 — the context regime, which [Q-7] never states.** [P-18] builds context as a random *subset* of the deck (a `few_frac`/`few_max` curriculum mirroring `MaskingDeckDataset`), so under a naive reuse the partner would sometimes be absent — **and an incidence whose partner is absent is not a pair-incidence at all.** It would measure whether the model recovers a card from an arbitrary deck fragment, which is what [P-18] already measures and what Step 1 exists not to measure.
+
+*Registered:* context is **all deck cards holding an index row, minus the masked member** — deterministic, no curriculum sampling, no seed. The partner is therefore always present by construction. This *removes* a free parameter rather than fixing one.
+
+*Consequence, disclosed:* recall on this item set is **not comparable to the bulk p₀ = 0.0693** and may not be quoted beside it. The regimes differ by construction. Step 1's output is ICC_pair; any recall figure it incidentally produces is descriptive only.
+
+**A2 — whether selection precedes or follows eligibility, which [Q-7] leaves ambiguous.** [Q-7] item 6 excludes incidences whose *masked* member is outside the [P-16] pool, but does not say whether the masking choice ranges over both members or only over rankable ones. The two readings retain different item counts, and item count moves m̄.
+
+*Registered:* **both readings are reported, and neither is chosen.** The strict reading (select over both members, exclude if the selected one is unrankable) and the rankable-only reading (select among rankable members, exclude only when neither is rankable) each get a full row in every readout. If they agree, the ambiguity did not bite — which is W1's pattern, and the cleanest available resolution of a question that should never have been left open.
+
+*Disclosure, on F4's precedent rather than a claim of blindness:* the **structural counts** of the item set (346 incidences, 149 clusters, 260 both-rankable, 64 one-rankable, 22 neither) were observed before this amendment was written. No hit, rank, recall or ICC value existed, and none does at this commit. [Q-7]'s forbidden basis names revision after observing an effect on m̄; reporting both readings rather than selecting between them is what removes the choice that prohibition guards, and it is why no selection is made here.
+
+*Direction:* on the 64 one-rankable incidences the masking choice is **forced**, so the ICC-upper and ICC-lower rows coincide there — the bracket bites only on the 260 both-rankable incidences, and is correspondingly narrower than the readout count suggests. Stated so the bracket is not read as wider evidence than it is.
+
 ---
 
 ## [Q-8] Pool-growth penalty, and the composed forward model
