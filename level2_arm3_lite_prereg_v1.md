@@ -261,9 +261,57 @@ The A36.2 counts shipped as a bare `b / c` column. **The symbols are not self-de
 
 ---
 
+## AMENDMENT 16 — λ̂'s provenance, audited, and what it does and does not license
+
+**Post-measurement, labelled as such.** Written because the estimation path is gated on this fact and the document that takes that path will cite it.
+
+### A47 — the fit/eval separation holds on every channel, audited rather than asserted
+
+**λ̂ is fitted disjointly from every item it is evaluated on.** Six channels, each checked in code rather than argued from design intent:
+
+| channel | finding |
+|---|---|
+| deck split | train 3,664 / holdout 916, **deck_id overlap = 0**, `assert_split_matches` against gate6 |
+| λ's fit set | `build_training_decks(train)` → **3,658 decks, all training-side** |
+| bulk eval items | span **911 decks, none in training** |
+| certified eval incidences | span **154 decks, none in training** |
+| [P-16] pool | names in ≥20 **training** decks — training-derived |
+| qualifying pairs | gate6 selects on detector catches + the [P-15] rarity filter over **training** counts; holdout counts only *count* items and clusters, they never select |
+| adjacency `A_k` | card oracle text over the training-derived pool; **no deck membership enters it** |
+
+**And there is no selection step at all.** A34 fixed 60 epochs with no early stopping, no grid and no filtering; λ̂ is the endpoint of gradient descent, taken as it lands. So the estimate carries neither item leakage nor model-selection optimism.
+
+*Registered consequence:* **the +0.1003 certified net is not in-sample, and a registered estimation on the existing paired records is admissible without a fresh fit/eval split.** That was the gating question and it is answered.
+
+### A48 — three constraints the estimation registration must carry
+
+1. **The margin is thin, and the estimator choice decides it — not the data.** Item-level McNemar gives 95% CI **[0.0566, 0.1440]**, clearing δ_min by **+0.0066** — 13% of δ_min. Adding A16's run-level component conservatively (across-seed sd 0.01894, SE of the 4-seed mean 0.00947) gives **[0.0528, 0.1478]**, clearing by **+0.0028** — 5.6%. **A16 requires a MIXED power model**, so which interval is quoted is a registration decision that must be made before it is computed. This programme has sat on a 2.1% margin before (A30) and the arithmetic was wrong the first time.
+2. **+0.1003 is conditional on the partner being present.** A1's certified-pair regime puts the whole deck minus the masked member in context, so **the synergy partner is in context by construction at every certified item.** That is the correct conditional for "is the edge worth modelling" and it is *not* a deployment recall gain — in deployment the partner is present only sometimes. **The registration states the conditional or the magnitude does not travel.**
+3. **Lite-to-trained-arm, standing.** arm-3-lite is a scalar residual on frozen towers, not §4's edge-gated attention. The measured magnitude is the lite variant's and may not transfer.
+
+*Forbidden, restated:* a fresh **test of sign**. The direction is observed (A44), so only **estimation with the observed direction disclosed** is admissible.
+
+### A49 — finding A45 re-denominates the ceiling, REOPENING-ward by 27.2%
+
+The windows [Q-6] was judged against are denominated in **hit-indicator** effective units, but the paired test consumes **discordant events**, which A45 measures as effectively unclustered. Re-running the frontier ceiling at k=1 with the measured discordance ICC (0.000861):
+
+| denominated on | ceiling n_eff at k=1 | window |
+|---|---|---|
+| hit indicator, ICC_pair primary | 238.77 | 0.0965 |
+| hit indicator, ICC_pair high | 229.01 | 0.0926 |
+| **discordance indicator (measured)** | **303.60** | **0.1228** |
+
+**+27.2% on the old base.** The verdict is robust to the re-denomination — UCL 0.20833 still exceeds 0.1228 — so **nothing re-scores**, and A38's protection is not touched.
+
+*Registered as a fresh-registration input:* **every future crossing computation is denominated on the statistic it actually consumes.** Combined with A39's 26% bar reduction, two measured improvements now point the same way, and any forward projection carries both. **This does not fill B§2** — computing the new frontier is the fresh registration's act (A32), and A46's missing drift model still gates it.
+
+*Note on which n_eff:* 303.60 comes from the frontier's own ceiling model re-denominated; the **observed** discordance n_eff of 323.6 gives 0.1308 instead. Both are defensible and they answer different questions — model-projected versus measured-at-1×. **The fresh registration picks one and says which**, per the rule this run has now needed three times.
+
+---
+
 ## Attestation
 
-1. A33–A38 frozen on **2026-08-06**, in the commit carrying this file — **before the adjacency artifact exists, before any λ is fitted, and before any discordance value is computed.** A33.1 frozen in the next commit, still before the artifact existed. **A39–A46 are post-measurement consequence records and are labelled as such**; they revise nothing above them. A43's diagnosis was contributed by the Level-1 reviewer against a prediction the reviewer authored.
+1. A33–A38 frozen on **2026-08-06**, in the commit carrying this file — **before the adjacency artifact exists, before any λ is fitted, and before any discordance value is computed.** A33.1 frozen in the next commit, still before the artifact existed. **A39–A49 are post-measurement consequence records and are labelled as such**; they revise nothing above them. A43's diagnosis was contributed by the Level-1 reviewer against a prediction the reviewer authored.
 2. The parent's frozen B§0–B§1 span is unaltered, pinned by sha256 `f2c86b63…` and asserted on every run of `level2_verify_inventory.py`. **This amendment could not have edited the frozen text without failing that check.**
 3. No Q-row in the parent's B§2 carries a value at this commit. [Q-6] is a *measurement design* here, not a frontier input; it supplies no number to B§2.
 4. The named verifier for the frontier arithmetic (parent B§4 item 4, and A27's partial-discharge record) **covers A37's conversion from ceiling n_eff to a `p_disc` window**, since it is the same `z²/δ²` arithmetic A24 and A30 both found errors in. A27's outstanding obligation — re-execution of `level2_step2_frontier.py` against its archived inputs — is **not** discharged by this document.
