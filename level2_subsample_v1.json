@@ -1,0 +1,134 @@
+{
+  "regime": "P18_curriculum_bulk",
+  "fractions": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "rows": {
+    "0.25": {
+      "fraction": 0.25,
+      "decks": 916,
+      "qualifying_pairs": 1,
+      "vocab_at_k": 667,
+      "n_items": 9045,
+      "k_hits": 468,
+      "p0": 0.051741293532338306,
+      "icc_deck": 0.10371580652798668,
+      "deff_pilot": 1.93344225875188,
+      "n_eff": 4678.184703503344,
+      "p0_ucl": 0.05733199746539247,
+      "n_decks": 911,
+      "train_decks": 915,
+      "batches": 28,
+      "loss_first": 3.4902359758104597,
+      "loss_final": 2.955252434526171,
+      "train_s": 146.41968965530396
+    },
+    "0.50": {
+      "fraction": 0.5,
+      "decks": 1832,
+      "qualifying_pairs": 53,
+      "vocab_at_k": 1623,
+      "n_items": 9045,
+      "k_hits": 533,
+      "p0": 0.05892758430071863,
+      "icc_deck": 0.09575817918225622,
+      "deff_pilot": 1.861823612640306,
+      "n_eff": 4858.140125945133,
+      "p0_ucl": 0.06473424986300785,
+      "n_decks": 911,
+      "train_decks": 1829,
+      "batches": 57,
+      "loss_first": 3.4763150633427133,
+      "loss_final": 2.84585089850844,
+      "train_s": 287.3022201061249
+    },
+    "0.75": {
+      "fraction": 0.75,
+      "decks": 2748,
+      "qualifying_pairs": 114,
+      "vocab_at_k": 2526,
+      "n_items": 9045,
+      "k_hits": 544,
+      "p0": 0.06014372581536761,
+      "icc_deck": 0.10563499438570857,
+      "deff_pilot": 1.9507149494713771,
+      "n_eff": 4636.761512721835,
+      "p0_ucl": 0.06614737571461514,
+      "n_decks": 911,
+      "train_decks": 2743,
+      "batches": 85,
+      "loss_first": 3.416340710135067,
+      "loss_final": 2.813985426285688,
+      "train_s": 434.3493733406067
+    },
+    "1.00": {
+      "fraction": 1.0,
+      "decks": 3664,
+      "qualifying_pairs": 191,
+      "vocab_at_k": 3356,
+      "n_items": 9045,
+      "k_hits": 627,
+      "p0": 0.06932006633499171,
+      "icc_deck": 0.0986686729479048,
+      "deff_pilot": 1.888018056531143,
+      "n_eff": 4790.738080449498,
+      "p0_ucl": 0.07560243368820892,
+      "n_decks": 911,
+      "train_decks": null,
+      "batches": null,
+      "loss_first": 3.35350347401803,
+      "loss_final": 2.787617932286179,
+      "train_s": 0.0,
+      "source": "pilot_arm2_v1.json -- registered, not retrained"
+    }
+  },
+  "pool_fixed_at": 3356,
+  "index_fixed_at": 4461,
+  "nested_prefix_subsamples": true,
+  "seed": 42,
+  "epochs": 60,
+  "p0_monotone_non_decreasing": true,
+  "p0_curve": [
+    0.051741293532338306,
+    0.05892758430071863,
+    0.06014372581536761,
+    0.06932006633499171
+  ],
+  "qualifying_curve": [
+    1,
+    53,
+    114,
+    191
+  ],
+  "one_x_not_retrained": "pilot_arm2_v1.json is the 1.00x point",
+  "n": 4,
+  "claims": [
+    [
+      "0.25",
+      0.051741293532338306,
+      1
+    ],
+    [
+      "0.50",
+      0.05892758430071863,
+      53
+    ],
+    [
+      "0.75",
+      0.06014372581536761,
+      114
+    ],
+    [
+      "1.00",
+      0.06932006633499171,
+      191
+    ]
+  ],
+  "sha256": "a860f473634ab88fbac0dd15ec7d5d8ab2bcce3cfd0a42ad77e9a6959e2665ed",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "Level 2 Step 1b: [Q-1] qualifying-pair count and [Q-3] baseline recall measured by nested subsampling at a POOL AND INDEX FIXED to the 1x vocabulary, so p0(k) isolates data quantity from the vocabulary rule. Regime: [P-18] curriculum on bulk masked items -- the same regime as the 530 bar, and NOT Step 1's whole-deck certified-pair regime.",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}
