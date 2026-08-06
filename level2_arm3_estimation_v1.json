@@ -1,0 +1,1276 @@
+{
+  "verdict": "POSITIVE",
+  "delta_min": 0.05,
+  "claim": "recall@10 gain on certified-pair items with the synergy partner present in context",
+  "scope_limits": [
+    "lite-to-trained-arm: scalar residual on frozen towers, not edge-gated attention",
+    "lambda-hat allocation is confounded with the evaluation population: EDGE_EVENT is the relation the certified pairs were built from"
+  ],
+  "regime": "whole_deck",
+  "device": "NVIDIA GeForce RTX 4090",
+  "seed_policy": "16-seed (46-61), fresh",
+  "seeds": [
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61
+  ],
+  "rows": [
+    {
+      "seed": 46,
+      "lambda": [
+        0.4300799071788788,
+        0.06679406762123108,
+        0.041420090943574905
+      ],
+      "loss_arm2": 2.82912530397114,
+      "loss_arm3": 2.830507619339123,
+      "certified": {
+        "b": 12,
+        "c": 50,
+        "n_discordant": 62,
+        "n_items": 324,
+        "p_disc": 0.19135802469135801,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.22980242857500804
+      },
+      "bulk": {
+        "b": 396,
+        "c": 146,
+        "n_discordant": 542,
+        "n_items": 9045,
+        "p_disc": 0.05992260917634052,
+        "icc_disc": 0.06402161667332924,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.5716265971688914,
+        "n_eff": 5755.18384347373,
+        "p_disc_ucl": 0.0652783992211145
+      },
+      "net_certified": 0.11728395061728394,
+      "net_bulk": -0.027639579878385848,
+      "p0_arm2_bulk": {
+        "p0": 0.08236594803758983,
+        "k_hits": 745,
+        "n_items": 9045,
+        "icc_deck": 0.140673152316584,
+        "deff": 2.2660583708492563,
+        "n_eff": 3991.512361885975,
+        "p0_ucl": 0.08980959937480859
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.05472636815920398,
+        "k_hits": 495,
+        "n_items": 9045,
+        "icc_deck": 0.13142178065759452,
+        "deff": 2.1827960259183508,
+        "n_eff": 4143.767852149432,
+        "p0_ucl": 0.06083401572191903
+      }
+    },
+    {
+      "seed": 47,
+      "lambda": [
+        0.4274633526802063,
+        0.06652902811765671,
+        0.043280042707920074
+      ],
+      "loss_arm2": 2.81667731519331,
+      "loss_arm3": 2.8162504811035958,
+      "certified": {
+        "b": 12,
+        "c": 56,
+        "n_discordant": 68,
+        "n_items": 324,
+        "p_disc": 0.20987654320987653,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.24941464067826033
+      },
+      "bulk": {
+        "b": 377,
+        "c": 161,
+        "n_discordant": 538,
+        "n_items": 9045,
+        "p_disc": 0.05948037589828634,
+        "icc_disc": 0.06881406730521537,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.6144167107141842,
+        "n_eff": 5602.642700594124,
+        "p_disc_ucl": 0.06489368085416063
+      },
+      "net_certified": 0.13580246913580246,
+      "net_bulk": -0.023880597014925373,
+      "p0_arm2_bulk": {
+        "p0": 0.08512990602542841,
+        "k_hits": 770,
+        "n_items": 9045,
+        "icc_deck": 0.1489024038928975,
+        "deff": 2.3401216350360774,
+        "n_eff": 3865.1837001030735,
+        "p0_ucl": 0.0928067345854613
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.06124930901050304,
+        "k_hits": 554,
+        "n_items": 9045,
+        "icc_deck": 0.1165218114003078,
+        "deff": 2.04869630260277,
+        "n_eff": 4415.002842787759,
+        "p0_ucl": 0.06745818889224733
+      }
+    },
+    {
+      "seed": 48,
+      "lambda": [
+        0.43207627534866333,
+        0.06122462451457977,
+        0.0032049883157014847
+      ],
+      "loss_arm2": 2.804403961750499,
+      "loss_arm3": 2.7976998885472617,
+      "certified": {
+        "b": 11,
+        "c": 37,
+        "n_discordant": 48,
+        "n_items": 324,
+        "p_disc": 0.14814814814814814,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.18352100612261407
+      },
+      "bulk": {
+        "b": 355,
+        "c": 165,
+        "n_discordant": 520,
+        "n_items": 9045,
+        "p_disc": 0.05749032614704257,
+        "icc_disc": 0.057462526537837455,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.5130627781106145,
+        "n_eff": 5977.940988869368,
+        "p_disc_ucl": 0.06264556176160695
+      },
+      "net_certified": 0.08024691358024691,
+      "net_bulk": -0.021006080707573246,
+      "p0_arm2_bulk": {
+        "p0": 0.08546158098396904,
+        "k_hits": 773,
+        "n_items": 9045,
+        "icc_deck": 0.14008374360441653,
+        "deff": 2.2607536924397484,
+        "n_eff": 4000.8781276118866,
+        "p0_ucl": 0.09301468531812246
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.0644555002763958,
+        "k_hits": 583,
+        "n_items": 9045,
+        "icc_deck": 0.1344125616556691,
+        "deff": 2.2097130549010218,
+        "n_eff": 4093.2916515738043,
+        "p0_ucl": 0.0710609124175521
+      }
+    },
+    {
+      "seed": 49,
+      "lambda": [
+        0.44536978006362915,
+        0.08740344643592834,
+        0.02267320081591606
+      ],
+      "loss_arm2": 2.8261744829646327,
+      "loss_arm3": 2.824196137880024,
+      "certified": {
+        "b": 15,
+        "c": 55,
+        "n_discordant": 70,
+        "n_items": 324,
+        "p_disc": 0.21604938271604937,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.25592616552987385
+      },
+      "bulk": {
+        "b": 358,
+        "c": 141,
+        "n_discordant": 499,
+        "n_items": 9045,
+        "p_disc": 0.05516860143725815,
+        "icc_disc": 0.07475610355682219,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.667471071713712,
+        "n_eff": 5424.38195986463,
+        "p_disc_ucl": 0.06049279720365439
+      },
+      "net_certified": 0.12345679012345678,
+      "net_bulk": -0.023991155334438918,
+      "p0_arm2_bulk": {
+        "p0": 0.08700939745715865,
+        "k_hits": 787,
+        "n_items": 9045,
+        "icc_deck": 0.151266039974425,
+        "deff": 2.3613943597698253,
+        "n_eff": 3830.364023094242,
+        "p0_ucl": 0.09479464993839586
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.06301824212271974,
+        "k_hits": 570,
+        "n_items": 9045,
+        "icc_deck": 0.1273155499157082,
+        "deff": 2.145839949241374,
+        "n_eff": 4215.132635217137,
+        "p0_ucl": 0.06945925847727294
+      }
+    },
+    {
+      "seed": 50,
+      "lambda": [
+        0.4350719749927521,
+        0.04389156401157379,
+        0.01809597574174404
+      ],
+      "loss_arm2": 2.8451495275162815,
+      "loss_arm3": 2.844144154013249,
+      "certified": {
+        "b": 13,
+        "c": 50,
+        "n_discordant": 63,
+        "n_items": 324,
+        "p_disc": 0.19444444444444445,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.23307953992168395
+      },
+      "bulk": {
+        "b": 372,
+        "c": 145,
+        "n_discordant": 517,
+        "n_items": 9045,
+        "p_disc": 0.057158651188501934,
+        "icc_disc": 0.054832352217553504,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.4895788725988806,
+        "n_eff": 6072.186016051042,
+        "p_disc_ucl": 0.06225896785449079
+      },
+      "net_certified": 0.11419753086419752,
+      "net_bulk": -0.02509673852957435,
+      "p0_arm2_bulk": {
+        "p0": 0.08424543946932006,
+        "k_hits": 762,
+        "n_items": 9045,
+        "icc_deck": 0.13375897047266022,
+        "deff": 2.203830734253942,
+        "n_eff": 4104.217197543524,
+        "p0_ucl": 0.09165363925833565
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.05914870093974572,
+        "k_hits": 535,
+        "n_items": 9045,
+        "icc_deck": 0.13322301024934738,
+        "deff": 2.1990070922441265,
+        "n_eff": 4113.2200218460475,
+        "p0_ucl": 0.06549363274504569
+      }
+    },
+    {
+      "seed": 51,
+      "lambda": [
+        0.4177960753440857,
+        0.05703920125961304,
+        0.03253410384058952
+      ],
+      "loss_arm2": 2.8011572130939415,
+      "loss_arm3": 2.7994653404804697,
+      "certified": {
+        "b": 8,
+        "c": 56,
+        "n_discordant": 64,
+        "n_items": 324,
+        "p_disc": 0.19753086419753085,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.23635320960068773
+      },
+      "bulk": {
+        "b": 345,
+        "c": 175,
+        "n_discordant": 520,
+        "n_items": 9045,
+        "p_disc": 0.05749032614704257,
+        "icc_disc": 0.0654961943307424,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.5847925847269577,
+        "n_eff": 5707.371480134956,
+        "p_disc_ucl": 0.06277128127207583
+      },
+      "net_certified": 0.14814814814814814,
+      "net_bulk": -0.018794914317302378,
+      "p0_arm2_bulk": {
+        "p0": 0.08623548922056384,
+        "k_hits": 780,
+        "n_items": 9045,
+        "icc_deck": 0.13695207436348714,
+        "deff": 2.232568669271384,
+        "n_eff": 4051.3871418575022,
+        "p0_ucl": 0.09376858738537337
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.06744057490326147,
+        "k_hits": 610,
+        "n_items": 9045,
+        "icc_deck": 0.12097154286148225,
+        "deff": 2.08874388575334,
+        "n_eff": 4330.353789037075,
+        "p0_ucl": 0.07398303543636763
+      }
+    },
+    {
+      "seed": 52,
+      "lambda": [
+        0.4329114854335785,
+        0.06457757204771042,
+        0.030750377103686333
+      ],
+      "loss_arm2": 2.770679417409395,
+      "loss_arm3": 2.77279794216156,
+      "certified": {
+        "b": 17,
+        "c": 53,
+        "n_discordant": 70,
+        "n_items": 324,
+        "p_disc": 0.21604938271604937,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.25592616552987385
+      },
+      "bulk": {
+        "b": 357,
+        "c": 152,
+        "n_discordant": 509,
+        "n_items": 9045,
+        "p_disc": 0.05627418463239359,
+        "icc_disc": 0.06337365109602787,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.5658411394238096,
+        "n_eff": 5776.448052277087,
+        "p_disc_ucl": 0.061472476775853276
+      },
+      "net_certified": 0.1111111111111111,
+      "net_bulk": -0.022664455500276397,
+      "p0_arm2_bulk": {
+        "p0": 0.09021558872305141,
+        "k_hits": 816,
+        "n_items": 9045,
+        "icc_deck": 0.1582042194485408,
+        "deff": 2.423837975036867,
+        "n_eff": 3731.6850767891874,
+        "p0_ucl": 0.0982294849223968
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.06755113322277502,
+        "k_hits": 611,
+        "n_items": 9045,
+        "icc_deck": 0.1488193784582154,
+        "deff": 2.3393744061239388,
+        "n_eff": 3866.4182938491126,
+        "p0_ucl": 0.0744970784779739
+      }
+    },
+    {
+      "seed": 53,
+      "lambda": [
+        0.42349696159362793,
+        0.049400001764297485,
+        0.04936027154326439
+      ],
+      "loss_arm2": 2.820633612181011,
+      "loss_arm3": 2.816681790770146,
+      "certified": {
+        "b": 13,
+        "c": 57,
+        "n_discordant": 70,
+        "n_items": 324,
+        "p_disc": 0.21604938271604937,
+        "icc_disc": 0.010410167238125718,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.014390525299762,
+        "n_eff": 319.4036142088915,
+        "p_disc_ucl": 0.256227567254547
+      },
+      "bulk": {
+        "b": 360,
+        "c": 147,
+        "n_discordant": 507,
+        "n_items": 9045,
+        "p_disc": 0.0560530679933665,
+        "icc_disc": 0.04911266352845957,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.4385097751267728,
+        "n_eff": 6287.757063870409,
+        "p_disc_ucl": 0.06101828157470667
+      },
+      "net_certified": 0.13580246913580246,
+      "net_bulk": -0.023548922056384744,
+      "p0_arm2_bulk": {
+        "p0": 0.08313985627418463,
+        "k_hits": 752,
+        "n_items": 9045,
+        "icc_deck": 0.13767899296116426,
+        "deff": 2.2391109366504782,
+        "n_eff": 4039.549739116794,
+        "p0_ucl": 0.0905671650413199
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.05959093421779989,
+        "k_hits": 539,
+        "n_items": 9045,
+        "icc_deck": 0.12610685012617714,
+        "deff": 2.134961651135594,
+        "n_eff": 4236.610055824155,
+        "p0_ucl": 0.0658589735407846
+      }
+    },
+    {
+      "seed": 54,
+      "lambda": [
+        0.4247243106365204,
+        0.04336220398545265,
+        0.030297324061393738
+      ],
+      "loss_arm2": 2.7963584264119468,
+      "loss_arm3": 2.7970622045951976,
+      "certified": {
+        "b": 12,
+        "c": 53,
+        "n_discordant": 65,
+        "n_items": 324,
+        "p_disc": 0.2006172839506173,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.2396234977665314
+      },
+      "bulk": {
+        "b": 390,
+        "c": 165,
+        "n_discordant": 555,
+        "n_items": 9045,
+        "p_disc": 0.06135986733001658,
+        "icc_disc": 0.058795798946246376,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.524967100580426,
+        "n_eff": 5931.275498702453,
+        "p_disc_ucl": 0.06668819684806188
+      },
+      "net_certified": 0.12654320987654322,
+      "net_bulk": -0.024875621890547265,
+      "p0_arm2_bulk": {
+        "p0": 0.09054726368159204,
+        "k_hits": 819,
+        "n_items": 9045,
+        "icc_deck": 0.12483242261779273,
+        "deff": 2.1234918035601344,
+        "n_eff": 4259.493719182541,
+        "p0_ucl": 0.0980418418200506
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.06567164179104477,
+        "k_hits": 594,
+        "n_items": 9045,
+        "icc_deck": 0.1272810803813468,
+        "deff": 2.145529723432121,
+        "n_eff": 4215.742108448194,
+        "p0_ucl": 0.07222959141549326
+      }
+    },
+    {
+      "seed": 55,
+      "lambda": [
+        0.441580593585968,
+        0.05024799332022667,
+        0.021119190379977226
+      ],
+      "loss_arm2": 2.8144762390538265,
+      "loss_arm3": 2.812955565619887,
+      "certified": {
+        "b": 10,
+        "c": 53,
+        "n_discordant": 63,
+        "n_items": 324,
+        "p_disc": 0.19444444444444445,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.23307953992168395
+      },
+      "bulk": {
+        "b": 333,
+        "c": 149,
+        "n_discordant": 482,
+        "n_items": 9045,
+        "p_disc": 0.05328911000552792,
+        "icc_disc": 0.06156850287486026,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.5497236030561068,
+        "n_eff": 5836.524643596417,
+        "p_disc_ucl": 0.05833530435845955
+      },
+      "net_certified": 0.13271604938271606,
+      "net_bulk": -0.020342730790491984,
+      "p0_arm2_bulk": {
+        "p0": 0.07761194029850746,
+        "k_hits": 702,
+        "n_items": 9045,
+        "icc_deck": 0.1396773151050014,
+        "deff": 2.2570958359450124,
+        "n_eff": 4007.3619630834123,
+        "p0_ucl": 0.0848525642082841
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.05726920950801548,
+        "k_hits": 518,
+        "n_items": 9045,
+        "icc_deck": 0.11820583514547862,
+        "deff": 2.0638525163093075,
+        "n_eff": 4382.58060036904,
+        "p0_ucl": 0.0633202371349543
+      }
+    },
+    {
+      "seed": 56,
+      "lambda": [
+        0.4103713035583496,
+        0.06363912671804428,
+        0.026075182482600212
+      ],
+      "loss_arm2": 2.8165648255431863,
+      "loss_arm3": 2.816919728329307,
+      "certified": {
+        "b": 10,
+        "c": 47,
+        "n_discordant": 57,
+        "n_items": 324,
+        "p_disc": 0.17592592592592593,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.213362962469852
+      },
+      "bulk": {
+        "b": 380,
+        "c": 138,
+        "n_discordant": 518,
+        "n_items": 9045,
+        "p_disc": 0.05726920950801548,
+        "icc_disc": 0.059426398438215636,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.5305975026305663,
+        "n_eff": 5909.456917612098,
+        "p_disc_ucl": 0.06244653743488781
+      },
+      "net_certified": 0.11419753086419752,
+      "net_bulk": -0.0267551133222775,
+      "p0_arm2_bulk": {
+        "p0": 0.0797125483692648,
+        "k_hits": 721,
+        "n_items": 9045,
+        "icc_deck": 0.12796039816028562,
+        "deff": 2.1516435834425707,
+        "n_eff": 4203.763146277344,
+        "p0_ucl": 0.08685718875526871
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.052957435046987286,
+        "k_hits": 479,
+        "n_items": 9045,
+        "icc_deck": 0.10683813781958591,
+        "deff": 1.9615432403762734,
+        "n_eff": 4611.165236543519,
+        "p0_ucl": 0.05864894944293401
+      }
+    },
+    {
+      "seed": 57,
+      "lambda": [
+        0.40851739048957825,
+        0.06980068236589432,
+        0.05158757045865059
+      ],
+      "loss_arm2": 2.8134769724126447,
+      "loss_arm3": 2.813826713645667,
+      "certified": {
+        "b": 9,
+        "c": 42,
+        "n_discordant": 51,
+        "n_items": 324,
+        "p_disc": 0.1574074074074074,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.19350709771157867
+      },
+      "bulk": {
+        "b": 325,
+        "c": 162,
+        "n_discordant": 487,
+        "n_items": 9045,
+        "p_disc": 0.053841901603095633,
+        "icc_disc": 0.051330720811694874,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.4583140319235193,
+        "n_eff": 6202.367804189353,
+        "p_disc_ucl": 0.05875343182744968
+      },
+      "net_certified": 0.10185185185185185,
+      "net_bulk": -0.01802100608070757,
+      "p0_arm2_bulk": {
+        "p0": 0.08037589828634605,
+        "k_hits": 727,
+        "n_items": 9045,
+        "icc_deck": 0.13409079346389255,
+        "deff": 2.206817141175033,
+        "n_eff": 4098.6631068054585,
+        "p0_ucl": 0.08764101718826489
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.062354892205638474,
+        "k_hits": 564,
+        "n_items": 9045,
+        "icc_deck": 0.12878523401649128,
+        "deff": 2.1590671061484215,
+        "n_eff": 4189.309343022438,
+        "p0_ucl": 0.06878669700504637
+      }
+    },
+    {
+      "seed": 58,
+      "lambda": [
+        0.43523523211479187,
+        0.07854246348142624,
+        0.0351131297647953
+      ],
+      "loss_arm2": 2.814429762070639,
+      "loss_arm3": 2.8115056962297675,
+      "certified": {
+        "b": 10,
+        "c": 43,
+        "n_discordant": 53,
+        "n_items": 324,
+        "p_disc": 0.16358024691358025,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.20014229863977614
+      },
+      "bulk": {
+        "b": 373,
+        "c": 160,
+        "n_discordant": 533,
+        "n_items": 9045,
+        "p_disc": 0.05892758430071863,
+        "icc_disc": 0.057784800782961665,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.515940251996279,
+        "n_eff": 5966.593992137232,
+        "p_disc_ucl": 0.06414492832937263
+      },
+      "net_certified": 0.10185185185185185,
+      "net_bulk": -0.023548922056384744,
+      "p0_arm2_bulk": {
+        "p0": 0.08059701492537313,
+        "k_hits": 729,
+        "n_items": 9045,
+        "icc_deck": 0.14434957529078934,
+        "deff": 2.299146177617104,
+        "n_eff": 3934.069128816541,
+        "p0_ucl": 0.08802730705042133
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.05704809286898839,
+        "k_hits": 516,
+        "n_items": 9045,
+        "icc_deck": 0.12280088038685302,
+        "deff": 2.105207923481677,
+        "n_eff": 4296.48772413939,
+        "p0_ucl": 0.06315186273074617
+      }
+    },
+    {
+      "seed": 59,
+      "lambda": [
+        0.4301542341709137,
+        0.06097398325800896,
+        0.038049060851335526
+      ],
+      "loss_arm2": 2.7887390224557174,
+      "loss_arm3": 2.7858921895947373,
+      "certified": {
+        "b": 12,
+        "c": 49,
+        "n_discordant": 61,
+        "n_items": 324,
+        "p_disc": 0.1882716049382716,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.22652181296258506
+      },
+      "bulk": {
+        "b": 369,
+        "c": 136,
+        "n_discordant": 505,
+        "n_items": 9045,
+        "p_disc": 0.05583195135433942,
+        "icc_disc": 0.0720482855235699,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.6432939126769677,
+        "n_eff": 5504.188830874122,
+        "p_disc_ucl": 0.06114393583743723
+      },
+      "net_certified": 0.11419753086419752,
+      "net_bulk": -0.025760088446655612,
+      "p0_arm2_bulk": {
+        "p0": 0.08103924820342731,
+        "k_hits": 733,
+        "n_items": 9045,
+        "icc_deck": 0.13251026240126673,
+        "deff": 2.1925923616114007,
+        "n_eff": 4125.2538129579925,
+        "p0_ucl": 0.08830567412915999
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.055279159756771695,
+        "k_hits": 500,
+        "n_items": 9045,
+        "icc_deck": 0.10516024644955195,
+        "deff": 1.9464422180459675,
+        "n_eff": 4646.9398968751675,
+        "p0_ucl": 0.06105652041193889
+      }
+    },
+    {
+      "seed": 60,
+      "lambda": [
+        0.3929441571235657,
+        0.08737529069185257,
+        0.021366463974118233
+      ],
+      "loss_arm2": 2.77351138675422,
+      "loss_arm3": 2.7735302448272705,
+      "certified": {
+        "b": 12,
+        "c": 30,
+        "n_discordant": 42,
+        "n_items": 324,
+        "p_disc": 0.12962962962962962,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.16341729645112058
+      },
+      "bulk": {
+        "b": 342,
+        "c": 152,
+        "n_discordant": 494,
+        "n_items": 9045,
+        "p_disc": 0.054615809839690437,
+        "icc_disc": 0.04527321154631855,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.4042286528186114,
+        "n_eff": 6441.258680945297,
+        "p_disc_ucl": 0.059462572745861274
+      },
+      "net_certified": 0.05555555555555555,
+      "net_bulk": -0.021006080707573246,
+      "p0_arm2_bulk": {
+        "p0": 0.08977335544499723,
+        "k_hits": 812,
+        "n_items": 9045,
+        "icc_deck": 0.12265466058124326,
+        "deff": 2.1038919452311893,
+        "n_eff": 4299.17516462856,
+        "p0_ucl": 0.09720479859902247
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.06876727473742399,
+        "k_hits": 622,
+        "n_items": 9045,
+        "icc_deck": 0.12619816573310108,
+        "deff": 2.13578349159791,
+        "n_eff": 4234.979826177458,
+        "p0_ucl": 0.07544267073390339
+      }
+    },
+    {
+      "seed": 61,
+      "lambda": [
+        0.4301503002643585,
+        0.06047753989696503,
+        0.033607907593250275
+      ],
+      "loss_arm2": 2.782537682014599,
+      "loss_arm3": 2.7799453045192517,
+      "certified": {
+        "b": 9,
+        "c": 58,
+        "n_discordant": 67,
+        "n_items": 324,
+        "p_disc": 0.20679012345679013,
+        "icc_disc": 0.0,
+        "mbar": 2.3823529411764706,
+        "clusters": 136,
+        "deff": 1.0,
+        "n_eff": 324.0,
+        "p_disc_ucl": 0.24615415871052834
+      },
+      "bulk": {
+        "b": 375,
+        "c": 152,
+        "n_discordant": 527,
+        "n_items": 9045,
+        "p_disc": 0.05826423438363737,
+        "icc_disc": 0.06813055888549673,
+        "mbar": 9.928649835345773,
+        "clusters": 911,
+        "deff": 1.6083139033750058,
+        "n_eff": 5623.902138145606,
+        "p_disc_ucl": 0.06361755812165817
+      },
+      "net_certified": 0.15123456790123457,
+      "net_bulk": -0.024654505251520176,
+      "p0_arm2_bulk": {
+        "p0": 0.08911000552791598,
+        "k_hits": 806,
+        "n_items": 9045,
+        "icc_deck": 0.1473546524296109,
+        "deff": 2.3261918718664982,
+        "n_eff": 3888.3292944972936,
+        "p0_ucl": 0.09691375022555644
+      },
+      "p0_arm3_bulk": {
+        "p0": 0.0644555002763958,
+        "k_hits": 583,
+        "n_items": 9045,
+        "icc_deck": 0.13294162885937774,
+        "deff": 2.1964746597344,
+        "n_eff": 4117.962372073863,
+        "p0_ucl": 0.07104021018315602
+      }
+    }
+  ],
+  "estimate": {
+    "S": 16,
+    "delta_hat": 0.11651234567901235,
+    "s_seed": 0.024315555784555333,
+    "se_item": 0.023194738905217366,
+    "se_run": 0.006078888946138833,
+    "se_total": 0.02397809007616522,
+    "satterthwaite_nu": 334.8752177296048,
+    "t_seed": 2.131449545559323,
+    "t_satt": 1.9670732671814117,
+    "b_bar": 11.5625,
+    "c_bar": 49.3125,
+    "n_items": 324,
+    "run_share_of_variance": 0.06427161963228616,
+    "intervals": {
+      "component_t": {
+        "half_width": 0.0472712278189116,
+        "lo": 0.06924111786010076,
+        "hi": 0.16378357349792394,
+        "clears": true
+      },
+      "satterthwaite": {
+        "half_width": 0.047166659986892505,
+        "lo": 0.06934568569211985,
+        "hi": 0.16367900566590485,
+        "clears": true
+      },
+      "plug_in_z": {
+        "half_width": 0.046996192967341116,
+        "lo": 0.06951615271167123,
+        "hi": 0.16350853864635345,
+        "clears": true
+      }
+    }
+  },
+  "primary_estimator": "component_t",
+  "motivating_observation": {
+    "artifact": "level2_arm3_lite_v1.json",
+    "seeds": [
+      42,
+      43,
+      44,
+      45
+    ],
+    "nets": [
+      0.09876543209876543,
+      0.11419753086419752,
+      0.07407407407407407,
+      0.11419753086419752
+    ],
+    "mean": 0.10030864197530864,
+    "status": "EXCLUDED from the estimate per A52.2"
+  },
+  "registered_expectation": "delta_hat in [0.080, 0.120], POSITIVE by a margin under 0.01, NEGATIVE entirely live",
+  "expectation_hit": true,
+  "adjacency": {
+    "triples": 488331,
+    "triples_placed": 488331,
+    "nnz_per_kind": [
+      562836,
+      241538,
+      151266
+    ],
+    "n_unprofiled_pool_cards": 149,
+    "unprofiled_pool_cards": [
+      "Agadeem's Awakening // Agadeem, the Undercrypt",
+      "Badlands",
+      "Bala Ged Recovery // Bala Ged Sanctuary",
+      "Barkchannel Pathway // Tidechannel Pathway",
+      "Bayou",
+      "Beanstalk Giant // Fertile Footsteps",
+      "Beast",
+      "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+      "Blightstep Pathway // Searstep Pathway",
+      "Bloodline Keeper // Lord of Lineage",
+      "Bloodsoaked Insight // Sanguine Morass",
+      "Boggart Trawler // Boggart Bog",
+      "Brain Freeze",
+      "Branchloft Pathway // Boulderloft Pathway",
+      "Brass's Tunnel-Grinder // Tecutlan, the Searing Rift",
+      "Brazen Borrower // Petty Theft",
+      "Bridgeworks Battle // Tanglespan Bridgeworks",
+      "Brightcap Badger // Fungus Frolic",
+      "Brightclimb Pathway // Grimclimb Pathway",
+      "Cabal Ritual",
+      "Capsize",
+      "City of Traitors",
+      "Clearwater Pathway // Murkwater Pathway",
+      "Clue",
+      "Commit // Memory",
+      "Copy",
+      "Cragcrown Pathway // Timbercrown Pathway",
+      "Dance of the Dead",
+      "Darkbore Pathway // Slitherbore Pathway",
+      "Demonic Consultation",
+      "Disciple of Freyalise // Garden of Freyalise",
+      "Dollmaker's Shop // Porcelain Gallery",
+      "Dowsing Dagger // Lost Vale",
+      "Dusk // Dawn",
+      "Elesh Norn // The Argent Etchings",
+      "Emeria's Call // Emeria, Shattered Skyclave",
+      "Emeritus of Woe // Demonic Tutor",
+      "Esika, God of the Tree // The Prismatic Bridge",
+      "Etali, Primal Conqueror // Etali, Primal Sickness",
+      "Expansion // Explosion",
+      "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki",
+      "Fell the Profane // Fell Mire",
+      "Food",
+      "Funeral Room // Awakening Hall",
+      "Glacial Chasm",
+      "Glasspool Mimic // Glasspool Shore",
+      "Glasswing Grace // Age-Graced Chapel",
+      "Grafted Exoskeleton",
+      "Grave Researcher // Reanimate",
+      "Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun",
+      "Hagra Mauling // Hagra Broodpit",
+      "Halvar, God of Battle // Sword of the Realms",
+      "Heliod, the Radiant Dawn // Heliod, the Warped Eclipse",
+      "Hengegate Pathway // Mistgate Pathway",
+      "Hydroelectric Specimen // Hydroelectric Laboratory",
+      "Invasion of Ikoria // Zilortha, Apex of Ikoria",
+      "Ishgard, the Holy See // Faith & Grief",
+      "Journey to Eternity // Atzal, Cave of Eternity",
+      "Jwari Disruption // Jwari Ruins",
+      "Kabira Takedown // Kabira Plateau",
+      "Kazuul's Fury // Kazuul's Cliffs",
+      "Kellan, the Fae-Blooded // Birthright Boon",
+      "Khalni Ambush // Khalni Territory",
+      "Legion Leadership // Legion Stronghold",
+      "Legion's Landing // Adanto, the First Fort",
+      "Library of Leng",
+      "Lindblum, Industrial Regency // Mage Siege",
+      "Lion's Eye Diamond",
+      "Lotus Petal",
+      "Malakir Rebirth // Malakir Mire",
+      "Matzalantli, the Great Door // The Core",
+      "Memnite",
+      "Memory Jar",
+      "Midgar, City of Mako // Reactor Raid",
+      "Monster Manual // Zoological Study",
+      "Mox Diamond",
+      "Murderous Rider // Swift End",
+      "Needleverge Pathway // Pillarverge Pathway",
+      "Ojer Axonil, Deepest Might // Temple of Power",
+      "Ojer Kaslem, Deepest Growth // Temple of Cultivation",
+      "Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time",
+      "Ojer Taq, Deepest Foundation // Temple of Civilization",
+      "Ondu Inversion // Ondu Skyruins",
+      "Phyrexian Walker",
+      "Pinnacle Monk // Mystic Peak",
+      "Plague Myr",
+      "Plateau",
+      "Primal Amulet // Primal Wellspring",
+      "Razorgrass Ambush // Razorgrass Field",
+      "Revitalizing Repast // Old-Growth Grove",
+      "Riverglide Pathway // Lavaglide Pathway",
+      "Rona, Herald of Invasion // Rona, Tolarian Obliterator",
+      "Savannah",
+      "Saw in Half",
+      "Scheming Silvertongue // Sign in Blood",
+      "Scrubland",
+      "Sea Gate Restoration // Sea Gate, Reborn",
+      "Search for Azcanta // Azcanta, the Sunken Ruin",
+      "Sejiri Shelter // Sejiri Glacier",
+      "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel",
+      "Shadow Rift",
+      "Shapeshifter",
+      "Shatterskull Smashing // Shatterskull, the Hammer Pass",
+      "Sheoldred // The True Scriptures",
+      "Silundi Vision // Silundi Isle",
+      "Sink into Stupor // Soporific Springs",
+      "Soldier",
+      "Spawning Pit",
+      "Spikefield Hazard // Spikefield Cave",
+      "Spirit",
+      "Strength of the Harvest // Haven of the Harvest",
+      "Strip Mine",
+      "Studious First-Year // Rampant Growth",
+      "Stump Stomp // Burnwillow Clearing",
+      "Sundering Eruption // Volcanic Fissure",
+      "Survival of the Fittest",
+      "Taiga",
+      "Tangled Florahedron // Tangled Vale",
+      "Tergrid, God of Fright // Tergrid's Lantern",
+      "Thaumatic Compass // Spires of Orazca",
+      "Thousand Moons Smithy // Barracks of the Thousand",
+      "Treasure",
+      "Triumph of the Hordes",
+      "Tropical Island",
+      "Tundra",
+      "Turntimber Symbiosis // Turntimber, Serpentine Wood",
+      "Underground Sea",
+      "Unholy Annex // Ritual Chamber",
+      "Urabrask // The Great Work",
+      "Urza's Bauble",
+      "Valakut Awakening // Valakut Stoneforge",
+      "Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal",
+      "Virtue of Knowledge // Vantress Visions",
+      "Virtue of Loyalty // Ardenvale Fealty",
+      "Virtue of Persistence // Locthwain Scorn",
+      "Volcanic Island",
+      "Volrath's Stronghold",
+      "Vorinclex // The Grand Evolution",
+      "Walk-In Closet // Forgotten Cellar",
+      "Wandering Archaic // Explore the Vastlands",
+      "Waterlogged Teachings // Inundated Archive",
+      "Wear // Tear",
+      "Westvale Abbey // Ormendahl, Profane Prince",
+      "Wheel of Fortune",
+      "Winds of Change",
+      "Witch Enchanter // Witch-Blessed Meadow",
+      "Yavimaya Hollow",
+      "Yawgmoth's Will",
+      "Zombie Master"
+    ],
+    "sha256": "a1d4d418cc2f821c42d50aae6c93f6dcba81a311d0703d9fa590d2de0f189154",
+    "kinds": [
+      "event",
+      "resource",
+      "enable"
+    ],
+    "reading": "A33.1 symmetric closure, binary"
+  },
+  "lambda0_identity": {
+    "loss_base": 3.8257429599761963,
+    "loss_residual0": 3.8257429599761963,
+    "delta_loss": 0.0,
+    "delta_grad": 0.0,
+    "tol": 1e-06,
+    "probe_lambda": 0.5,
+    "loss_at_probe": 3.8303322792053223,
+    "delta_loss_at_probe": 0.0045893192291259766,
+    "nonzero_residual_cells": 779,
+    "residual_cells": 1024
+  },
+  "controls": {
+    "pool": 3356,
+    "index": 4461,
+    "items": 9045,
+    "incidence_items": 346,
+    "incidence_clusters": 149
+  },
+  "certified_items": 324,
+  "certified_exclusions": 22,
+  "elapsed_min": 29.63400193452835,
+  "n": 16,
+  "claims": [
+    [
+      46,
+      0.11728395061728394,
+      12,
+      50
+    ],
+    [
+      47,
+      0.13580246913580246,
+      12,
+      56
+    ],
+    [
+      48,
+      0.08024691358024691,
+      11,
+      37
+    ],
+    [
+      49,
+      0.12345679012345678,
+      15,
+      55
+    ],
+    [
+      50,
+      0.11419753086419752,
+      13,
+      50
+    ],
+    [
+      51,
+      0.14814814814814814,
+      8,
+      56
+    ],
+    [
+      52,
+      0.1111111111111111,
+      17,
+      53
+    ],
+    [
+      53,
+      0.13580246913580246,
+      13,
+      57
+    ],
+    [
+      54,
+      0.12654320987654322,
+      12,
+      53
+    ],
+    [
+      55,
+      0.13271604938271606,
+      10,
+      53
+    ],
+    [
+      56,
+      0.11419753086419752,
+      10,
+      47
+    ],
+    [
+      57,
+      0.10185185185185185,
+      9,
+      42
+    ],
+    [
+      58,
+      0.10185185185185185,
+      10,
+      43
+    ],
+    [
+      59,
+      0.11419753086419752,
+      12,
+      49
+    ],
+    [
+      60,
+      0.05555555555555555,
+      12,
+      30
+    ],
+    [
+      61,
+      0.15123456790123457,
+      9,
+      58
+    ]
+  ],
+  "sha256": "5acc0101919002b65663c1c2e8bc018312539013c6673ada7d4b6492c50515ec",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "Amendment 17 (A50-A57): the REGISTERED ESTIMATION of arm-3-lite's effect magnitude on certified-pair items WITH THE SYNERGY PARTNER PRESENT IN CONTEXT (A50 -- the conditional is part of the claim). S = 16 FRESH seeds 46-61; seeds 42-45 are the motivating observation and are EXCLUDED from the estimate per A52.2, because including the draws that prompted the registration would put study-level selection inside it at ~0.005 against a margin of 0.0054. Item SE is the EXACT difference-of-correlated-proportions form and does NOT shrink with S. Primary estimator is the component-wise t, fixed by A18's exit-asymmetry before the run; Satterthwaite and plug-in z are published as the audit that it was not chosen for where it lands. This is an ESTIMATION with the observed direction disclosed as known (A44/A54.1), NOT a test of sign, and it does not re-score [Q-6].",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}

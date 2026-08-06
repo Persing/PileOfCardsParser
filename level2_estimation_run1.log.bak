@@ -1,0 +1,115 @@
+torch 2.6.0+cu124  cuda 12.4  device NVIDIA GeForce RTX 4090
+A52: S = 16 FRESH seeds 46-61; seeds 42-45 EXCLUDED from the estimate
+
+A12 condition 1 -- positive controls (model-independent):
+    ok  pool                 3356
+    ok  index                4461
+    ok  items                9045
+    ok  incidence_items      346
+    ok  incidence_clusters   149
+  all controls reproduce exactly
+
+adjacency: 488,331 directed triples  sha256 a1d4d418cc2f821c...
+A33 lambda=0 identity control: PASS both sides  (side 1 0.0e+00, side 2 4.59e-03 over 779/1024 cells)
+
+A35 primary readout: 324 certified items over 136 pair clusters (22 [Q-7].6 exclusions)
+A56 rule: POSITIVE iff the component-t lower bound > 0.05
+
+=== seed 46  [1/16] ===
+  lambda ['0.4301', '0.0668', '0.0414']  b  12 (loses) c  50 (gains) of 324  ->  net +0.11728
+  bulk net -0.02764   [1.9 min elapsed, ~28 min left]
+=== seed 47  [2/16] ===
+  lambda ['0.4275', '0.0665', '0.0433']  b  13 (loses) c  55 (gains) of 324  ->  net +0.12963
+  bulk net -0.02278   [3.7 min elapsed, ~26 min left]
+=== seed 48  [3/16] ===
+  lambda ['0.4321', '0.0612', '0.0032']  b  11 (loses) c  37 (gains) of 324  ->  net +0.08025
+  bulk net -0.01946   [5.5 min elapsed, ~24 min left]
+=== seed 49  [4/16] ===
+  lambda ['0.4454', '0.0874', '0.0227']  b  13 (loses) c  59 (gains) of 324  ->  net +0.14198
+  bulk net -0.02112   [7.4 min elapsed, ~22 min left]
+=== seed 50  [5/16] ===
+  lambda ['0.4351', '0.0439', '0.0181']  b  16 (loses) c  51 (gains) of 324  ->  net +0.10802
+  bulk net -0.02598   [9.2 min elapsed, ~20 min left]
+=== seed 51  [6/16] ===
+  lambda ['0.4178', '0.0570', '0.0325']  b   7 (loses) c  56 (gains) of 324  ->  net +0.15123
+  bulk net -0.01957   [11.0 min elapsed, ~18 min left]
+=== seed 52  [7/16] ===
+  lambda ['0.4329', '0.0646', '0.0308']  b  13 (loses) c  54 (gains) of 324  ->  net +0.12654
+  bulk net -0.02477   [12.9 min elapsed, ~17 min left]
+=== seed 53  [8/16] ===
+  lambda ['0.4235', '0.0494', '0.0494']  b  13 (loses) c  57 (gains) of 324  ->  net +0.13580
+  bulk net -0.02300   [14.7 min elapsed, ~15 min left]
+=== seed 54  [9/16] ===
+  lambda ['0.4247', '0.0434', '0.0303']  b  12 (loses) c  48 (gains) of 324  ->  net +0.11111
+  bulk net -0.02255   [16.5 min elapsed, ~13 min left]
+=== seed 55  [10/16] ===
+  lambda ['0.4416', '0.0502', '0.0211']  b  10 (loses) c  56 (gains) of 324  ->  net +0.14198
+  bulk net -0.02078   [18.4 min elapsed, ~11 min left]
+=== seed 56  [11/16] ===
+  lambda ['0.4104', '0.0636', '0.0261']  b  10 (loses) c  46 (gains) of 324  ->  net +0.11111
+  bulk net -0.02631   [20.2 min elapsed, ~9 min left]
+=== seed 57  [12/16] ===
+  lambda ['0.4085', '0.0698', '0.0516']  b   7 (loses) c  43 (gains) of 324  ->  net +0.11111
+  bulk net -0.01990   [22.0 min elapsed, ~7 min left]
+=== seed 58  [13/16] ===
+  lambda ['0.4352', '0.0785', '0.0351']  b  11 (loses) c  48 (gains) of 324  ->  net +0.11420
+  bulk net -0.02399   [23.9 min elapsed, ~6 min left]
+=== seed 59  [14/16] ===
+  lambda ['0.4302', '0.0610', '0.0380']  b  11 (loses) c  49 (gains) of 324  ->  net +0.11728
+  bulk net -0.02609   [25.7 min elapsed, ~4 min left]
+=== seed 60  [15/16] ===
+  lambda ['0.3929', '0.0874', '0.0214']  b  12 (loses) c  32 (gains) of 324  ->  net +0.06173
+  bulk net -0.01647   [27.6 min elapsed, ~2 min left]
+=== seed 61  [16/16] ===
+  lambda ['0.4302', '0.0605', '0.0336']  b  11 (loses) c  57 (gains) of 324  ->  net +0.14198
+  bulk net -0.02255   [29.4 min elapsed, ~0 min left]
+
+============================================================================
+AMENDMENT 17 -- REGISTERED ESTIMATION OF ARM-3-LITE'S EFFECT
+============================================================================
+  claim: recall@10 gain on certified-pair items WITH THE SYNERGY
+         PARTNER PRESENT IN CONTEXT   (A50; the conditional is
+         part of the claim, not a caveat)
+
+  delta_hat        +0.11883   over S = 16 fresh seeds 46-61
+  per-seed range   +0.06173 .. +0.15123
+  s_seed           0.02337  on 15 df
+  SE_item (exact)  0.02324   b_bar 11.38 c_bar 49.88 n 324
+  SE_run           0.00584   (5.9% of total variance)
+
+  estimator                                 95% interval    LB vs 0.05
+  component-wise t_15  PRIMARY[+0.07161, +0.16604]              CLEARS
+  Satterthwaite (nu=336)      [+0.07170, +0.16596]              CLEARS
+  plug-in z                   [+0.07187, +0.16579]              CLEARS
+
+  A52.2 motivating observation (seeds 42-45, EXCLUDED): +0.10031
+         drift from motivating: +0.01852
+  A56 registered expectation delta_hat in [0.080, 0.120]: HIT
+
+  A56 VERDICT: POSITIVE
+============================================================================
+Traceback (most recent call last):
+  File "C:\Users\nick\PycharmProjects\PileOfCardsParser\.claude\worktrees\subgoal-interaction-signal-a1a65a\level2_arm3_estimation.py", line 328, in <module>
+    sys.exit(main(sys.argv[1:]))
+  File "C:\Users\nick\PycharmProjects\PileOfCardsParser\.claude\worktrees\subgoal-interaction-signal-a1a65a\level2_arm3_estimation.py", line 285, in main
+    GA.publish_derived(
+  File "C:\Users\nick\PycharmProjects\PileOfCardsParser\.claude\worktrees\subgoal-interaction-signal-a1a65a\gate_artifacts.py", line 196, in publish_derived
+    _write_lf(path, doc)
+  File "C:\Users\nick\PycharmProjects\PileOfCardsParser\.claude\worktrees\subgoal-interaction-signal-a1a65a\gate_artifacts.py", line 173, in _write_lf
+    json.dump(doc, f, indent=2)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.10_3.10.3056.0_x64__qbz5n2kfra8p0\lib\json\__init__.py", line 179, in dump
+    for chunk in iterable:
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.10_3.10.3056.0_x64__qbz5n2kfra8p0\lib\json\encoder.py", line 431, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.10_3.10.3056.0_x64__qbz5n2kfra8p0\lib\json\encoder.py", line 405, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.10_3.10.3056.0_x64__qbz5n2kfra8p0\lib\json\encoder.py", line 405, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.10_3.10.3056.0_x64__qbz5n2kfra8p0\lib\json\encoder.py", line 405, in _iterencode_dict
+    yield from chunks
+  [Previous line repeated 1 more time]
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.10_3.10.3056.0_x64__qbz5n2kfra8p0\lib\json\encoder.py", line 438, in _iterencode
+    o = _default(o)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.10_3.10.3056.0_x64__qbz5n2kfra8p0\lib\json\encoder.py", line 179, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+TypeError: Object of type bool is not JSON serializable

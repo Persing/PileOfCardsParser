@@ -243,7 +243,8 @@ def verify_all():
                    # rebuild-instead-of-store, which is exactly why §1 forbids
                    # re-deriving from the recipe.
                    ('level2_arm3_adjacency_v1.json', 'edges'),
-                   ('level2_arm3_lite_v1.json', 'claims')):
+                   ('level2_arm3_lite_v1.json', 'claims'),
+                   ('level2_arm3_estimation_v1.json', 'claims')):
         try:
             load_derived(n, key)
             rows.append((n, 'content', 'OK'))
