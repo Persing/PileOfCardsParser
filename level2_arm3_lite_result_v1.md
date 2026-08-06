@@ -4,12 +4,20 @@ Run 2026-08-06 under Amendment 12 (A33–A38), registered at `2c4ef52`/`0a5452e`
 
 ## Result
 
-| seed | λ (event, resource, enable) | certified p_disc | b / c | bulk p_disc | b / c |
-|---|---|---|---|---|---|
-| 42 | 0.4044, 0.0639, 0.0547 | 0.1605 | 10 / 42 | 0.0531 | 336 / 144 |
-| 43 | 0.4256, 0.0847, 0.0558 | 0.1821 | 11 / 48 | 0.0540 | 343 / 145 |
-| 44 | 0.4073, 0.0630, 0.0025 | 0.1420 | 11 / 35 | 0.0488 | 311 / 130 |
-| 45 | 0.4142, 0.0930, 0.0270 | 0.2006 | 14 / 51 | 0.0561 | 358 / 149 |
+**Denomination of `b` and `c`, stated before any number that uses them** — the symbols are not self-describing and the sign of the arm-3 effect rides on them:
+
+> **`b` = arm-2 hit ∧ arm-3 miss — items arm 3 LOSES.**
+> **`c` = arm-2 miss ∧ arm-3 hit — items arm 3 GAINS.**
+> So **`c` > `b` is FAVOURABLE to arm 3**, and net effect = `(c − b)/n`.
+
+*Verified, not asserted.* `(c − b)/n` from `discordance()` equals `p0_arm3 − p0_arm2` from `p0_readout()` — two code paths that never touch each other — to **3e-18 at every seed** on the bulk population, where both are negative.
+
+| seed | λ (event, resource, enable) | certified p_disc | b loses / c gains | net | bulk p_disc | b loses / c gains | net |
+|---|---|---|---|---|---|---|---|
+| 42 | 0.4044, 0.0639, 0.0547 | 0.1605 | 10 / 42 | **+0.0988** | 0.0531 | 336 / 144 | −0.0212 |
+| 43 | 0.4256, 0.0847, 0.0558 | 0.1821 | 11 / 48 | **+0.1142** | 0.0540 | 343 / 145 | −0.0219 |
+| 44 | 0.4073, 0.0630, 0.0025 | 0.1420 | 11 / 35 | **+0.0741** | 0.0488 | 311 / 130 | −0.0200 |
+| 45 | 0.4142, 0.0930, 0.0270 | 0.2006 | 14 / 51 | **+0.1142** | 0.0561 | 358 / 149 | −0.0231 |
 
 > ## **certified `p_disc` = 0.17130 (sd 0.02551), UCL 0.20833. The registered expectation MISSED. A37 VERDICT: INSUFFICIENT.**
 
@@ -48,10 +56,10 @@ This is A35.2's reasoning vindicated by the arithmetic: `p_disc` is the discorda
 
 ## The residual helps where the detector says it should, and hurts elsewhere
 
-A36.2 required `b` and `c` reported separately rather than only their sum, and that is where the mechanism shows:
+A36.2 required `b` and `c` reported separately rather than only their sum, and that is where the mechanism shows. **Read under the denomination fixed at the top: `c` = gains, `b` = losses, so `c` > `b` favours arm 3.**
 
-- **certified pairs: c ≫ b** (42 vs 10, 48 vs 11, 35 vs 11, 51 vs 14). Arm 3 hits where arm 2 misses.
-- **bulk items: b ≫ c** (336 vs 144, and alike at every seed). Arm 3 misses where arm 2 hits.
+- **certified pairs: c ≫ b** (42 vs 10, 48 vs 11, 35 vs 11, 51 vs 14) — **arm 3 GAINS, net +0.1003** averaged over seeds.
+- **bulk items: b ≫ c** (336 vs 144, and alike at every seed) — **arm 3 LOSES, net −0.0216.**
 - **arm 3's bulk p₀ᵁᶜᴸ is *lower* than arm 2's at every seed** (0.0753 / 0.0674 / 0.0669 / 0.0647 against 0.0973 / 0.0903 / 0.0880 / 0.0891).
 
 The adjacency term buys recall precisely on the pairs the detector certifies and pays for it on the average masked card. **λ̂ is stable across seeds and concentrated on `EDGE_EVENT`** (0.404–0.426, against 0.063–0.093 for resource and 0.003–0.056 for enable), which is the relation the certified pairs were built from.

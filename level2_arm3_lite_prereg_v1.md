@@ -208,9 +208,62 @@ A33's λ=0 identity passed at **0.0 / 0.0 exactly** on side 1, and side 2 confir
 
 ---
 
+## AMENDMENT 14 — the missed prediction has a mechanism, and it is the house error class
+
+**Post-measurement, labelled as such.** Diagnosis contributed by the Level-1 reviewer, who authored the prediction it convicts.
+
+### A43 — the 0.06–0.12 window was priced on one population and consumed on another
+
+A37's registered expectation was derived from **arm-wide edge sparsity** — "arm 3 touches ~2.4% of pairs." That reasoning describes the **bulk** population. It was then applied to a measurement whose primary population is **certified-pair items — precisely the contexts where edges fire by construction** (r ≈ 42% caught; boosted candidates are dense exactly there).
+
+**The bulk measurement confirms the diagnosis rather than merely permitting it.** Bulk `p_disc` = **0.05296**, and the registered window was [0.06, 0.12]. The prediction lands essentially *at* the bottom of its own range on the population its reasoning actually described, and misses by 43% on the population it was consumed against.
+
+**So the prediction was not wrong about the mechanism. It was wrong about which population the mechanism was being measured on** — a rate from one population applied to another, which is A40's rule, and A4's before it, in the *prediction* rather than in the computation.
+
+*Registered consequence:* **A40's rule extends from measurements to predictions.** Any registered expectation states the population its reasoning was priced on, and that population must be the one the decision rule consumes it against — or the bridge between them is registered alongside. **A37 stated the expectation and its basis but never stated its population**, which is the gap this closes. The instance is recorded against its author, per the correction record's source-neutrality (rev. 4).
+
+*And it strengthens A40 rather than sitting beside it.* The certified/bulk gap is now visible in three places on this one run — the regime multiplier (A31, 1.21 vs 1.70–2.44), the discordance itself (A40, 3.23×), and the prediction that straddled them (A43). **The tail-concentration structure is not a property of any one quantity; it is a property of the population split**, and anything measured across that split needs its bridge stated in advance.
+
+---
+
+## AMENDMENT 15 — the denomination, the estimation inputs, and the drift gap
+
+**Post-measurement, labelled as such.**
+
+### A44 — `b` and `c` carry their denomination, and the sign is FAVOURABLE
+
+The A36.2 counts shipped as a bare `b / c` column. **The symbols are not self-describing and the sign of the arm-3 effect rides on them**, which is the (value, denomination) failure this programme registered against. Fixed in the result document, and fixed here:
+
+> **`b` = arm-2 hit ∧ arm-3 miss — items arm 3 LOSES. `c` = arm-2 miss ∧ arm-3 hit — items arm 3 GAINS. `c` > `b` favours arm 3.**
+
+*Verified rather than asserted,* because a convention read off its own docstring is not evidence: `(c − b)/n` from `discordance()` equals `p0_arm3 − p0_arm2` from `p0_readout()` — code paths with no shared state — **to 3e-18 at every seed**, on the bulk population where both are negative.
+
+**Measured net effect, descriptive:** certified **+0.1003** (arm 3 gains), bulk **−0.0216** (arm 3 loses). *This remains non-quotable as an effect size* (A41's closing clause): the direction is now observed, so a fresh *test* of sign is post-hoc and forbidden.
+
+### A45 — the discordance indicator is UNCLUSTERED, and that is a different n_eff
+
+`icc_one_way` on the **discordance** indicator returns **0.0034, 0.0000, 0.0000, 0.0000** across the four seeds, giving **n_eff = 323.6 of 324 items** — against **254.5** for the *hit* indicator at the same readout (Step 1, `rankable/primary`).
+
+**Whether arm 3 flips an item is essentially not a property of which pair it is**, where whether arm 2 hits it strongly is (ICC_pair 0.1974). Two indicators on the same items, two different clusterings.
+
+*Registered:* **the frontier comparison is unaffected** — the ceiling is denominated on the hit-indicator clustering by construction, and A37's rule consumed it correctly. But **any future estimation on these paired records takes the discordance-indicator n_eff, not Step 1's**, and quoting 254.5 there would understate precision. Recorded now because it is the kind of cross-indicator substitution that reads as harmless and is not.
+
+### A46 — the replacement bar travels as a BAND, and it has NO drift model
+
+*Two constraints on A39's replacement value, both registered before any fresh registration consumes it:*
+
+1. **The bar is a band, consumed exit-asymmetrically per A18** — **423.6 (point) / 515.2 (UCL)**, carrying its triple `(whole_deck, CUDA, 4-seed)`. A39 quoted the point estimate; a named N must clear the UCL end. **The band travels with the value or the value does not travel.**
+2. **`p_disc` has no drift model, and F6's does not transfer.** F6 is a mechanism for **p₀** rising with corpus size; `p_disc` is bounded by `2·p₀ᵁᶜᴸ + δ` but is no longer *equal* to that bound, so nothing measured about p₀'s drift constrains discordance's. **Whether discordance grows or shrinks with corpus is UNMEASURED and is the binding unknown on any forward projection.**
+
+*It is also measurable by machinery that already exists* — the sub-corpus pairing of `level2_step1b_subsample.py` that produced [Q-1] and [Q-3], applied to `p_disc` at the registered fractions. **Named here as the obvious next measurement, and NOT registered:** it needs its own permitted/forbidden sources, and this document does not supply them.
+
+*Direction:* unknown, and that is the point. The measured bar sits below the registered one, which points REOPENING-ward; a drift model could move it either way, and **no forward projection may be quoted until one exists.**
+
+---
+
 ## Attestation
 
-1. A33–A38 frozen on **2026-08-06**, in the commit carrying this file — **before the adjacency artifact exists, before any λ is fitted, and before any discordance value is computed.** A33.1 frozen in the next commit, still before the artifact existed. **A39–A42 are post-measurement consequence records and are labelled as such**; they revise nothing above them.
+1. A33–A38 frozen on **2026-08-06**, in the commit carrying this file — **before the adjacency artifact exists, before any λ is fitted, and before any discordance value is computed.** A33.1 frozen in the next commit, still before the artifact existed. **A39–A46 are post-measurement consequence records and are labelled as such**; they revise nothing above them. A43's diagnosis was contributed by the Level-1 reviewer against a prediction the reviewer authored.
 2. The parent's frozen B§0–B§1 span is unaltered, pinned by sha256 `f2c86b63…` and asserted on every run of `level2_verify_inventory.py`. **This amendment could not have edited the frozen text without failing that check.**
 3. No Q-row in the parent's B§2 carries a value at this commit. [Q-6] is a *measurement design* here, not a frontier input; it supplies no number to B§2.
 4. The named verifier for the frontier arithmetic (parent B§4 item 4, and A27's partial-discharge record) **covers A37's conversion from ceiling n_eff to a `p_disc` window**, since it is the same `z²/δ²` arithmetic A24 and A30 both found errors in. A27's outstanding obligation — re-execution of `level2_step2_frontier.py` against its archived inputs — is **not** discharged by this document.
