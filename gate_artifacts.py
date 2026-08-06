@@ -237,7 +237,12 @@ def verify_all():
                    ('level2_replicates_v1.json', 'claims'),
                    ('level2_device_arm_v1.json', 'claims'),
                    ('level2_frontier_v1.json', 'claims'),
-                   ('level2_a4_regime_v1.json', 'claims')):
+                   ('level2_a4_regime_v1.json', 'claims'),
+                   # Amendment 12. Its payload is (src, dst, kind) triples --
+                   # the one artifact here that is large enough to tempt a
+                   # rebuild-instead-of-store, which is exactly why §1 forbids
+                   # re-deriving from the recipe.
+                   ('level2_arm3_adjacency_v1.json', 'edges')):
         try:
             load_derived(n, key)
             rows.append((n, 'content', 'OK'))
