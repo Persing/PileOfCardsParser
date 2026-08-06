@@ -202,6 +202,33 @@ The vocabulary column, unread until now:
 
 ---
 
+## AMENDMENT 5 — the device arm, registered while BOTH of its inputs are unmeasured
+
+`torch` is a `2.6.0+cpu` build; an RTX 4090 is present and unused. Every number in this chain — p₀ = 0.0693, p₀ᵁᶜᴸ, the 530 bar, ICC_pair = 0.197, both Step 1b curves — was produced on CPU. GPU adoption would cut ~10 minutes per training run to well under a minute, which changes what is affordable downstream: **arm-3-lite under [Q-6]**, denser seed and fraction grids for [Q-3], and [Q-8]'s nested-pool sweep. Before any measurement moves, the device must become an explicit **measurement context**, exactly as A4 made the context regime explicit.
+
+**A8's CPU replicates have not finished and no GPU run exists.** This criterion is therefore registered blind to both of its inputs — the rarest available position, and the reason to write it now rather than after either lands.
+
+### A12 — the device-equivalence criterion
+
+**Equivalence may not be tested as reproduction.** GPU will not match CPU bit-for-bit at any seed — different kernels, reduction orders and float accumulation. A criterion demanding bit-equality would fail meaninglessly, and a criterion written after the numbers exist would be unfalsifiable. So:
+
+*The arms are declared **EQUIVALENT** iff both hold:*
+
+1. **Positive controls reproduce exactly.** The device-invariant quantities are computed without a model and must be identical: the incidence construction (**346 items / 149 clusters**), the [Q-1] curve (**1 / 53 / 114 / 191**), the vocabulary curve (**667 / 1,623 / 2,526 / 3,356**), and every artifact digest.
+2. **Per-endpoint p₀ agreement within the noise band.** At each endpoint of the load-bearing segment, the GPU replicate **mean lies within the CPU replicate range** measured by A8, **and** the GPU replicate spread **overlaps** the CPU spread.
+
+*Declared **NON-EQUIVALENT** if either fails.* On non-equivalence **GPU is not adopted, the CPU chain stands unchanged**, and the device becomes a registered measurement-context parameter that all future work must carry — the same treatment A4 gives the curriculum-versus-whole-deck regime.
+
+*Third outcome, named in advance so it cannot be narrated into one of the other two:* **CONTROL-FAILURE** — the device-invariant quantities differ. That is not a device effect. It indicates a broken environment or a changed input, and it **voids the comparison rather than deciding it.**
+
+*Scope:* the GPU arm re-runs Step 1's ICC_pair, Step 1b's four p₀ points, and **three seed replicates at each endpoint** — so the comparison is band-against-band rather than points-against-a-band.
+
+*Isolation, registered as a binding condition:* the CUDA install goes in a **separate virtual environment and the CPU environment is not modified.** The CPU env reproduced the registered checkpoint bit-for-bit from an independently written driver; that property underwrites every cross-script comparison in this program. **It is a registered asset, and losing it to an in-place upgrade would be unrecoverable** — the registered checkpoint could never be re-derived.
+
+*Direction:* **neutral on the frontier, by construction.** Equivalence licenses a faster instrument; non-equivalence licenses nothing and costs nothing already measured. **No frontier quantity depends on the outcome** — this decides what future measurements may cost, not what any measurement says. That is what makes it safe to register a device change mid-programme at all.
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.
