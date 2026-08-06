@@ -62,9 +62,35 @@ Per Amendment 3, [Q-1] is the **shape of the ≥20-deck qualification channel** 
 | 2,748 | 2,526 | 108.2 | 114 |
 | 3,664 | 3,356 | 191.0 | 191 |
 
-The square law fits the three usable points within ~15% and exactly at the anchor. Decomposed: **vocab ∝ k^1.17, pairs ∝ vocab² ∝ k^1.85** over the upper range. The k=916 point is a threshold artifact (a single pair; segment slope 5.73) and must not enter any fit.
+The square law fits the three usable points within ~15% and exactly at the anchor. The k=916 point is a threshold artifact (a single pair; segment slope 5.73) and must not enter any fit.
 
-**This is the first quantity in the whole exercise pointing away from EMPTY** — qualifying pairs grow substantially faster than deck count, because the squaring amplifies vocabulary growth.
+**[Q-1]'s elasticity is 1.85 AS DIRECTLY MEASURED over 0.5→1.0, carrying its own segment spread (1.889 / 1.794).** An earlier draft of this document chained *"vocab ∝ k^1.17, pairs ∝ vocab² ∝ k^1.85"*; **that does not cohere — 1.17² is 2.34, not 1.85** — because 1.17 is a four-point OLS dominated by the steep bottom segment while 1.85 is observed over the top range. Welding numbers from two ranges into one causal sentence is mixed provenance, the house error class in miniature, and the bridge is **withdrawn** (Amendment 4 A9). **vocab² is retained as the MECHANISM for why pairs outpace vocabulary — not as the derivation of any exponent.** Segment-wise the quadratic *over*-predicts the local pairs slope by 9–13% (2.182 predicted vs 1.889 observed; 1.975 vs 1.794), which is the quantitative form of that distinction.
+
+**Qualifying pairs grow substantially faster than deck count** — the squaring amplifies vocabulary growth. But see the next section before reading that as a durable tailwind.
+
+## The vocabulary column, and why it flips the synthesis
+
+The vocabulary counts were collected as a diagnostic and went unread in the first write-up. They carry the sharper finding (Amendment 4 A10):
+
+| segment | ×vocab | elasticity |
+|---|---|---|
+| 916 → 1,832 | 2.433 | 1.283 |
+| 1,832 → 2,748 | 1.556 | 1.091 |
+| 2,748 → 3,664 | 1.329 | **0.988 — sublinear** |
+
+**Monotone declining, and sublinear in the top segment: vocabulary saturation has already begun inside the measured range.** Mechanically this is what heavy-tailed play distributions predict — the marginal card clearing a ≥20-deck floor comes from ever deeper in the tail. **Since pairs ride on vocabulary squared, k^1.85 is a LOCAL elasticity that should decline above 1×.**
+
+That gives **[Q-2] an observed onset rather than a shape alone**: its cap argument no longer rests on "the union is finite" as a limiting hypothetical — saturation is visible in the data it already has. [Q-2] remains unfilled; Step 2 owns that act.
+
+## Direction for the frontier — no frontier computed
+
+Both curves feed Step 2, and stating that they "point opposite ways" understates what was measured:
+
+> **The first derivatives oppose, but both second derivatives point EMPTY-ward.** [Q-3]'s headwind is steepening (0.188 → 0.050 → **0.495**, steepest last, no saturation in sight); [Q-1]'s tailwind rides a driver that is **saturating** (1.283 → 1.091 → **0.988**). **The reopening channel is weakening exactly as the headwind strengthens.**
+
+**PRECONDITION, BINDING (Amendment 4 A8): the [Q-3] half of that synthesis is not yet established.** The 0.495 segment rests on one seed per fraction. A8 registers three additional training seeds at each endpoint of that segment as a precondition of filling [Q-3]; until they are reported, **"steepening" is provisional and this synthesis may not be quoted.** If 0.495 proves to be training jitter, the claim weakens to "headwind confirmed but flat" and only the [Q-1] half survives.
+
+Which side dominates is the race B§0.2 describes and B§1 Step 2 is registered to compute, under the joint [Q-3] × [Q-6] worst case with the empty-frontier condition checked **first**. Nothing here computes it, and Amendment 3's level-bridge from the 191-anchored proxy to a 357-denominated count remains deferred.
 
 **A structural input for [Q-2], not a filling of it.** [Q-2]'s permitted source is *"structural argument from the frozen taxonomy (the union is finite)"*. The square law supplies the shape of that argument: **the cap on qualifying pairs is inherited from vocabulary saturation, squared** — the card pool is finite, so vocab saturates, so pairs saturate at its square. **[Q-2] is not filled here; B§1 Step 2 owns that act, and this is an input to it.**
 
@@ -77,8 +103,12 @@ Both of Step 1b's curves feed Step 2, and they point opposite ways:
 
 Which dominates is exactly the race B§0.2 describes and B§1 Step 2 is registered to compute, under the joint [Q-3] × [Q-6] worst case with the empty-frontier condition checked **first**. Nothing here computes it, and the level-bridge from the 191-anchored proxy to a 357-denominated count remains deferred per Amendment 3.
 
-## Carried forward unchanged
+## Two components that held — W-entries (Amendment 4 A11)
 
-- ICC_deck is stable across fractions (0.0958–0.1056), so [P-21]'s clustering correction is not itself corpus-sensitive over this range.
+**W3. ICC_deck is scale-stable, which licenses carrying ICC_pair forward.** Across a 4× corpus range it runs **0.1037 / 0.0958 / 0.1056 / 0.0987** — a spread of 0.010 with no trend. **The clustering structure is not itself corpus-sensitive over this range**, so Step 1's measured ICC_pair may be carried into Step 2's projections rather than quarantined as a 1×-only artifact. That is a real licence: without it, every forward projection would have had to sweep ICC as a free parameter, and A3's 1/ICC cap would have been an interval rather than a number.
+
+**W4. The proxy is flattered from below, monotonically.** Observed over quadratic prediction: **+18.6% at 0.5×, +5.4% at 0.75×, 0.0% at the anchor.** The convergence is consistent with the quadratic being asymptotically right but locally generous — which is a reason to trust the *mechanism* and distrust the *extrapolation*. **Above 1× the square law must be swept, not assumed**, and that is the same caution [Q-1]'s frozen caveat already carries.
+
+## Carried forward unchanged
 - Cost, per Amendment 2 A5: three trainings plus evaluations, no per-fraction feature rebuild. B§1's frozen 2–3 hour estimate describes the floating-pool case that [Q-3] does not use.
 - B§2 remains unfilled. [Q-1], [Q-3] and [Q-4] now have measured inputs on record; **converting inputs into filled rows is Step 2's act, not Step 1b's.**
