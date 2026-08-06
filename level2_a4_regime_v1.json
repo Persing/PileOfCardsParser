@@ -1,0 +1,149 @@
+{
+  "regime": "whole_deck",
+  "device": "NVIDIA GeForce RTX 4090",
+  "seed_policy": "4-seed (42-45)",
+  "seeds": [
+    42,
+    43,
+    44,
+    45
+  ],
+  "rows": [
+    {
+      "seed": 42,
+      "curriculum": {
+        "p0": 0.07374239911553344,
+        "k_hits": 667,
+        "n_items": 9045,
+        "icc_deck": 0.10399080162591927,
+        "deff": 1.9359172146332733,
+        "n_eff": 4672.203920513937,
+        "p0_ucl": 0.08028124236302965
+      },
+      "whole_deck": {
+        "p0": 0.08977335544499723,
+        "k_hits": 812,
+        "n_items": 9045,
+        "icc_deck": 0.1283832232242168,
+        "deff": 2.1554490090179512,
+        "n_eff": 4196.341440765983,
+        "p0_ucl": 0.09729853868287901
+      },
+      "m_paired": 1.2119710136384985,
+      "loss_final": 2.7871588468551636
+    },
+    {
+      "seed": 43,
+      "curriculum": {
+        "p0": 0.06821448313985627,
+        "k_hits": 617,
+        "n_items": 9045,
+        "icc_deck": 0.11216477732431435,
+        "deff": 2.0094829959188294,
+        "n_eff": 4501.157769620341,
+        "p0_ucl": 0.07465848641811225
+      },
+      "whole_deck": {
+        "p0": 0.08269762299613045,
+        "k_hits": 748,
+        "n_items": 9045,
+        "icc_deck": 0.13733726966226548,
+        "deff": 2.236035426960389,
+        "n_eff": 4045.105856080084,
+        "p0_ucl": 0.09010266145253368
+      },
+      "m_paired": 1.206864293336044,
+      "loss_final": 2.8112831011153103
+    },
+    {
+      "seed": 44,
+      "curriculum": {
+        "p0": 0.06500829187396352,
+        "k_hits": 588,
+        "n_items": 9045,
+        "icc_deck": 0.12833222406478553,
+        "deff": 2.1549900165830698,
+        "n_eff": 4197.235221693351,
+        "p0_ucl": 0.07155217877084788
+      },
+      "whole_deck": {
+        "p0": 0.07993366500829187,
+        "k_hits": 723,
+        "n_items": 9045,
+        "icc_deck": 0.13946157189649727,
+        "deff": 2.2551541470684757,
+        "n_eff": 4010.812303787656,
+        "p0_ucl": 0.08726360373039628
+      },
+      "m_paired": 1.2195799656900121,
+      "loss_final": 2.798879203043486
+    },
+    {
+      "seed": 45,
+      "curriculum": {
+        "p0": 0.06865671641791045,
+        "k_hits": 621,
+        "n_items": 9045,
+        "icc_deck": 0.11577671439567545,
+        "deff": 2.0419904295610793,
+        "n_eff": 4429.501661251273,
+        "p0_ucl": 0.0751731724817851
+      },
+      "whole_deck": {
+        "p0": 0.08214483139856274,
+        "k_hits": 743,
+        "n_items": 9045,
+        "icc_deck": 0.14485894088925638,
+        "deff": 2.3037304680033075,
+        "n_eff": 3926.2405587922335,
+        "p0_ucl": 0.08964385518082377
+      },
+      "m_paired": 1.192497964650155,
+      "loss_final": 2.811011218188102
+    }
+  ],
+  "m_per_seed": [
+    1.2119710136384985,
+    1.206864293336044,
+    1.2195799656900121,
+    1.192497964650155
+  ],
+  "m_mean": 1.2077283093286773,
+  "m_sd": 0.01141887649216364,
+  "m_range": [
+    1.192497964650155,
+    1.2195799656900121
+  ],
+  "whole_deck_p0_ucl_mean": 0.09107716476165817,
+  "registered_prediction": "m in [1.4, 2.0], FRAGILE-FRONTIER expected (A25)",
+  "prediction_hit": false,
+  "survivable_4seed": 1.143,
+  "implied_verdict": "FRAGILE-FRONTIER expected",
+  "n": 4,
+  "claims": [
+    [
+      42,
+      1.2119710136384985,
+      0.09729853868287901
+    ],
+    [
+      43,
+      1.206864293336044,
+      0.09010266145253368
+    ],
+    [
+      44,
+      1.2195799656900121,
+      0.08726360373039628
+    ],
+    [
+      45,
+      1.192497964650155,
+      0.08964385518082377
+    ]
+  ],
+  "sha256": "2925ade718e1d054d03d97d8f2f1d7aa3d49e5f6fc85689208f840a11f496c5e",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "A4 gate item 2: the regime-consistent p0, measured PAIRED within model per A28 on the frozen [P-18] bulk items. Triple (whole_deck, CUDA, 4-seed). The regime multiplier m is a within-model ratio so the seed lottery cancels out of it.",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}

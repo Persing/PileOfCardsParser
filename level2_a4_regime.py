@@ -39,7 +39,9 @@ from pilot_harness import (load_split_full, build_pool, build_index,
                            ITEMS_PATH, K, ITEMS_PER_DECK)
 from pilot_eval_arm2 import icc_one_way
 import level2_step1b_subsample as S
-from level2_step1b_replicates import train_seeded
+from level2_device_arm import train_on   # device-aware; the
+# replicates' train_seeded is the CPU trainer and leaves the model's
+# text_emb/struct buffers on CPU, which cannot take CUDA indices.
 
 MS = os.path.abspath(os.path.join(os.path.dirname(ORACLE), '..'))
 if MS not in sys.path:
@@ -120,7 +122,7 @@ def main(argv):
     rows = []
     for seed in SEEDS:
         print(f'=== seed {seed}: training 1.00x ...', flush=True)
-        m, tr = train_seeded(train, text, struct, row, ident, torch, seed)
+        m, tr = train_on(dev, train, text, struct, row, ident, torch, seed)
         cur = score(dev, m, torch, items, deck_cards, row, n_pool, card_ci,
                     'P18_curriculum')
         who = score(dev, m, torch, items, deck_cards, row, n_pool, card_ci,

@@ -236,7 +236,8 @@ def verify_all():
                    ('level2_subsample_v1.json', 'claims'),
                    ('level2_replicates_v1.json', 'claims'),
                    ('level2_device_arm_v1.json', 'claims'),
-                   ('level2_frontier_v1.json', 'claims')):
+                   ('level2_frontier_v1.json', 'claims'),
+                   ('level2_a4_regime_v1.json', 'claims')):
         try:
             load_derived(n, key)
             rows.append((n, 'content', 'OK'))

@@ -484,6 +484,44 @@ The named verifier's obligation on the frontier arithmetic is **PARTIALLY discha
 
 ---
 
+## AMENDMENT 11 — A4's result, B§3's terminal state, and a correction to A25
+
+### A29 — A4 measured: m = 1.2077, prediction MISSED, TERMINAL STATE **FRAGILE-FRONTIER**
+
+Paired within model over four seeds on the frozen [P-18] items. **m = 1.2077, sd 0.0114, range 1.1925–1.2196.** Whole-deck p₀ᵁᶜᴸ mean **0.09108**. Triple: `(whole_deck, CUDA, 4-seed)`.
+
+**A28.3's pairing earned the measurement.** The raw p₀ seed lottery is ±12%; the paired ratio's spread is **0.95%**. Unpaired, a ±12% nuisance term would have sat on a decision boundary with ~2% of margin.
+
+**The registered prediction m ∈ [1.4, 2.0] MISSED.** Recorded as a miss, not narrated into a hit.
+
+### A30 — A25's survivable-m table was NUMERICALLY WRONG, and one of its conclusions dies
+
+A25 reported survivable m of 0.906 / 1.143 / 1.192 at one / four / eight seeds. **Those were computed by treating a bisection output as a BAR multiplier when it is a p₀ᵁᶜᴸ multiplier**, and δ damps between the two. Corrected, numerically through the crossing function:
+
+| seeds/arm | survivable m |
+|---|---|
+| 1 | 0.8583 |
+| 4 | 1.0865 |
+| 8 | 1.1331 |
+| 16 | 1.1574 |
+| **∞** | **1.1828** |
+
+**A25's claim that A17's multi-seed default is "load-bearing for the terminal state" does not survive.** At the measured m **no seed policy rescues REOPENING-CONDITION**, because 1.2077 exceeds even the infinite-seed ceiling of 1.1828. Multi-seed remains valuable — it tightens everything else and it is what made this measurement precise to 0.95% — but it is **not decisive for this verdict**. The claim was true of the arithmetic A25 had and false of the arithmetic A25 should have had.
+
+*Margin:* **2.1%** — 1.2077 against 1.1828. FRAGILE is reached, but barely, and only a 0.95%-precision measurement can state it.
+
+### A31 — the regime boost does NOT transfer from certified pairs to bulk
+
+A25's basis was the certified-item descriptives (ratios 1.70–2.44). Measured on bulk: **1.2077**. **The caveat A25 attached — that transfer to bulk was the unmeasured quantity — was right, while its point estimate was wrong.** Whole-deck context helps most where the partner is a genuine combo piece and much less on an average masked card. That is a result about the mechanism, not only an input to the frontier, and it is why A4 had to be *measured* rather than inferred — a prohibition A4 registered and which the outcome now vindicates.
+
+### A32 — operational consequence
+
+Per B§3 a fragile frontier **may not anchor a collection budget on its own.** Collecting decks is not by itself a route to reopening: the crossing exists at the friendly end but not at the end A18 requires a named N to clear. **[Q-6]'s arm-3-lite route — measuring discordance directly rather than bounding it — is now the only path that tightens the bar**, arriving as the consequence of a *fragile* frontier rather than an empty one. B§0.4's re-ranking of [Q-6] from optional improvement to binding decision stands.
+
+**Gate status:** items 1, 2, 3, 5 discharged; **item 4 bounded, not discharged** — and it now cuts the other way, since a mixed power model raises the bar further and deepens FRAGILE rather than threatening REOPENING. **B§2 remains unfilled; filling it is the fresh registration's act.**
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.
