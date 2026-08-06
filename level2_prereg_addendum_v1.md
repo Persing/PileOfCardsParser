@@ -126,6 +126,34 @@ The rule has two siblings already in this program — the **void-versus-fail** r
 
 ---
 
+## AMENDMENT 3 — [Q-1]'s direct measurement is unavailable; what Step 1b measures is a channel proxy
+
+Building Step 1b surfaced that **[Q-1] as B§2 words it cannot be measured by subsampling against the frozen population.** The finding is structural and is stated before the curve it governs is read.
+
+**The 357 has no live corpus-dependent channel.** It is constructed from four inputs (`gate6_eligibility.py`): the frozen 1,050-pair population; detector catch; [P-10] stratum landing; and the [P-15] co-occurrence filter. Detector catch and stratum landing are properties of card **text** and are corpus-invariant. [P-15] dropped **zero** pairs at both thresholds — that is W1, already on record. And the population's own eligibility is **frozen and may not be re-derived** (`gates_registration_v1.md` §1: load it, never re-derive it from its recipe). Nothing that varies with deck count k remains. **Subsampling cannot move the 357, so an elasticity read directly off it would be measuring nothing.**
+
+*Registered:* [Q-1] is measured as the **shape of the ≥20-deck qualification channel** — the channel B§0.1 names as the only route by which the qualifying count can genuinely grow — applied to the 357's members under the [P-16] training rule. **Its anchor is 191, not 357.** The proxy's *shape* is the estimand; its *level* is not the registered qualifying count and **the two may not be multiplied together without a bridge.**
+
+**Three populations, enumerated rather than reconciled, because substituting any one for another is exactly the class this program keeps committing:**
+
+| population | count | rule |
+|---|---|---|
+| registered qualifying pairs | **357** | gate6's construction — **no member-eligibility rule applied at all** |
+| both members ≥20 decks corpus-wide | 273 | train + holdout |
+| both members ≥20 training decks | **191** | the [P-16] pool rule — the proxy's anchor |
+
+That the registered 357 applies no member-eligibility rule, while B§0.1 describes growth as flowing "through the ≥20-deck qualification channel", is the gap. The two statements are about different populations and were written as though about one.
+
+*Registered disposition:* bridging the proxy's shape to a 357-denominated count is **deferred to Step 2 under [Q-2]/[Q-5], or to a new registration.** B§2's own fallback for [Q-1] — *"a declared functional form with its unvalidated status stamped on it is the fallback only if the measurement is impracticable"* — is available and is the correct destination if no bridge proves registrable. **The fallback firing is a registered outcome, not an improvisation.**
+
+*Disclosure, per A6:* the 191-vs-357 gap was observed in the smoke test that preceded the measurement run, before this amendment was written. **No selection among alternatives is made** — both member-eligibility rules are reported with their anchors, neither chosen, exactly as A2 did. What is exercised here is the *labelling* of a computed quantity, not a choice among outcomes.
+
+*Direction:* **EMPTY-ward.** 191 is materially less headroom than 357 would suggest, so the correction runs against the convenient reading — which is the check worth applying to any relabelling discovered after its numbers exist.
+
+**A count worth keeping honestly.** This document's own machinery has now produced **four** instances of the population/scale class: A1 (context regime unstated), A2 (selection-versus-eligibility ordering), the confound A2 exposed (retained population varying with the masking rule), and A7's three-populations gap. Part A convicted the Level-1 registration of the same class and the parent's B§0 warning declined to put a number on the program's total. **Four is the count for this document, it is stated because it is checkable here, and it is not to be added to any external tally** — that is precisely the arithmetic the warning's *named members or no count* rule exists to prevent.
+
+---
+
 ## Attestation
 
 1. [Q-7] and [Q-8] frozen on **2026-08-05**, in the commit carrying this file — before the certified-pair item set existed, before any ICC_pair value, and before any sub-corpus was trained.
