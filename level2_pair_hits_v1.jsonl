@@ -1,0 +1,584 @@
+{"deck_id": 65073, "hit": 0, "masked": "Aetherflux Reservoir", "n_eligible": 1995, "pair": ["Aetherflux Reservoir", "Brash Taunter"], "rank": 883}
+{"deck_id": 65073, "hit": 0, "masked": "Brash Taunter", "n_eligible": 1995, "pair": ["Aetherflux Reservoir", "Brash Taunter"], "rank": 353}
+{"deck_id": 65073, "hit": 0, "masked": "Blasphemous Act", "n_eligible": 1995, "pair": ["Blasphemous Act", "Repercussion"], "rank": 639}
+{"deck_id": 65073, "hit": 0, "masked": "Brash Taunter", "n_eligible": 1995, "pair": ["Brash Taunter", "Fire Covenant"], "rank": 353}
+{"deck_id": 65073, "hit": 0, "masked": "Fire Covenant", "n_eligible": 1995, "pair": ["Brash Taunter", "Fire Covenant"], "rank": 204}
+{"deck_id": 79508, "hit": 0, "masked": "Goblin Welder", "n_eligible": 1064, "pair": ["Goblin Welder", "Thornbite Staff"], "rank": 140}
+{"deck_id": 79508, "hit": 0, "masked": "Thornbite Staff", "n_eligible": 1064, "pair": ["Goblin Welder", "Thornbite Staff"], "rank": 255}
+{"deck_id": 79508, "hit": 0, "masked": "Kiki-Jiki, Mirror Breaker", "n_eligible": 1064, "pair": ["Kiki-Jiki, Mirror Breaker", "Worldgorger Dragon"], "rank": 105}
+{"deck_id": 79508, "hit": 0, "masked": "Kiki-Jiki, Mirror Breaker", "n_eligible": 1064, "pair": ["Kiki-Jiki, Mirror Breaker", "Zealous Conscripts"], "rank": 105}
+{"deck_id": 79508, "hit": 1, "masked": "Zealous Conscripts", "n_eligible": 1064, "pair": ["Kiki-Jiki, Mirror Breaker", "Zealous Conscripts"], "rank": 4}
+{"deck_id": 95532, "hit": 0, "masked": "Ashnod's Altar", "n_eligible": 1515, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 347}
+{"deck_id": 95532, "hit": 0, "masked": "Nim Deathmantle", "n_eligible": 1515, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 273}
+{"deck_id": 95532, "hit": 0, "masked": "Goblin Welder", "n_eligible": 1515, "pair": ["Goblin Welder", "Thornbite Staff"], "rank": 193}
+{"deck_id": 95532, "hit": 0, "masked": "Thornbite Staff", "n_eligible": 1515, "pair": ["Goblin Welder", "Thornbite Staff"], "rank": 116}
+{"deck_id": 95532, "hit": 0, "masked": "Kiki-Jiki, Mirror Breaker", "n_eligible": 1515, "pair": ["Kiki-Jiki, Mirror Breaker", "Zealous Conscripts"], "rank": 163}
+{"deck_id": 95532, "hit": 0, "masked": "Zealous Conscripts", "n_eligible": 1515, "pair": ["Kiki-Jiki, Mirror Breaker", "Zealous Conscripts"], "rank": 361}
+{"deck_id": 147536, "hit": 0, "masked": "Chulane, Teller of Tales", "n_eligible": 2062, "pair": ["Chulane, Teller of Tales", "Intruder Alarm"], "rank": 281}
+{"deck_id": 147536, "hit": 0, "masked": "Intruder Alarm", "n_eligible": 2062, "pair": ["Chulane, Teller of Tales", "Intruder Alarm"], "rank": 104}
+{"deck_id": 638136, "hit": 0, "masked": "Circle of Dreams Druid", "n_eligible": 1639, "pair": ["Circle of Dreams Druid", "Staff of Domination"], "rank": 13}
+{"deck_id": 638136, "hit": 0, "masked": "Staff of Domination", "n_eligible": 1639, "pair": ["Circle of Dreams Druid", "Staff of Domination"], "rank": 826}
+{"deck_id": 638136, "hit": 1, "masked": "Elvish Archdruid", "n_eligible": 1639, "pair": ["Elvish Archdruid", "Staff of Domination"], "rank": 6}
+{"deck_id": 638136, "hit": 0, "masked": "Staff of Domination", "n_eligible": 1639, "pair": ["Elvish Archdruid", "Staff of Domination"], "rank": 826}
+{"deck_id": 638136, "hit": 0, "masked": "Gyre Sage", "n_eligible": 1639, "pair": ["Gyre Sage", "Staff of Domination"], "rank": 43}
+{"deck_id": 638136, "hit": 0, "masked": "Staff of Domination", "n_eligible": 1639, "pair": ["Gyre Sage", "Staff of Domination"], "rank": 826}
+{"deck_id": 638136, "hit": 1, "masked": "Marwyn, the Nurturer", "n_eligible": 1639, "pair": ["Marwyn, the Nurturer", "Staff of Domination"], "rank": 7}
+{"deck_id": 638136, "hit": 0, "masked": "Staff of Domination", "n_eligible": 1639, "pair": ["Marwyn, the Nurturer", "Staff of Domination"], "rank": 826}
+{"deck_id": 638136, "hit": 1, "masked": "Priest of Titania", "n_eligible": 1639, "pair": ["Priest of Titania", "Staff of Domination"], "rank": 5}
+{"deck_id": 638136, "hit": 0, "masked": "Staff of Domination", "n_eligible": 1639, "pair": ["Priest of Titania", "Staff of Domination"], "rank": 826}
+{"deck_id": 638136, "hit": 0, "masked": "Staff of Domination", "n_eligible": 1639, "pair": ["Staff of Domination", "Viridian Joiner"], "rank": 826}
+{"deck_id": 699136, "hit": 0, "masked": "Ashnod's Altar", "n_eligible": 734, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 556}
+{"deck_id": 699136, "hit": 0, "masked": "Nim Deathmantle", "n_eligible": 734, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 468}
+{"deck_id": 702932, "hit": 0, "masked": "Ashnod's Altar", "n_eligible": 743, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 461}
+{"deck_id": 702932, "hit": 0, "masked": "Nim Deathmantle", "n_eligible": 743, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 436}
+{"deck_id": 715322, "hit": 0, "masked": "Terror of the Peaks", "n_eligible": 1546, "pair": ["Hornet Nest", "Terror of the Peaks"], "rank": 283}
+{"deck_id": 1037298, "hit": 0, "masked": "Orcish Bowmasters", "n_eligible": 1972, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 295}
+{"deck_id": 1037298, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1972, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 924}
+{"deck_id": 1173058, "hit": 0, "masked": "Aetherflux Reservoir", "n_eligible": 1512, "pair": ["Aetherflux Reservoir", "Exquisite Blood"], "rank": 657}
+{"deck_id": 1173058, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1512, "pair": ["Aetherflux Reservoir", "Exquisite Blood"], "rank": 186}
+{"deck_id": 1173058, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1512, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 186}
+{"deck_id": 1173058, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1512, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 26}
+{"deck_id": 1173058, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1512, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 186}
+{"deck_id": 1173058, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1512, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 18}
+{"deck_id": 1173058, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1512, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 186}
+{"deck_id": 1173058, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1512, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 45}
+{"deck_id": 1173058, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1512, "pair": ["Exquisite Blood", "Vizkopa Guildmage"], "rank": 186}
+{"deck_id": 1173058, "hit": 1, "masked": "Vizkopa Guildmage", "n_eligible": 1512, "pair": ["Exquisite Blood", "Vizkopa Guildmage"], "rank": 6}
+{"deck_id": 1191212, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 1934, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 550}
+{"deck_id": 1191212, "hit": 0, "masked": "Sword of Feast and Famine", "n_eligible": 1934, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 934}
+{"deck_id": 1522791, "hit": 1, "masked": "Chatterfang, Squirrel General", "n_eligible": 754, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 1}
+{"deck_id": 1522791, "hit": 0, "masked": "Pitiless Plunderer", "n_eligible": 754, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 43}
+{"deck_id": 1624978, "hit": 0, "masked": "Legion Warboss", "n_eligible": 1482, "pair": ["Breath of Fury", "Legion Warboss"], "rank": 217}
+{"deck_id": 1624978, "hit": 0, "masked": "Loyal Apprentice", "n_eligible": 1482, "pair": ["Breath of Fury", "Loyal Apprentice"], "rank": 258}
+{"deck_id": 1624978, "hit": 0, "masked": "Rionya, Fire Dancer", "n_eligible": 1482, "pair": ["Breath of Fury", "Rionya, Fire Dancer"], "rank": 1105}
+{"deck_id": 1624978, "hit": 0, "masked": "Combat Celebrant", "n_eligible": 1482, "pair": ["Combat Celebrant", "Rionya, Fire Dancer"], "rank": 82}
+{"deck_id": 1624978, "hit": 0, "masked": "Rionya, Fire Dancer", "n_eligible": 1482, "pair": ["Combat Celebrant", "Rionya, Fire Dancer"], "rank": 1105}
+{"deck_id": 1953153, "hit": 0, "masked": "Ashnod's Altar", "n_eligible": 1061, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 464}
+{"deck_id": 1953153, "hit": 0, "masked": "Nim Deathmantle", "n_eligible": 1061, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 693}
+{"deck_id": 2032428, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1500, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 50}
+{"deck_id": 2032428, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1500, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 346}
+{"deck_id": 2032428, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1500, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 50}
+{"deck_id": 2032428, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1500, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 323}
+{"deck_id": 2032428, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1500, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 158}
+{"deck_id": 2032428, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1500, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 346}
+{"deck_id": 2032428, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1500, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 158}
+{"deck_id": 2032428, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1500, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 323}
+{"deck_id": 2070976, "hit": 0, "masked": "Ashnod's Altar", "n_eligible": 721, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 520}
+{"deck_id": 2070976, "hit": 0, "masked": "Nim Deathmantle", "n_eligible": 721, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 535}
+{"deck_id": 2116878, "hit": 1, "masked": "Rooftop Storm", "n_eligible": 1526, "pair": ["Acererak the Archlich", "Rooftop Storm"], "rank": 1}
+{"deck_id": 2116878, "hit": 1, "masked": "Gravecrawler", "n_eligible": 1526, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 2}
+{"deck_id": 2116878, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1526, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 630}
+{"deck_id": 2173234, "hit": 1, "masked": "Chatterfang, Squirrel General", "n_eligible": 743, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 1}
+{"deck_id": 2173234, "hit": 0, "masked": "Pitiless Plunderer", "n_eligible": 743, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 42}
+{"deck_id": 2173234, "hit": 0, "masked": "Coat of Arms", "n_eligible": 743, "pair": ["Coat of Arms", "Scurry Oak"], "rank": 22}
+{"deck_id": 2244583, "hit": 0, "masked": "Blasphemous Act", "n_eligible": 1047, "pair": ["Blasphemous Act", "Repercussion"], "rank": 190}
+{"deck_id": 2244583, "hit": 0, "masked": "Chandra's Incinerator", "n_eligible": 1047, "pair": ["Chandra's Incinerator", "Repercussion"], "rank": 238}
+{"deck_id": 2742973, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1125, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 116}
+{"deck_id": 2742973, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1125, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 205}
+{"deck_id": 2743146, "hit": 0, "masked": "Narset, Parter of Veils", "n_eligible": 741, "pair": ["Narset, Parter of Veils", "Teferi's Puzzle Box"], "rank": 253}
+{"deck_id": 2743146, "hit": 0, "masked": "Teferi's Puzzle Box", "n_eligible": 741, "pair": ["Narset, Parter of Veils", "Teferi's Puzzle Box"], "rank": 157}
+{"deck_id": 2753327, "hit": 0, "masked": "Nature's Will", "n_eligible": 3263, "pair": ["Najeela, the Blade-Blossom", "Nature's Will"], "rank": 765}
+{"deck_id": 3038338, "hit": 0, "masked": "Hellkite Charger", "n_eligible": 3240, "pair": ["Hellkite Charger", "Old Gnawbone"], "rank": 21}
+{"deck_id": 3038338, "hit": 0, "masked": "Old Gnawbone", "n_eligible": 3240, "pair": ["Hellkite Charger", "Old Gnawbone"], "rank": 375}
+{"deck_id": 3188140, "hit": 1, "masked": "Chatterfang, Squirrel General", "n_eligible": 744, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 1}
+{"deck_id": 3188140, "hit": 0, "masked": "Pitiless Plunderer", "n_eligible": 744, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 47}
+{"deck_id": 3188140, "hit": 0, "masked": "Doubling Season", "n_eligible": 744, "pair": ["Doubling Season", "Springheart Nantuko"], "rank": 22}
+{"deck_id": 3188140, "hit": 0, "masked": "Springheart Nantuko", "n_eligible": 744, "pair": ["Doubling Season", "Springheart Nantuko"], "rank": 36}
+{"deck_id": 3188140, "hit": 0, "masked": "Parallel Lives", "n_eligible": 744, "pair": ["Parallel Lives", "Springheart Nantuko"], "rank": 23}
+{"deck_id": 3188140, "hit": 0, "masked": "Springheart Nantuko", "n_eligible": 744, "pair": ["Parallel Lives", "Springheart Nantuko"], "rank": 36}
+{"deck_id": 3215392, "hit": 1, "masked": "Bloodthirsty Conqueror", "n_eligible": 1988, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 8}
+{"deck_id": 3215392, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1988, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 44}
+{"deck_id": 3232873, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 1520, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 839}
+{"deck_id": 3232873, "hit": 0, "masked": "Mindcrank", "n_eligible": 1520, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 102}
+{"deck_id": 3232873, "hit": 0, "masked": "Maddening Cacophony", "n_eligible": 1520, "pair": ["Bruvac the Grandiloquent", "Maddening Cacophony"], "rank": 20}
+{"deck_id": 3349102, "hit": 0, "masked": "Chandra's Incinerator", "n_eligible": 1508, "pair": ["Chandra's Incinerator", "Repercussion"], "rank": 529}
+{"deck_id": 3349102, "hit": 0, "masked": "Curiosity", "n_eligible": 1508, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 265}
+{"deck_id": 3349102, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1508, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 35}
+{"deck_id": 3349102, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1508, "pair": ["Niv-Mizzet, Parun", "Niv-Mizzet, Visionary"], "rank": 35}
+{"deck_id": 3349102, "hit": 0, "masked": "Niv-Mizzet, Visionary", "n_eligible": 1508, "pair": ["Niv-Mizzet, Parun", "Niv-Mizzet, Visionary"], "rank": 140}
+{"deck_id": 3349102, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1508, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 35}
+{"deck_id": 3349102, "hit": 0, "masked": "Ophidian Eye", "n_eligible": 1508, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 640}
+{"deck_id": 3349102, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1508, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 35}
+{"deck_id": 3349102, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1508, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 426}
+{"deck_id": 3388004, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 2015, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 518}
+{"deck_id": 3388004, "hit": 0, "masked": "Mindcrank", "n_eligible": 2015, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 231}
+{"deck_id": 3406437, "hit": 0, "masked": "Underworld Breach", "n_eligible": 1082, "pair": ["Grinding Station", "Underworld Breach"], "rank": 347}
+{"deck_id": 3487816, "hit": 0, "masked": "Curiosity", "n_eligible": 1524, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 289}
+{"deck_id": 3487816, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1524, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 47}
+{"deck_id": 3487816, "hit": 0, "masked": "Curiosity", "n_eligible": 1524, "pair": ["Curiosity", "Niv-Mizzet, the Firemind"], "rank": 289}
+{"deck_id": 3487816, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1524, "pair": ["Curiosity", "Niv-Mizzet, the Firemind"], "rank": 34}
+{"deck_id": 3487816, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1524, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 47}
+{"deck_id": 3487816, "hit": 0, "masked": "Ophidian Eye", "n_eligible": 1524, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 734}
+{"deck_id": 3487816, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1524, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 47}
+{"deck_id": 3487816, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1524, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 381}
+{"deck_id": 3487816, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1524, "pair": ["Niv-Mizzet, the Firemind", "Ophidian Eye"], "rank": 34}
+{"deck_id": 3487816, "hit": 0, "masked": "Ophidian Eye", "n_eligible": 1524, "pair": ["Niv-Mizzet, the Firemind", "Ophidian Eye"], "rank": 734}
+{"deck_id": 3487816, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1524, "pair": ["Niv-Mizzet, the Firemind", "Tandem Lookout"], "rank": 34}
+{"deck_id": 3487816, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1524, "pair": ["Niv-Mizzet, the Firemind", "Tandem Lookout"], "rank": 381}
+{"deck_id": 3601634, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 1561, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 862}
+{"deck_id": 3601634, "hit": 0, "masked": "Mindcrank", "n_eligible": 1561, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 215}
+{"deck_id": 3601634, "hit": 1, "masked": "Maddening Cacophony", "n_eligible": 1561, "pair": ["Bruvac the Grandiloquent", "Maddening Cacophony"], "rank": 7}
+{"deck_id": 3601634, "hit": 1, "masked": "Maddening Cacophony", "n_eligible": 1561, "pair": ["Fraying Sanity", "Maddening Cacophony"], "rank": 7}
+{"deck_id": 3906971, "hit": 1, "masked": "Bloodthirsty Conqueror", "n_eligible": 1978, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 6}
+{"deck_id": 3906971, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1978, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 58}
+{"deck_id": 3906971, "hit": 1, "masked": "Bloodthirsty Conqueror", "n_eligible": 1978, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 6}
+{"deck_id": 3906971, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1978, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 213}
+{"deck_id": 3906971, "hit": 1, "masked": "Bloodthirsty Conqueror", "n_eligible": 1978, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 6}
+{"deck_id": 3906971, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1978, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 36}
+{"deck_id": 3906971, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1978, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 235}
+{"deck_id": 3906971, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1978, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 58}
+{"deck_id": 3906971, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1978, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 235}
+{"deck_id": 3906971, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1978, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 213}
+{"deck_id": 3906971, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1978, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 235}
+{"deck_id": 3906971, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1978, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 36}
+{"deck_id": 3939543, "hit": 0, "masked": "Hellkite Charger", "n_eligible": 1579, "pair": ["Hellkite Charger", "Old Gnawbone"], "rank": 31}
+{"deck_id": 3939543, "hit": 0, "masked": "Old Gnawbone", "n_eligible": 1579, "pair": ["Hellkite Charger", "Old Gnawbone"], "rank": 534}
+{"deck_id": 3950918, "hit": 0, "masked": "Thornbite Staff", "n_eligible": 1117, "pair": ["Marrow-Gnawer", "Thornbite Staff"], "rank": 320}
+{"deck_id": 3999439, "hit": 0, "masked": "Heliod, Sun-Crowned", "n_eligible": 2655, "pair": ["Heliod, Sun-Crowned", "Walking Ballista"], "rank": 545}
+{"deck_id": 3999439, "hit": 0, "masked": "Walking Ballista", "n_eligible": 2655, "pair": ["Heliod, Sun-Crowned", "Walking Ballista"], "rank": 2534}
+{"deck_id": 4020350, "hit": 0, "masked": "Doubling Season", "n_eligible": 1620, "pair": ["Doubling Season", "Replication Technique"], "rank": 324}
+{"deck_id": 4020350, "hit": 0, "masked": "Replication Technique", "n_eligible": 1620, "pair": ["Doubling Season", "Replication Technique"], "rank": 180}
+{"deck_id": 4020350, "hit": 0, "masked": "Primal Vigor", "n_eligible": 1620, "pair": ["Primal Vigor", "Replication Technique"], "rank": 672}
+{"deck_id": 4020350, "hit": 0, "masked": "Replication Technique", "n_eligible": 1620, "pair": ["Primal Vigor", "Replication Technique"], "rank": 180}
+{"deck_id": 4034112, "hit": 0, "masked": "Necromancy", "n_eligible": 1497, "pair": ["Abdel Adrian, Gorion's Ward", "Necromancy"], "rank": 252}
+{"deck_id": 4037748, "hit": 0, "masked": "Heliod, Sun-Crowned", "n_eligible": 734, "pair": ["Heliod, Sun-Crowned", "Walking Ballista"], "rank": 116}
+{"deck_id": 4037748, "hit": 0, "masked": "Walking Ballista", "n_eligible": 734, "pair": ["Heliod, Sun-Crowned", "Walking Ballista"], "rank": 503}
+{"deck_id": 4050507, "hit": 0, "masked": "Brudiclad, Telchor Engineer", "n_eligible": 2020, "pair": ["Breath of Fury", "Brudiclad, Telchor Engineer"], "rank": 1576}
+{"deck_id": 4050507, "hit": 0, "masked": "Determined Iteration", "n_eligible": 2020, "pair": ["Breath of Fury", "Determined Iteration"], "rank": 398}
+{"deck_id": 4050507, "hit": 0, "masked": "Loyal Apprentice", "n_eligible": 2020, "pair": ["Breath of Fury", "Loyal Apprentice"], "rank": 866}
+{"deck_id": 4050507, "hit": 0, "masked": "Urabrask the Hidden", "n_eligible": 2020, "pair": ["Breath of Fury", "Urabrask the Hidden"], "rank": 1255}
+{"deck_id": 4056242, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 1488, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 444}
+{"deck_id": 4056242, "hit": 0, "masked": "Mindcrank", "n_eligible": 1488, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 897}
+{"deck_id": 4056242, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 41}
+{"deck_id": 4056242, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 107}
+{"deck_id": 4056242, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 41}
+{"deck_id": 4056242, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 30}
+{"deck_id": 4056242, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 41}
+{"deck_id": 4056242, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 21}
+{"deck_id": 4056242, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Starscape Cleric"], "rank": 41}
+{"deck_id": 4056242, "hit": 1, "masked": "Starscape Cleric", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Starscape Cleric"], "rank": 7}
+{"deck_id": 4056242, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 41}
+{"deck_id": 4056242, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 43}
+{"deck_id": 4056242, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Vizkopa Guildmage"], "rank": 41}
+{"deck_id": 4056242, "hit": 0, "masked": "Vizkopa Guildmage", "n_eligible": 1488, "pair": ["Bloodthirsty Conqueror", "Vizkopa Guildmage"], "rank": 12}
+{"deck_id": 4056242, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 1488, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 107}
+{"deck_id": 4056242, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1488, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 177}
+{"deck_id": 4056242, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1488, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 177}
+{"deck_id": 4056242, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1488, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 30}
+{"deck_id": 4056242, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1488, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 177}
+{"deck_id": 4056242, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1488, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 21}
+{"deck_id": 4056242, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1488, "pair": ["Exquisite Blood", "Starscape Cleric"], "rank": 177}
+{"deck_id": 4056242, "hit": 1, "masked": "Starscape Cleric", "n_eligible": 1488, "pair": ["Exquisite Blood", "Starscape Cleric"], "rank": 7}
+{"deck_id": 4056242, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1488, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 177}
+{"deck_id": 4056242, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1488, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 43}
+{"deck_id": 4056242, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1488, "pair": ["Exquisite Blood", "Vizkopa Guildmage"], "rank": 177}
+{"deck_id": 4056242, "hit": 0, "masked": "Vizkopa Guildmage", "n_eligible": 1488, "pair": ["Exquisite Blood", "Vizkopa Guildmage"], "rank": 12}
+{"deck_id": 4158351, "hit": 0, "masked": "Aetherflux Reservoir", "n_eligible": 1097, "pair": ["Aetherflux Reservoir", "Exquisite Blood"], "rank": 299}
+{"deck_id": 4158351, "hit": 1, "masked": "Exquisite Blood", "n_eligible": 1097, "pair": ["Aetherflux Reservoir", "Exquisite Blood"], "rank": 5}
+{"deck_id": 4158351, "hit": 1, "masked": "Exquisite Blood", "n_eligible": 1097, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 5}
+{"deck_id": 4158351, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1097, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 401}
+{"deck_id": 4158351, "hit": 1, "masked": "Exquisite Blood", "n_eligible": 1097, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 5}
+{"deck_id": 4158351, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1097, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 196}
+{"deck_id": 4158351, "hit": 1, "masked": "Exquisite Blood", "n_eligible": 1097, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 5}
+{"deck_id": 4158351, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1097, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 667}
+{"deck_id": 4158351, "hit": 0, "masked": "Orcish Bowmasters", "n_eligible": 1097, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 590}
+{"deck_id": 4158351, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1097, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 88}
+{"deck_id": 4158351, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1097, "pair": ["Peer into the Abyss", "Psychosis Crawler"], "rank": 88}
+{"deck_id": 4158351, "hit": 0, "masked": "Psychosis Crawler", "n_eligible": 1097, "pair": ["Peer into the Abyss", "Psychosis Crawler"], "rank": 195}
+{"deck_id": 4158351, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1097, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 88}
+{"deck_id": 4158351, "hit": 0, "masked": "Sheoldred, the Apocalypse", "n_eligible": 1097, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 109}
+{"deck_id": 4158351, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1097, "pair": ["Peer into the Abyss", "Underworld Dreams"], "rank": 88}
+{"deck_id": 4158351, "hit": 0, "masked": "Underworld Dreams", "n_eligible": 1097, "pair": ["Peer into the Abyss", "Underworld Dreams"], "rank": 741}
+{"deck_id": 4244878, "hit": 0, "masked": "Gravecrawler", "n_eligible": 1516, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 827}
+{"deck_id": 4244878, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1516, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 313}
+{"deck_id": 4263057, "hit": 0, "masked": "Necromancy", "n_eligible": 1985, "pair": ["Abdel Adrian, Gorion's Ward", "Necromancy"], "rank": 674}
+{"deck_id": 4273113, "hit": 0, "masked": "Kiki-Jiki, Mirror Breaker", "n_eligible": 2095, "pair": ["Kiki-Jiki, Mirror Breaker", "Spark Double"], "rank": 1057}
+{"deck_id": 4273113, "hit": 0, "masked": "Spark Double", "n_eligible": 2095, "pair": ["Kiki-Jiki, Mirror Breaker", "Spark Double"], "rank": 902}
+{"deck_id": 4597936, "hit": 1, "masked": "Heartless Hidetsugu", "n_eligible": 1504, "pair": ["Heartless Hidetsugu", "Solphim, Mayhem Dominus"], "rank": 7}
+{"deck_id": 4597936, "hit": 0, "masked": "Solphim, Mayhem Dominus", "n_eligible": 1504, "pair": ["Heartless Hidetsugu", "Solphim, Mayhem Dominus"], "rank": 33}
+{"deck_id": 4597936, "hit": 1, "masked": "Heartless Hidetsugu", "n_eligible": 1504, "pair": ["Heartless Hidetsugu", "Wound Reflection"], "rank": 7}
+{"deck_id": 4597936, "hit": 0, "masked": "Wound Reflection", "n_eligible": 1504, "pair": ["Heartless Hidetsugu", "Wound Reflection"], "rank": 61}
+{"deck_id": 4663778, "hit": 0, "masked": "Ashnod's Altar", "n_eligible": 743, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 56}
+{"deck_id": 4663778, "hit": 0, "masked": "Nim Deathmantle", "n_eligible": 743, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 36}
+{"deck_id": 4664061, "hit": 0, "masked": "Intruder Alarm", "n_eligible": 1506, "pair": ["Intruder Alarm", "Shorikai, Genesis Engine"], "rank": 972}
+{"deck_id": 4664061, "hit": 0, "masked": "Shorikai, Genesis Engine", "n_eligible": 1506, "pair": ["Intruder Alarm", "Shorikai, Genesis Engine"], "rank": 194}
+{"deck_id": 4664118, "hit": 1, "masked": "Gravecrawler", "n_eligible": 1556, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 2}
+{"deck_id": 4664118, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1556, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 692}
+{"deck_id": 4679640, "hit": 0, "masked": "Gravecrawler", "n_eligible": 1524, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 82}
+{"deck_id": 4679640, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1524, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 1146}
+{"deck_id": 4803240, "hit": 0, "masked": "Clockspinning", "n_eligible": 745, "pair": ["Clockspinning", "There and Back Again"], "rank": 381}
+{"deck_id": 4918864, "hit": 1, "masked": "Gravecrawler", "n_eligible": 1103, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 2}
+{"deck_id": 4918864, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1103, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 159}
+{"deck_id": 5447174, "hit": 0, "masked": "Heartless Hidetsugu", "n_eligible": 756, "pair": ["Heartless Hidetsugu", "Solphim, Mayhem Dominus"], "rank": 17}
+{"deck_id": 5447174, "hit": 1, "masked": "Solphim, Mayhem Dominus", "n_eligible": 756, "pair": ["Heartless Hidetsugu", "Solphim, Mayhem Dominus"], "rank": 1}
+{"deck_id": 5449196, "hit": 0, "masked": "Orcish Bowmasters", "n_eligible": 741, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 19}
+{"deck_id": 5449196, "hit": 1, "masked": "Peer into the Abyss", "n_eligible": 741, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 7}
+{"deck_id": 5449196, "hit": 1, "masked": "Peer into the Abyss", "n_eligible": 741, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 7}
+{"deck_id": 5449196, "hit": 0, "masked": "Sheoldred, the Apocalypse", "n_eligible": 741, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 308}
+{"deck_id": 5544670, "hit": 0, "masked": "Hermit Druid", "n_eligible": 2089, "pair": ["Hermit Druid", "Nexus of Fate"], "rank": 122}
+{"deck_id": 5544670, "hit": 0, "masked": "Nexus of Fate", "n_eligible": 2089, "pair": ["Hermit Druid", "Nexus of Fate"], "rank": 112}
+{"deck_id": 5560305, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 1084, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 40}
+{"deck_id": 5560305, "hit": 0, "masked": "Sword of Feast and Famine", "n_eligible": 1084, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 356}
+{"deck_id": 5560305, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 1084, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 40}
+{"deck_id": 5560305, "hit": 0, "masked": "The Reaver Cleaver", "n_eligible": 1084, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 89}
+{"deck_id": 5560305, "hit": 1, "masked": "Aurelia, the Warleader", "n_eligible": 1084, "pair": ["Aurelia, the Warleader", "Sword of Hearth and Home"], "rank": 3}
+{"deck_id": 5560305, "hit": 0, "masked": "Sword of Hearth and Home", "n_eligible": 1084, "pair": ["Aurelia, the Warleader", "Sword of Hearth and Home"], "rank": 96}
+{"deck_id": 5819531, "hit": 0, "masked": "Glint-Horn Buccaneer", "n_eligible": 2030, "pair": ["Glint-Horn Buccaneer", "Malcolm, Keen-Eyed Navigator"], "rank": 13}
+{"deck_id": 5819531, "hit": 1, "masked": "Malcolm, Keen-Eyed Navigator", "n_eligible": 2030, "pair": ["Glint-Horn Buccaneer", "Malcolm, Keen-Eyed Navigator"], "rank": 2}
+{"deck_id": 5896011, "hit": 0, "masked": "Dakmor Salvage", "n_eligible": 2117, "pair": ["Dakmor Salvage", "The Gitrog Monster"], "rank": 175}
+{"deck_id": 5896011, "hit": 0, "masked": "The Gitrog Monster", "n_eligible": 2117, "pair": ["Dakmor Salvage", "The Gitrog Monster"], "rank": 13}
+{"deck_id": 5907939, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 1118, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 334}
+{"deck_id": 5907939, "hit": 0, "masked": "Sword of Feast and Famine", "n_eligible": 1118, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 615}
+{"deck_id": 6014048, "hit": 0, "masked": "Dockside Extortionist", "n_eligible": 735, "pair": ["Dockside Extortionist", "Temur Sabertooth"], "rank": 423}
+{"deck_id": 6014048, "hit": 0, "masked": "Temur Sabertooth", "n_eligible": 735, "pair": ["Dockside Extortionist", "Temur Sabertooth"], "rank": 27}
+{"deck_id": 6014048, "hit": 1, "masked": "Marauding Raptor", "n_eligible": 735, "pair": ["Marauding Raptor", "Polyraptor"], "rank": 1}
+{"deck_id": 6014048, "hit": 0, "masked": "Temur Sabertooth", "n_eligible": 735, "pair": ["Temur Sabertooth", "Zacama, Primal Calamity"], "rank": 27}
+{"deck_id": 6014048, "hit": 1, "masked": "Zacama, Primal Calamity", "n_eligible": 735, "pair": ["Temur Sabertooth", "Zacama, Primal Calamity"], "rank": 6}
+{"deck_id": 6184225, "hit": 0, "masked": "Combat Celebrant", "n_eligible": 1473, "pair": ["Combat Celebrant", "Kiki-Jiki, Mirror Breaker"], "rank": 106}
+{"deck_id": 6184225, "hit": 0, "masked": "Kiki-Jiki, Mirror Breaker", "n_eligible": 1473, "pair": ["Combat Celebrant", "Kiki-Jiki, Mirror Breaker"], "rank": 250}
+{"deck_id": 6184992, "hit": 0, "masked": "Curiosity", "n_eligible": 1506, "pair": ["Curiosity", "Glint-Horn Buccaneer"], "rank": 274}
+{"deck_id": 6184992, "hit": 0, "masked": "Glint-Horn Buccaneer", "n_eligible": 1506, "pair": ["Curiosity", "Glint-Horn Buccaneer"], "rank": 532}
+{"deck_id": 6184992, "hit": 0, "masked": "Curiosity", "n_eligible": 1506, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 274}
+{"deck_id": 6184992, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1506, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 30}
+{"deck_id": 6184992, "hit": 0, "masked": "Glint-Horn Buccaneer", "n_eligible": 1506, "pair": ["Glint-Horn Buccaneer", "Ophidian Eye"], "rank": 532}
+{"deck_id": 6184992, "hit": 0, "masked": "Ophidian Eye", "n_eligible": 1506, "pair": ["Glint-Horn Buccaneer", "Ophidian Eye"], "rank": 675}
+{"deck_id": 6184992, "hit": 0, "masked": "Glint-Horn Buccaneer", "n_eligible": 1506, "pair": ["Glint-Horn Buccaneer", "Tandem Lookout"], "rank": 532}
+{"deck_id": 6184992, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1506, "pair": ["Glint-Horn Buccaneer", "Tandem Lookout"], "rank": 513}
+{"deck_id": 6184992, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1506, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 30}
+{"deck_id": 6184992, "hit": 0, "masked": "Ophidian Eye", "n_eligible": 1506, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 675}
+{"deck_id": 6184992, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1506, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 30}
+{"deck_id": 6184992, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1506, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 513}
+{"deck_id": 6192606, "hit": 0, "masked": "Archfiend of Despair", "n_eligible": 1506, "pair": ["Archfiend of Despair", "Heartless Hidetsugu"], "rank": 32}
+{"deck_id": 6192606, "hit": 0, "masked": "Heartless Hidetsugu", "n_eligible": 1506, "pair": ["Archfiend of Despair", "Heartless Hidetsugu"], "rank": 15}
+{"deck_id": 6646678, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 1085, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 16}
+{"deck_id": 6646678, "hit": 0, "masked": "Mindcrank", "n_eligible": 1085, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 24}
+{"deck_id": 6646678, "hit": 0, "masked": "Professor Onyx", "n_eligible": 1085, "pair": ["Chain of Smog", "Professor Onyx"], "rank": 71}
+{"deck_id": 6646678, "hit": 0, "masked": "Orcish Bowmasters", "n_eligible": 1085, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 443}
+{"deck_id": 6646678, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1085, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 34}
+{"deck_id": 6646678, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1085, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 34}
+{"deck_id": 6646678, "hit": 0, "masked": "Sheoldred, the Apocalypse", "n_eligible": 1085, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 107}
+{"deck_id": 6842180, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 2133, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 1499}
+{"deck_id": 6842180, "hit": 0, "masked": "Mindcrank", "n_eligible": 2133, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 644}
+{"deck_id": 6884107, "hit": 0, "masked": "Bloodletter of Aclazotz", "n_eligible": 1548, "pair": ["Bloodletter of Aclazotz", "Unstoppable Slasher"], "rank": 448}
+{"deck_id": 6884107, "hit": 0, "masked": "Unstoppable Slasher", "n_eligible": 1548, "pair": ["Bloodletter of Aclazotz", "Unstoppable Slasher"], "rank": 46}
+{"deck_id": 6884107, "hit": 0, "masked": "Gravecrawler", "n_eligible": 1548, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 65}
+{"deck_id": 6884107, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1548, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 264}
+{"deck_id": 6963655, "hit": 0, "masked": "Anointed Procession", "n_eligible": 734, "pair": ["Anointed Procession", "Replication Technique"], "rank": 570}
+{"deck_id": 6963655, "hit": 0, "masked": "Replication Technique", "n_eligible": 734, "pair": ["Anointed Procession", "Replication Technique"], "rank": 475}
+{"deck_id": 7329622, "hit": 0, "masked": "Curiosity", "n_eligible": 1502, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 276}
+{"deck_id": 7329622, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1502, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 26}
+{"deck_id": 7329622, "hit": 0, "masked": "Curiosity", "n_eligible": 1502, "pair": ["Curiosity", "Niv-Mizzet, the Firemind"], "rank": 276}
+{"deck_id": 7329622, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1502, "pair": ["Curiosity", "Niv-Mizzet, the Firemind"], "rank": 20}
+{"deck_id": 7329622, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1502, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 26}
+{"deck_id": 7329622, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1502, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 476}
+{"deck_id": 7329622, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1502, "pair": ["Niv-Mizzet, the Firemind", "Tandem Lookout"], "rank": 20}
+{"deck_id": 7329622, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1502, "pair": ["Niv-Mizzet, the Firemind", "Tandem Lookout"], "rank": 476}
+{"deck_id": 7413006, "hit": 0, "masked": "Aurelia, the Warleader", "n_eligible": 1977, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 138}
+{"deck_id": 7413006, "hit": 0, "masked": "Helm of the Host", "n_eligible": 1977, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 728}
+{"deck_id": 8380002, "hit": 0, "masked": "Chulane, Teller of Tales", "n_eligible": 2065, "pair": ["Chulane, Teller of Tales", "Intruder Alarm"], "rank": 357}
+{"deck_id": 8380002, "hit": 0, "masked": "Intruder Alarm", "n_eligible": 2065, "pair": ["Chulane, Teller of Tales", "Intruder Alarm"], "rank": 20}
+{"deck_id": 8396326, "hit": 0, "masked": "Nuka-Cola Vending Machine", "n_eligible": 1550, "pair": ["Nuka-Cola Vending Machine", "Peregrin Took"], "rank": 220}
+{"deck_id": 8396326, "hit": 1, "masked": "Peregrin Took", "n_eligible": 1550, "pair": ["Nuka-Cola Vending Machine", "Peregrin Took"], "rank": 2}
+{"deck_id": 9127641, "hit": 0, "masked": "Animate Dead", "n_eligible": 753, "pair": ["Animate Dead", "Worldgorger Dragon"], "rank": 168}
+{"deck_id": 9393824, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 2017, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 934}
+{"deck_id": 9393824, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 2017, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 333}
+{"deck_id": 9694537, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 747, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 20}
+{"deck_id": 9694537, "hit": 0, "masked": "Mindcrank", "n_eligible": 747, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 112}
+{"deck_id": 9694537, "hit": 0, "masked": "Professor Onyx", "n_eligible": 747, "pair": ["Chain of Smog", "Professor Onyx"], "rank": 77}
+{"deck_id": 10039167, "hit": 0, "masked": "Curiosity", "n_eligible": 1500, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 276}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1500, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 26}
+{"deck_id": 10039167, "hit": 0, "masked": "Curiosity", "n_eligible": 1500, "pair": ["Curiosity", "Niv-Mizzet, the Firemind"], "rank": 276}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1500, "pair": ["Curiosity", "Niv-Mizzet, the Firemind"], "rank": 19}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1500, "pair": ["Niv-Mizzet, Parun", "Niv-Mizzet, Visionary"], "rank": 26}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, Visionary", "n_eligible": 1500, "pair": ["Niv-Mizzet, Parun", "Niv-Mizzet, Visionary"], "rank": 158}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1500, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 26}
+{"deck_id": 10039167, "hit": 0, "masked": "Ophidian Eye", "n_eligible": 1500, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 657}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1500, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 26}
+{"deck_id": 10039167, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1500, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 483}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, Visionary", "n_eligible": 1500, "pair": ["Niv-Mizzet, Visionary", "Niv-Mizzet, the Firemind"], "rank": 158}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1500, "pair": ["Niv-Mizzet, Visionary", "Niv-Mizzet, the Firemind"], "rank": 19}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1500, "pair": ["Niv-Mizzet, the Firemind", "Ophidian Eye"], "rank": 19}
+{"deck_id": 10039167, "hit": 0, "masked": "Ophidian Eye", "n_eligible": 1500, "pair": ["Niv-Mizzet, the Firemind", "Ophidian Eye"], "rank": 657}
+{"deck_id": 10039167, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1500, "pair": ["Niv-Mizzet, the Firemind", "Tandem Lookout"], "rank": 19}
+{"deck_id": 10039167, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1500, "pair": ["Niv-Mizzet, the Firemind", "Tandem Lookout"], "rank": 483}
+{"deck_id": 11130307, "hit": 0, "masked": "Glint-Horn Buccaneer", "n_eligible": 1508, "pair": ["Glint-Horn Buccaneer", "Malcolm, Keen-Eyed Navigator"], "rank": 230}
+{"deck_id": 11130307, "hit": 0, "masked": "Malcolm, Keen-Eyed Navigator", "n_eligible": 1508, "pair": ["Glint-Horn Buccaneer", "Malcolm, Keen-Eyed Navigator"], "rank": 470}
+{"deck_id": 11351968, "hit": 0, "masked": "Aurelia, the Warleader", "n_eligible": 1996, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 67}
+{"deck_id": 11351968, "hit": 0, "masked": "Helm of the Host", "n_eligible": 1996, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 599}
+{"deck_id": 11880871, "hit": 0, "masked": "Hellkite Charger", "n_eligible": 3285, "pair": ["Hellkite Charger", "Old Gnawbone"], "rank": 31}
+{"deck_id": 11880871, "hit": 0, "masked": "Old Gnawbone", "n_eligible": 3285, "pair": ["Hellkite Charger", "Old Gnawbone"], "rank": 411}
+{"deck_id": 11971657, "hit": 0, "masked": "Ad Nauseam", "n_eligible": 1940, "pair": ["Ad Nauseam", "Teferi's Protection"], "rank": 1076}
+{"deck_id": 11971657, "hit": 0, "masked": "Teferi's Protection", "n_eligible": 1940, "pair": ["Ad Nauseam", "Teferi's Protection"], "rank": 1218}
+{"deck_id": 11971657, "hit": 0, "masked": "Sedgemoor Witch", "n_eligible": 1940, "pair": ["Chain of Smog", "Sedgemoor Witch"], "rank": 972}
+{"deck_id": 11971657, "hit": 0, "masked": "Storm-Kiln Artist", "n_eligible": 1940, "pair": ["Chain of Smog", "Storm-Kiln Artist"], "rank": 955}
+{"deck_id": 11971657, "hit": 0, "masked": "Fury Storm", "n_eligible": 1940, "pair": ["Fury Storm", "Sedgemoor Witch"], "rank": 1655}
+{"deck_id": 11971657, "hit": 0, "masked": "Sedgemoor Witch", "n_eligible": 1940, "pair": ["Fury Storm", "Sedgemoor Witch"], "rank": 972}
+{"deck_id": 11971657, "hit": 0, "masked": "Fury Storm", "n_eligible": 1940, "pair": ["Fury Storm", "Storm-Kiln Artist"], "rank": 1655}
+{"deck_id": 11971657, "hit": 0, "masked": "Storm-Kiln Artist", "n_eligible": 1940, "pair": ["Fury Storm", "Storm-Kiln Artist"], "rank": 955}
+{"deck_id": 11971657, "hit": 0, "masked": "Storm-Kiln Artist", "n_eligible": 1940, "pair": ["Haze of Rage", "Storm-Kiln Artist"], "rank": 955}
+{"deck_id": 12032828, "hit": 0, "masked": "Heliod, Sun-Crowned", "n_eligible": 1083, "pair": ["Heliod, Sun-Crowned", "Walking Ballista"], "rank": 176}
+{"deck_id": 12032828, "hit": 0, "masked": "Walking Ballista", "n_eligible": 1083, "pair": ["Heliod, Sun-Crowned", "Walking Ballista"], "rank": 868}
+{"deck_id": 12496074, "hit": 0, "masked": "Basalt Monolith", "n_eligible": 2125, "pair": ["Basalt Monolith", "Mesmeric Orb"], "rank": 1049}
+{"deck_id": 12496074, "hit": 0, "masked": "Mesmeric Orb", "n_eligible": 2125, "pair": ["Basalt Monolith", "Mesmeric Orb"], "rank": 219}
+{"deck_id": 12496074, "hit": 0, "masked": "Dakmor Salvage", "n_eligible": 2125, "pair": ["Dakmor Salvage", "The Gitrog Monster"], "rank": 62}
+{"deck_id": 12496074, "hit": 1, "masked": "The Gitrog Monster", "n_eligible": 2125, "pair": ["Dakmor Salvage", "The Gitrog Monster"], "rank": 2}
+{"deck_id": 12496074, "hit": 0, "masked": "Gravecrawler", "n_eligible": 2125, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 474}
+{"deck_id": 12496074, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 2125, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 349}
+{"deck_id": 12855739, "hit": 0, "masked": "Ashnod's Altar", "n_eligible": 1059, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 121}
+{"deck_id": 12855739, "hit": 0, "masked": "Nim Deathmantle", "n_eligible": 1059, "pair": ["Ashnod's Altar", "Nim Deathmantle"], "rank": 68}
+{"deck_id": 12855739, "hit": 0, "masked": "Gravecrawler", "n_eligible": 1059, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 172}
+{"deck_id": 12855739, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1059, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 44}
+{"deck_id": 13040552, "hit": 1, "masked": "Aurelia, the Warleader", "n_eligible": 1491, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 5}
+{"deck_id": 13040552, "hit": 0, "masked": "Helm of the Host", "n_eligible": 1491, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 161}
+{"deck_id": 13082856, "hit": 0, "masked": "Aetherflux Reservoir", "n_eligible": 1995, "pair": ["Aetherflux Reservoir", "Cyberdrive Awakener"], "rank": 217}
+{"deck_id": 13082856, "hit": 0, "masked": "Cyberdrive Awakener", "n_eligible": 1995, "pair": ["Aetherflux Reservoir", "Cyberdrive Awakener"], "rank": 14}
+{"deck_id": 13127962, "hit": 0, "masked": "Sedgemoor Witch", "n_eligible": 1600, "pair": ["Chain of Smog", "Sedgemoor Witch"], "rank": 89}
+{"deck_id": 13127962, "hit": 0, "masked": "Jarad, Golgari Lich Lord", "n_eligible": 1600, "pair": ["Jarad, Golgari Lich Lord", "Jumbo Cactuar"], "rank": 78}
+{"deck_id": 13127962, "hit": 0, "masked": "Mikaeus, the Unhallowed", "n_eligible": 1600, "pair": ["Mikaeus, the Unhallowed", "Triskelion"], "rank": 750}
+{"deck_id": 13328549, "hit": 1, "masked": "Aggravated Assault", "n_eligible": 739, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 9}
+{"deck_id": 13328549, "hit": 0, "masked": "Sword of Feast and Famine", "n_eligible": 739, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 236}
+{"deck_id": 13328549, "hit": 1, "masked": "Aggravated Assault", "n_eligible": 739, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 9}
+{"deck_id": 13328549, "hit": 0, "masked": "The Reaver Cleaver", "n_eligible": 739, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 23}
+{"deck_id": 13714051, "hit": 0, "masked": "Orcish Bowmasters", "n_eligible": 1092, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 768}
+{"deck_id": 13714051, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1092, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 281}
+{"deck_id": 13714051, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1092, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 281}
+{"deck_id": 13714051, "hit": 0, "masked": "Sheoldred, the Apocalypse", "n_eligible": 1092, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 163}
+{"deck_id": 14169111, "hit": 0, "masked": "Gravecrawler", "n_eligible": 1069, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 229}
+{"deck_id": 14169111, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1069, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 42}
+{"deck_id": 14397447, "hit": 0, "masked": "Dakmor Salvage", "n_eligible": 2087, "pair": ["Dakmor Salvage", "The Gitrog Monster"], "rank": 266}
+{"deck_id": 14397447, "hit": 0, "masked": "The Gitrog Monster", "n_eligible": 2087, "pair": ["Dakmor Salvage", "The Gitrog Monster"], "rank": 23}
+{"deck_id": 14418782, "hit": 1, "masked": "Caesar, Legion's Emperor", "n_eligible": 1973, "pair": ["Breath of Fury", "Caesar, Legion's Emperor"], "rank": 3}
+{"deck_id": 14418782, "hit": 0, "masked": "Loyal Apprentice", "n_eligible": 1973, "pair": ["Breath of Fury", "Loyal Apprentice"], "rank": 661}
+{"deck_id": 14418782, "hit": 0, "masked": "Siege-Gang Lieutenant", "n_eligible": 1973, "pair": ["Breath of Fury", "Siege-Gang Lieutenant"], "rank": 94}
+{"deck_id": 14548063, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1070, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 98}
+{"deck_id": 14548063, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1070, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 177}
+{"deck_id": 14950390, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 2132, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 1555}
+{"deck_id": 14950390, "hit": 0, "masked": "Mindcrank", "n_eligible": 2132, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 809}
+{"deck_id": 16186430, "hit": 0, "masked": "Ashaya, Soul of the Wild", "n_eligible": 1583, "pair": ["Ashaya, Soul of the Wild", "Bumi, Unleashed"], "rank": 711}
+{"deck_id": 16704890, "hit": 0, "masked": "Gravecrawler", "n_eligible": 1461, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 1077}
+{"deck_id": 16704890, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1461, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 210}
+{"deck_id": 17293957, "hit": 0, "masked": "Curiosity", "n_eligible": 1479, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 268}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1479, "pair": ["Curiosity", "Niv-Mizzet, Parun"], "rank": 21}
+{"deck_id": 17293957, "hit": 0, "masked": "Curiosity", "n_eligible": 1479, "pair": ["Curiosity", "Niv-Mizzet, the Firemind"], "rank": 268}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1479, "pair": ["Curiosity", "Niv-Mizzet, the Firemind"], "rank": 16}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1479, "pair": ["Niv-Mizzet, Parun", "Niv-Mizzet, Visionary"], "rank": 21}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, Visionary", "n_eligible": 1479, "pair": ["Niv-Mizzet, Parun", "Niv-Mizzet, Visionary"], "rank": 162}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1479, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 21}
+{"deck_id": 17293957, "hit": 0, "masked": "Ophidian Eye", "n_eligible": 1479, "pair": ["Niv-Mizzet, Parun", "Ophidian Eye"], "rank": 646}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 1479, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 21}
+{"deck_id": 17293957, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1479, "pair": ["Niv-Mizzet, Parun", "Tandem Lookout"], "rank": 473}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, Visionary", "n_eligible": 1479, "pair": ["Niv-Mizzet, Visionary", "Niv-Mizzet, the Firemind"], "rank": 162}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1479, "pair": ["Niv-Mizzet, Visionary", "Niv-Mizzet, the Firemind"], "rank": 16}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1479, "pair": ["Niv-Mizzet, the Firemind", "Ophidian Eye"], "rank": 16}
+{"deck_id": 17293957, "hit": 0, "masked": "Ophidian Eye", "n_eligible": 1479, "pair": ["Niv-Mizzet, the Firemind", "Ophidian Eye"], "rank": 646}
+{"deck_id": 17293957, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 1479, "pair": ["Niv-Mizzet, the Firemind", "Tandem Lookout"], "rank": 16}
+{"deck_id": 17293957, "hit": 0, "masked": "Tandem Lookout", "n_eligible": 1479, "pair": ["Niv-Mizzet, the Firemind", "Tandem Lookout"], "rank": 473}
+{"deck_id": 17868841, "hit": 0, "masked": "Boros Charm", "n_eligible": 2011, "pair": ["Boros Charm", "Boros Reckoner"], "rank": 373}
+{"deck_id": 17888732, "hit": 0, "masked": "Ashaya, Soul of the Wild", "n_eligible": 737, "pair": ["Ashaya, Soul of the Wild", "Bumi, Unleashed"], "rank": 512}
+{"deck_id": 17903032, "hit": 0, "masked": "Chandra's Incinerator", "n_eligible": 1493, "pair": ["Chandra's Incinerator", "Repercussion"], "rank": 1064}
+{"deck_id": 18055882, "hit": 0, "masked": "Ashnod's Altar", "n_eligible": 2065, "pair": ["Ashnod's Altar", "Together Forever"], "rank": 1474}
+{"deck_id": 18055882, "hit": 0, "masked": "Together Forever", "n_eligible": 2065, "pair": ["Ashnod's Altar", "Together Forever"], "rank": 552}
+{"deck_id": 18055882, "hit": 0, "masked": "Krark-Clan Ironworks", "n_eligible": 2065, "pair": ["Krark-Clan Ironworks", "Together Forever"], "rank": 608}
+{"deck_id": 18055882, "hit": 0, "masked": "Together Forever", "n_eligible": 2065, "pair": ["Krark-Clan Ironworks", "Together Forever"], "rank": 552}
+{"deck_id": 18141069, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 1458, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 91}
+{"deck_id": 18141069, "hit": 0, "masked": "Sword of Feast and Famine", "n_eligible": 1458, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 566}
+{"deck_id": 18141069, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 1458, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 91}
+{"deck_id": 18141069, "hit": 0, "masked": "The Reaver Cleaver", "n_eligible": 1458, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 147}
+{"deck_id": 18141069, "hit": 1, "masked": "Aurelia, the Warleader", "n_eligible": 1458, "pair": ["Aurelia, the Warleader", "Sword of Hearth and Home"], "rank": 5}
+{"deck_id": 18141069, "hit": 0, "masked": "Sword of Hearth and Home", "n_eligible": 1458, "pair": ["Aurelia, the Warleader", "Sword of Hearth and Home"], "rank": 167}
+{"deck_id": 18289807, "hit": 1, "masked": "Aurelia, the Warleader", "n_eligible": 1500, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 4}
+{"deck_id": 18289807, "hit": 0, "masked": "Helm of the Host", "n_eligible": 1500, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 142}
+{"deck_id": 18853400, "hit": 1, "masked": "Bloodthirsty Conqueror", "n_eligible": 1526, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 10}
+{"deck_id": 18853400, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 1526, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 173}
+{"deck_id": 18853400, "hit": 1, "masked": "Bloodthirsty Conqueror", "n_eligible": 1526, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 10}
+{"deck_id": 18853400, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1526, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 20}
+{"deck_id": 18853400, "hit": 1, "masked": "Bloodthirsty Conqueror", "n_eligible": 1526, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 10}
+{"deck_id": 18853400, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1526, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 56}
+{"deck_id": 18853400, "hit": 1, "masked": "Bloodthirsty Conqueror", "n_eligible": 1526, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 10}
+{"deck_id": 18853400, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1526, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 14}
+{"deck_id": 18853400, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 1526, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 173}
+{"deck_id": 18853400, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1526, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 151}
+{"deck_id": 18853400, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1526, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 151}
+{"deck_id": 18853400, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 1526, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 20}
+{"deck_id": 18853400, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1526, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 151}
+{"deck_id": 18853400, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1526, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 56}
+{"deck_id": 18853400, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1526, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 151}
+{"deck_id": 18853400, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1526, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 14}
+{"deck_id": 19471173, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 745, "pair": ["Aggravated Assault", "Ancient Copper Dragon"], "rank": 41}
+{"deck_id": 19471173, "hit": 0, "masked": "Ancient Copper Dragon", "n_eligible": 745, "pair": ["Aggravated Assault", "Ancient Copper Dragon"], "rank": 15}
+{"deck_id": 19471173, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 745, "pair": ["Aggravated Assault", "Old Gnawbone"], "rank": 41}
+{"deck_id": 19471173, "hit": 0, "masked": "Old Gnawbone", "n_eligible": 745, "pair": ["Aggravated Assault", "Old Gnawbone"], "rank": 131}
+{"deck_id": 19471173, "hit": 1, "masked": "Astral Dragon", "n_eligible": 745, "pair": ["Astral Dragon", "Cursed Mirror"], "rank": 2}
+{"deck_id": 19471173, "hit": 0, "masked": "Cursed Mirror", "n_eligible": 745, "pair": ["Astral Dragon", "Cursed Mirror"], "rank": 25}
+{"deck_id": 19471173, "hit": 1, "masked": "Hellkite Charger", "n_eligible": 745, "pair": ["Hellkite Charger", "Old Gnawbone"], "rank": 2}
+{"deck_id": 19471173, "hit": 0, "masked": "Old Gnawbone", "n_eligible": 745, "pair": ["Hellkite Charger", "Old Gnawbone"], "rank": 131}
+{"deck_id": 19719716, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 1555, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 782}
+{"deck_id": 19719716, "hit": 0, "masked": "Mindcrank", "n_eligible": 1555, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 123}
+{"deck_id": 19825891, "hit": 0, "masked": "Helm of the Host", "n_eligible": 1189, "pair": ["Helm of the Host", "Scourge of the Throne"], "rank": 233}
+{"deck_id": 19825891, "hit": 0, "masked": "Scourge of the Throne", "n_eligible": 1189, "pair": ["Helm of the Host", "Scourge of the Throne"], "rank": 32}
+{"deck_id": 19843674, "hit": 0, "masked": "Jarad, Golgari Lich Lord", "n_eligible": 2085, "pair": ["Jarad, Golgari Lich Lord", "Jumbo Cactuar"], "rank": 80}
+{"deck_id": 20499108, "hit": 1, "masked": "Aurelia, the Warleader", "n_eligible": 747, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 6}
+{"deck_id": 20499108, "hit": 0, "masked": "Helm of the Host", "n_eligible": 747, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 53}
+{"deck_id": 20849254, "hit": 0, "masked": "Basking Broodscale", "n_eligible": 1181, "pair": ["Basking Broodscale", "Rosie Cotton of South Lane"], "rank": 354}
+{"deck_id": 20849254, "hit": 0, "masked": "Rosie Cotton of South Lane", "n_eligible": 1181, "pair": ["Basking Broodscale", "Rosie Cotton of South Lane"], "rank": 56}
+{"deck_id": 21226777, "hit": 0, "masked": "Alhammarret's Archive", "n_eligible": 1105, "pair": ["Alhammarret's Archive", "Peer into the Abyss"], "rank": 357}
+{"deck_id": 21226777, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1105, "pair": ["Alhammarret's Archive", "Peer into the Abyss"], "rank": 69}
+{"deck_id": 21226777, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1105, "pair": ["Ob Nixilis, the Hate-Twisted", "Peer into the Abyss"], "rank": 69}
+{"deck_id": 21226777, "hit": 0, "masked": "Orcish Bowmasters", "n_eligible": 1105, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 522}
+{"deck_id": 21226777, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1105, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 69}
+{"deck_id": 21226777, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1105, "pair": ["Peer into the Abyss", "Psychosis Crawler"], "rank": 69}
+{"deck_id": 21226777, "hit": 0, "masked": "Psychosis Crawler", "n_eligible": 1105, "pair": ["Peer into the Abyss", "Psychosis Crawler"], "rank": 191}
+{"deck_id": 21226777, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1105, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 69}
+{"deck_id": 21226777, "hit": 0, "masked": "Sheoldred, the Apocalypse", "n_eligible": 1105, "pair": ["Peer into the Abyss", "Sheoldred, the Apocalypse"], "rank": 78}
+{"deck_id": 21226777, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1105, "pair": ["Peer into the Abyss", "Underworld Dreams"], "rank": 69}
+{"deck_id": 21226777, "hit": 0, "masked": "Underworld Dreams", "n_eligible": 1105, "pair": ["Peer into the Abyss", "Underworld Dreams"], "rank": 637}
+{"deck_id": 21361733, "hit": 0, "masked": "Bloodletter of Aclazotz", "n_eligible": 1138, "pair": ["Bloodletter of Aclazotz", "Peer into the Abyss"], "rank": 683}
+{"deck_id": 21361733, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 1138, "pair": ["Bloodletter of Aclazotz", "Peer into the Abyss"], "rank": 160}
+{"deck_id": 21483297, "hit": 0, "masked": "Basking Broodscale", "n_eligible": 2077, "pair": ["Basking Broodscale", "Mazirek, Kraul Death Priest"], "rank": 767}
+{"deck_id": 21483297, "hit": 1, "masked": "Mazirek, Kraul Death Priest", "n_eligible": 2077, "pair": ["Basking Broodscale", "Mazirek, Kraul Death Priest"], "rank": 7}
+{"deck_id": 21483297, "hit": 1, "masked": "Chatterfang, Squirrel General", "n_eligible": 2077, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 1}
+{"deck_id": 21483297, "hit": 0, "masked": "Pitiless Plunderer", "n_eligible": 2077, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 385}
+{"deck_id": 21808203, "hit": 1, "masked": "Chatterfang, Squirrel General", "n_eligible": 1605, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 2}
+{"deck_id": 21808203, "hit": 0, "masked": "Pitiless Plunderer", "n_eligible": 1605, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 363}
+{"deck_id": 22205781, "hit": 0, "masked": "Doubling Season", "n_eligible": 753, "pair": ["Doubling Season", "Springheart Nantuko"], "rank": 26}
+{"deck_id": 22205781, "hit": 0, "masked": "Springheart Nantuko", "n_eligible": 753, "pair": ["Doubling Season", "Springheart Nantuko"], "rank": 53}
+{"deck_id": 22434538, "hit": 0, "masked": "Gravecrawler", "n_eligible": 727, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 630}
+{"deck_id": 22434538, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 727, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 401}
+{"deck_id": 22469445, "hit": 1, "masked": "Gravecrawler", "n_eligible": 1547, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 2}
+{"deck_id": 22469445, "hit": 0, "masked": "Phyrexian Altar", "n_eligible": 1547, "pair": ["Gravecrawler", "Phyrexian Altar"], "rank": 454}
+{"deck_id": 22507549, "hit": 1, "masked": "Maddening Cacophony", "n_eligible": 1121, "pair": ["Bruvac the Grandiloquent", "Maddening Cacophony"], "rank": 10}
+{"deck_id": 22507549, "hit": 1, "masked": "Maddening Cacophony", "n_eligible": 1121, "pair": ["Fraying Sanity", "Maddening Cacophony"], "rank": 10}
+{"deck_id": 22543521, "hit": 0, "masked": "Underworld Breach", "n_eligible": 1106, "pair": ["Grinding Station", "Underworld Breach"], "rank": 29}
+{"deck_id": 22668369, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 736, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 11}
+{"deck_id": 22668369, "hit": 0, "masked": "Sword of Feast and Famine", "n_eligible": 736, "pair": ["Aggravated Assault", "Sword of Feast and Famine"], "rank": 234}
+{"deck_id": 22668369, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 736, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 11}
+{"deck_id": 22668369, "hit": 0, "masked": "The Reaver Cleaver", "n_eligible": 736, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 21}
+{"deck_id": 22806057, "hit": 0, "masked": "Devastating Onslaught", "n_eligible": 2070, "pair": ["Devastating Onslaught", "Exalted Sunborn"], "rank": 1322}
+{"deck_id": 22806057, "hit": 0, "masked": "Exalted Sunborn", "n_eligible": 2070, "pair": ["Devastating Onslaught", "Exalted Sunborn"], "rank": 412}
+{"deck_id": 23011265, "hit": 0, "masked": "Ad Nauseam", "n_eligible": 2009, "pair": ["Ad Nauseam", "Flare of Fortitude"], "rank": 749}
+{"deck_id": 23011265, "hit": 0, "masked": "Flare of Fortitude", "n_eligible": 2009, "pair": ["Ad Nauseam", "Flare of Fortitude"], "rank": 380}
+{"deck_id": 23059484, "hit": 0, "masked": "Maddening Cacophony", "n_eligible": 1109, "pair": ["Bruvac the Grandiloquent", "Maddening Cacophony"], "rank": 164}
+{"deck_id": 23090430, "hit": 1, "masked": "Marauding Raptor", "n_eligible": 2018, "pair": ["Marauding Raptor", "Polyraptor"], "rank": 2}
+{"deck_id": 23177611, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 1507, "pair": ["Aggravated Assault", "Ancient Copper Dragon"], "rank": 670}
+{"deck_id": 23177611, "hit": 0, "masked": "Ancient Copper Dragon", "n_eligible": 1507, "pair": ["Aggravated Assault", "Ancient Copper Dragon"], "rank": 61}
+{"deck_id": 23177611, "hit": 0, "masked": "Aggravated Assault", "n_eligible": 1507, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 670}
+{"deck_id": 23177611, "hit": 0, "masked": "The Reaver Cleaver", "n_eligible": 1507, "pair": ["Aggravated Assault", "The Reaver Cleaver"], "rank": 462}
+{"deck_id": 23177611, "hit": 0, "masked": "Hellkite Charger", "n_eligible": 1507, "pair": ["Hellkite Charger", "The Reaver Cleaver"], "rank": 166}
+{"deck_id": 23177611, "hit": 0, "masked": "The Reaver Cleaver", "n_eligible": 1507, "pair": ["Hellkite Charger", "The Reaver Cleaver"], "rank": 462}
+{"deck_id": 23240885, "hit": 0, "masked": "Animate Dead", "n_eligible": 1508, "pair": ["Animate Dead", "Worldgorger Dragon"], "rank": 517}
+{"deck_id": 23250478, "hit": 0, "masked": "Combat Celebrant", "n_eligible": 2057, "pair": ["Combat Celebrant", "Rionya, Fire Dancer"], "rank": 1192}
+{"deck_id": 23250478, "hit": 0, "masked": "Rionya, Fire Dancer", "n_eligible": 2057, "pair": ["Combat Celebrant", "Rionya, Fire Dancer"], "rank": 72}
+{"deck_id": 23257597, "hit": 0, "masked": "Delina, Wild Mage", "n_eligible": 1529, "pair": ["Delina, Wild Mage", "Port Razer"], "rank": 11}
+{"deck_id": 23257597, "hit": 0, "masked": "Port Razer", "n_eligible": 1529, "pair": ["Delina, Wild Mage", "Port Razer"], "rank": 352}
+{"deck_id": 23311351, "hit": 0, "masked": "Storm-Kiln Artist", "n_eligible": 1062, "pair": ["Haze of Rage", "Storm-Kiln Artist"], "rank": 96}
+{"deck_id": 23311351, "hit": 0, "masked": "Kiki-Jiki, Mirror Breaker", "n_eligible": 1062, "pair": ["Kiki-Jiki, Mirror Breaker", "Zealous Conscripts"], "rank": 24}
+{"deck_id": 23311351, "hit": 0, "masked": "Zealous Conscripts", "n_eligible": 1062, "pair": ["Kiki-Jiki, Mirror Breaker", "Zealous Conscripts"], "rank": 16}
+{"deck_id": 23367256, "hit": 0, "masked": "Helm of the Host", "n_eligible": 2067, "pair": ["Helm of the Host", "Scourge of the Throne"], "rank": 1012}
+{"deck_id": 23367256, "hit": 0, "masked": "Scourge of the Throne", "n_eligible": 2067, "pair": ["Helm of the Host", "Scourge of the Throne"], "rank": 239}
+{"deck_id": 23367256, "hit": 0, "masked": "Intruder Alarm", "n_eligible": 2067, "pair": ["Intruder Alarm", "Orthion, Hero of Lavabrink"], "rank": 504}
+{"deck_id": 23367256, "hit": 0, "masked": "Orthion, Hero of Lavabrink", "n_eligible": 2067, "pair": ["Intruder Alarm", "Orthion, Hero of Lavabrink"], "rank": 1201}
+{"deck_id": 23367256, "hit": 0, "masked": "Rionya, Fire Dancer", "n_eligible": 2067, "pair": ["Rionya, Fire Dancer", "Scourge of the Throne"], "rank": 152}
+{"deck_id": 23367256, "hit": 0, "masked": "Scourge of the Throne", "n_eligible": 2067, "pair": ["Rionya, Fire Dancer", "Scourge of the Throne"], "rank": 239}
+{"deck_id": 23387769, "hit": 0, "masked": "Nuka-Cola Vending Machine", "n_eligible": 751, "pair": ["Nuka-Cola Vending Machine", "Peregrin Took"], "rank": 79}
+{"deck_id": 23387769, "hit": 1, "masked": "Peregrin Took", "n_eligible": 751, "pair": ["Nuka-Cola Vending Machine", "Peregrin Took"], "rank": 1}
+{"deck_id": 23433294, "hit": 0, "masked": "Sensei's Divining Top", "n_eligible": 2097, "pair": ["Fortune Teller's Talent", "Sensei's Divining Top"], "rank": 1369}
+{"deck_id": 23433294, "hit": 0, "masked": "Niv-Mizzet, Parun", "n_eligible": 2097, "pair": ["Niv-Mizzet, Parun", "Niv-Mizzet, Visionary"], "rank": 371}
+{"deck_id": 23433294, "hit": 0, "masked": "Niv-Mizzet, Visionary", "n_eligible": 2097, "pair": ["Niv-Mizzet, Parun", "Niv-Mizzet, Visionary"], "rank": 66}
+{"deck_id": 23433294, "hit": 0, "masked": "Niv-Mizzet, Visionary", "n_eligible": 2097, "pair": ["Niv-Mizzet, Visionary", "Niv-Mizzet, the Firemind"], "rank": 66}
+{"deck_id": 23433294, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 2097, "pair": ["Niv-Mizzet, Visionary", "Niv-Mizzet, the Firemind"], "rank": 510}
+{"deck_id": 23446221, "hit": 1, "masked": "Aurelia, the Warleader", "n_eligible": 727, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 1}
+{"deck_id": 23446221, "hit": 0, "masked": "Helm of the Host", "n_eligible": 727, "pair": ["Aurelia, the Warleader", "Helm of the Host"], "rank": 14}
+{"deck_id": 23448132, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 1487, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 117}
+{"deck_id": 23448132, "hit": 0, "masked": "Mindcrank", "n_eligible": 1487, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 450}
+{"deck_id": 23448132, "hit": 0, "masked": "Bloodletter of Aclazotz", "n_eligible": 1487, "pair": ["Bloodletter of Aclazotz", "Unstoppable Slasher"], "rank": 28}
+{"deck_id": 23448132, "hit": 0, "masked": "Unstoppable Slasher", "n_eligible": 1487, "pair": ["Bloodletter of Aclazotz", "Unstoppable Slasher"], "rank": 304}
+{"deck_id": 23448132, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1487, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 239}
+{"deck_id": 23448132, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 1487, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 949}
+{"deck_id": 23448132, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1487, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 239}
+{"deck_id": 23448132, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1487, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 855}
+{"deck_id": 23448132, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 1487, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 949}
+{"deck_id": 23448132, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1487, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 131}
+{"deck_id": 23448132, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1487, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 131}
+{"deck_id": 23448132, "hit": 0, "masked": "Sanguine Bond", "n_eligible": 1487, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 855}
+{"deck_id": 23448132, "hit": 0, "masked": "Unstoppable Slasher", "n_eligible": 1487, "pair": ["Unstoppable Slasher", "Wound Reflection"], "rank": 304}
+{"deck_id": 23448132, "hit": 0, "masked": "Wound Reflection", "n_eligible": 1487, "pair": ["Unstoppable Slasher", "Wound Reflection"], "rank": 37}
+{"deck_id": 23453441, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 75}
+{"deck_id": 23453441, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 17}
+{"deck_id": 23453441, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 75}
+{"deck_id": 23453441, "hit": 1, "masked": "Marauding Blight-Priest", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 3}
+{"deck_id": 23453441, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 75}
+{"deck_id": 23453441, "hit": 1, "masked": "Sanguine Bond", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 3}
+{"deck_id": 23453441, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Starscape Cleric"], "rank": 75}
+{"deck_id": 23453441, "hit": 1, "masked": "Starscape Cleric", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Starscape Cleric"], "rank": 3}
+{"deck_id": 23453441, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 75}
+{"deck_id": 23453441, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1119, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 28}
+{"deck_id": 23453441, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 1119, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 17}
+{"deck_id": 23453441, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1119, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 44}
+{"deck_id": 23453441, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1119, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 44}
+{"deck_id": 23453441, "hit": 1, "masked": "Marauding Blight-Priest", "n_eligible": 1119, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 3}
+{"deck_id": 23453441, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1119, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 44}
+{"deck_id": 23453441, "hit": 1, "masked": "Sanguine Bond", "n_eligible": 1119, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 3}
+{"deck_id": 23453441, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1119, "pair": ["Exquisite Blood", "Starscape Cleric"], "rank": 44}
+{"deck_id": 23453441, "hit": 1, "masked": "Starscape Cleric", "n_eligible": 1119, "pair": ["Exquisite Blood", "Starscape Cleric"], "rank": 3}
+{"deck_id": 23453441, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 1119, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 44}
+{"deck_id": 23453441, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 1119, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 28}
+{"deck_id": 23455981, "hit": 0, "masked": "Anger", "n_eligible": 1488, "pair": ["Anger", "Breath of Fury"], "rank": 170}
+{"deck_id": 23455981, "hit": 0, "masked": "Purphoros, Bronze-Blooded", "n_eligible": 1488, "pair": ["Breath of Fury", "Purphoros, Bronze-Blooded"], "rank": 838}
+{"deck_id": 23458572, "hit": 0, "masked": "All Will Be One", "n_eligible": 1519, "pair": ["All Will Be One", "Ob Nixilis, Captive Kingpin"], "rank": 861}
+{"deck_id": 23460558, "hit": 0, "masked": "Goblin Bombardment", "n_eligible": 2083, "pair": ["Goblin Bombardment", "Polyraptor"], "rank": 1004}
+{"deck_id": 23460558, "hit": 0, "masked": "Terror of the Peaks", "n_eligible": 2083, "pair": ["Polyraptor", "Terror of the Peaks"], "rank": 161}
+{"deck_id": 23460558, "hit": 0, "masked": "Warstorm Surge", "n_eligible": 2083, "pair": ["Polyraptor", "Warstorm Surge"], "rank": 99}
+{"deck_id": 23465744, "hit": 1, "masked": "Maddening Cacophony", "n_eligible": 1559, "pair": ["Bruvac the Grandiloquent", "Maddening Cacophony"], "rank": 2}
+{"deck_id": 23465744, "hit": 0, "masked": "Syr Konrad, the Grim", "n_eligible": 1559, "pair": ["Syr Konrad, the Grim", "The Mindskinner"], "rank": 561}
+{"deck_id": 23472222, "hit": 0, "masked": "Basalt Monolith", "n_eligible": 707, "pair": ["Basalt Monolith", "Mesmeric Orb"], "rank": 83}
+{"deck_id": 23472222, "hit": 0, "masked": "Mesmeric Orb", "n_eligible": 707, "pair": ["Basalt Monolith", "Mesmeric Orb"], "rank": 302}
+{"deck_id": 23475091, "hit": 0, "masked": "Dakmor Salvage", "n_eligible": 1609, "pair": ["Dakmor Salvage", "The Gitrog Monster"], "rank": 156}
+{"deck_id": 23475091, "hit": 1, "masked": "The Gitrog Monster", "n_eligible": 1609, "pair": ["Dakmor Salvage", "The Gitrog Monster"], "rank": 4}
+{"deck_id": 23475559, "hit": 0, "masked": "Niv-Mizzet, Visionary", "n_eligible": 2027, "pair": ["Niv-Mizzet, Visionary", "Niv-Mizzet, the Firemind"], "rank": 245}
+{"deck_id": 23475559, "hit": 0, "masked": "Niv-Mizzet, the Firemind", "n_eligible": 2027, "pair": ["Niv-Mizzet, Visionary", "Niv-Mizzet, the Firemind"], "rank": 107}
+{"deck_id": 23476004, "hit": 0, "masked": "Heartless Hidetsugu", "n_eligible": 1097, "pair": ["Fiendish Duo", "Heartless Hidetsugu"], "rank": 320}
+{"deck_id": 23476126, "hit": 0, "masked": "Fathom Mage", "n_eligible": 2079, "pair": ["Fathom Mage", "Wizard Class"], "rank": 48}
+{"deck_id": 23476126, "hit": 0, "masked": "Wizard Class", "n_eligible": 2079, "pair": ["Fathom Mage", "Wizard Class"], "rank": 63}
+{"deck_id": 23476228, "hit": 0, "masked": "Thornbite Staff", "n_eligible": 2061, "pair": ["Marrow-Gnawer", "Thornbite Staff"], "rank": 1088}
+{"deck_id": 23476339, "hit": 0, "masked": "Orcish Bowmasters", "n_eligible": 2657, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 2285}
+{"deck_id": 23476339, "hit": 0, "masked": "Peer into the Abyss", "n_eligible": 2657, "pair": ["Orcish Bowmasters", "Peer into the Abyss"], "rank": 1940}
+{"deck_id": 23476918, "hit": 0, "masked": "Blasphemous Act", "n_eligible": 1068, "pair": ["Blasphemous Act", "Repercussion"], "rank": 177}
+{"deck_id": 23477299, "hit": 0, "masked": "Basking Broodscale", "n_eligible": 2076, "pair": ["Basking Broodscale", "Rosie Cotton of South Lane"], "rank": 1187}
+{"deck_id": 23477299, "hit": 0, "masked": "Rosie Cotton of South Lane", "n_eligible": 2076, "pair": ["Basking Broodscale", "Rosie Cotton of South Lane"], "rank": 44}
+{"deck_id": 23477299, "hit": 0, "masked": "Rosie Cotton of South Lane", "n_eligible": 2076, "pair": ["Rosie Cotton of South Lane", "Scurry Oak"], "rank": 44}
+{"deck_id": 23477576, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 2026, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 1485}
+{"deck_id": 23477576, "hit": 0, "masked": "Mindcrank", "n_eligible": 2026, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 1076}
+{"deck_id": 23477576, "hit": 0, "masked": "Heliod, Sun-Crowned", "n_eligible": 2026, "pair": ["Heliod, Sun-Crowned", "Walking Ballista"], "rank": 739}
+{"deck_id": 23477576, "hit": 0, "masked": "Walking Ballista", "n_eligible": 2026, "pair": ["Heliod, Sun-Crowned", "Walking Ballista"], "rank": 1917}
+{"deck_id": 23477673, "hit": 0, "masked": "Primal Vigor", "n_eligible": 2139, "pair": ["Primal Vigor", "Springheart Nantuko"], "rank": 296}
+{"deck_id": 23477673, "hit": 0, "masked": "Springheart Nantuko", "n_eligible": 2139, "pair": ["Primal Vigor", "Springheart Nantuko"], "rank": 148}
+{"deck_id": 23478135, "hit": 0, "masked": "Aetherflux Reservoir", "n_eligible": 2071, "pair": ["Aetherflux Reservoir", "Bloodthirsty Conqueror"], "rank": 782}
+{"deck_id": 23478135, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 2071, "pair": ["Aetherflux Reservoir", "Bloodthirsty Conqueror"], "rank": 95}
+{"deck_id": 23478135, "hit": 0, "masked": "Aetherflux Reservoir", "n_eligible": 2071, "pair": ["Aetherflux Reservoir", "Exquisite Blood"], "rank": 782}
+{"deck_id": 23478135, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 2071, "pair": ["Aetherflux Reservoir", "Exquisite Blood"], "rank": 215}
+{"deck_id": 23478135, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 95}
+{"deck_id": 23478135, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Enduring Tenacity"], "rank": 44}
+{"deck_id": 23478135, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 95}
+{"deck_id": 23478135, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Marauding Blight-Priest"], "rank": 17}
+{"deck_id": 23478135, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 95}
+{"deck_id": 23478135, "hit": 1, "masked": "Sanguine Bond", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Sanguine Bond"], "rank": 4}
+{"deck_id": 23478135, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Starscape Cleric"], "rank": 95}
+{"deck_id": 23478135, "hit": 1, "masked": "Starscape Cleric", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Starscape Cleric"], "rank": 2}
+{"deck_id": 23478135, "hit": 0, "masked": "Bloodthirsty Conqueror", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 95}
+{"deck_id": 23478135, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 2071, "pair": ["Bloodthirsty Conqueror", "Vito, Thorn of the Dusk Rose"], "rank": 53}
+{"deck_id": 23478135, "hit": 0, "masked": "Enduring Tenacity", "n_eligible": 2071, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 44}
+{"deck_id": 23478135, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 2071, "pair": ["Enduring Tenacity", "Exquisite Blood"], "rank": 215}
+{"deck_id": 23478135, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 2071, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 215}
+{"deck_id": 23478135, "hit": 0, "masked": "Marauding Blight-Priest", "n_eligible": 2071, "pair": ["Exquisite Blood", "Marauding Blight-Priest"], "rank": 17}
+{"deck_id": 23478135, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 2071, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 215}
+{"deck_id": 23478135, "hit": 1, "masked": "Sanguine Bond", "n_eligible": 2071, "pair": ["Exquisite Blood", "Sanguine Bond"], "rank": 4}
+{"deck_id": 23478135, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 2071, "pair": ["Exquisite Blood", "Starscape Cleric"], "rank": 215}
+{"deck_id": 23478135, "hit": 1, "masked": "Starscape Cleric", "n_eligible": 2071, "pair": ["Exquisite Blood", "Starscape Cleric"], "rank": 2}
+{"deck_id": 23478135, "hit": 0, "masked": "Exquisite Blood", "n_eligible": 2071, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 215}
+{"deck_id": 23478135, "hit": 0, "masked": "Vito, Thorn of the Dusk Rose", "n_eligible": 2071, "pair": ["Exquisite Blood", "Vito, Thorn of the Dusk Rose"], "rank": 53}
+{"deck_id": 23478342, "hit": 0, "masked": "Doubling Season", "n_eligible": 2114, "pair": ["Doubling Season", "Springheart Nantuko"], "rank": 310}
+{"deck_id": 23478342, "hit": 0, "masked": "Springheart Nantuko", "n_eligible": 2114, "pair": ["Doubling Season", "Springheart Nantuko"], "rank": 202}
+{"deck_id": 23478967, "hit": 0, "masked": "Chatterfang, Squirrel General", "n_eligible": 2145, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 14}
+{"deck_id": 23478967, "hit": 0, "masked": "Pitiless Plunderer", "n_eligible": 2145, "pair": ["Chatterfang, Squirrel General", "Pitiless Plunderer"], "rank": 192}
+{"deck_id": 23479170, "hit": 0, "masked": "Bloodchief Ascension", "n_eligible": 1525, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 1044}
+{"deck_id": 23479170, "hit": 0, "masked": "Mindcrank", "n_eligible": 1525, "pair": ["Bloodchief Ascension", "Mindcrank"], "rank": 343}

@@ -231,7 +231,8 @@ def verify_all():
                    ('gate6_eligibility_v1.json', 'pairs'),
                    # Level 2 Part A. Its payload is claim rows rather than
                    # pairs, which is why the key travels with the name here.
-                   ('level2_partA_verification_v1.json', 'claims')):
+                   ('level2_partA_verification_v1.json', 'claims'),
+                   ('level2_icc_pair_v1.json', 'claims')):
         try:
             load_derived(n, key)
             rows.append((n, 'content', 'OK'))

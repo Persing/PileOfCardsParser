@@ -1,0 +1,129 @@
+{
+  "readouts": {
+    "rankable/primary": {
+      "icc_pair": 0.19740633510207162,
+      "mbar": 2.3823529411764706,
+      "m0": 2.3667123914037496,
+      "clusters": 136,
+      "items": 324,
+      "deff_pair": 1.2728852279352165,
+      "n_eff": 254.539838226868,
+      "recall_descriptive_not_p0": 0.12654320987654322,
+      "excluded": 22
+    },
+    "rankable/icc_upper": {
+      "icc_pair": 0.2366271323624466,
+      "mbar": 2.3823529411764706,
+      "m0": 2.3667123914037496,
+      "clusters": 136,
+      "items": 324,
+      "deff_pair": 1.327102212383382,
+      "n_eff": 244.14095385925012,
+      "recall_descriptive_not_p0": 0.16358024691358025,
+      "excluded": 22
+    },
+    "rankable/icc_lower": {
+      "icc_pair": 0.18831298387442855,
+      "mbar": 2.3823529411764706,
+      "m0": 2.3667123914037496,
+      "clusters": 136,
+      "items": 324,
+      "deff_pair": 1.2603150071205336,
+      "n_eff": 257.07858604353936,
+      "recall_descriptive_not_p0": 0.12345679012345678,
+      "excluded": 22
+    },
+    "strict/primary": {
+      "icc_pair": 0.1960328156045786,
+      "mbar": 2.408333333333333,
+      "m0": 2.388880811840307,
+      "clusters": 120,
+      "items": 289,
+      "deff_pair": 1.276079548643115,
+      "n_eff": 226.4749092698025,
+      "recall_descriptive_not_p0": 0.1245674740484429,
+      "excluded": 57
+    },
+    "strict/icc_upper": {
+      "icc_pair": 0.21578742537813153,
+      "mbar": 2.795698924731183,
+      "m0": 2.770401337792642,
+      "clusters": 93,
+      "items": 260,
+      "deff_pair": 1.387489247722021,
+      "n_eff": 187.38883953649935,
+      "recall_descriptive_not_p0": 0.16923076923076924,
+      "excluded": 86
+    },
+    "strict/icc_lower": {
+      "icc_pair": 0.10341796336531224,
+      "mbar": 2.4285714285714284,
+      "m0": 2.4090669168963696,
+      "clusters": 119,
+      "items": 289,
+      "deff_pair": 1.1477399476647316,
+      "n_eff": 251.79919945107662,
+      "recall_descriptive_not_p0": 0.11764705882352941,
+      "excluded": 57
+    }
+  },
+  "incidences": 346,
+  "clusters": 149,
+  "rankable_both": 260,
+  "rankable_one": 64,
+  "rankable_neither": 22,
+  "ci_fallback_incidences": 2,
+  "items_scored": 584,
+  "icc_bracket": [
+    0.10341796336531224,
+    0.2366271323624466
+  ],
+  "n_eff_bracket": [
+    187.38883953649935,
+    257.07858604353936
+  ],
+  "a2_readings_agree": false,
+  "band_being_collapsed": [
+    149,
+    346
+  ],
+  "context_regime": "A1: whole deck minus the masked member; recall here is NOT comparable to the bulk p0 = 0.0693",
+  "k": 10,
+  "n": 6,
+  "claims": [
+    [
+      "rankable/primary",
+      0.19740633510207162,
+      254.539838226868
+    ],
+    [
+      "rankable/icc_upper",
+      0.2366271323624466,
+      244.14095385925012
+    ],
+    [
+      "rankable/icc_lower",
+      0.18831298387442855,
+      257.07858604353936
+    ],
+    [
+      "strict/primary",
+      0.1960328156045786,
+      226.4749092698025
+    ],
+    [
+      "strict/icc_upper",
+      0.21578742537813153,
+      187.38883953649935
+    ],
+    [
+      "strict/icc_lower",
+      0.10341796336531224,
+      251.79919945107662
+    ]
+  ],
+  "sha256": "be8f0b0822bd84ca3033339f4b7145f58715c0d09950004012a5bec8d13dd2d9",
+  "canonicalization": "sha256 over LF-normalised UTF-8 bytes",
+  "predicate": "Level 2 Step 1: ICC_pair on the purpose-built certified-pair item set under [Q-7] and Amendment 1. Six readouts -- three masking rules x two A2 eligibility readings, neither chosen. Evaluation only, on the existing arm-2 checkpoint; no retraining. Verdict-protected: the Level-1 negative held at both ends of the 149-346 band.",
+  "population_sha256": "e05fed2f4b1cf9ef9fafcbd365fd7f52b19e24da25f1a32c913909e971f5968e"
+}
