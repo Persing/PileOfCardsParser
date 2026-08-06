@@ -163,9 +163,54 @@ Five rows favour INSUFFICIENT, two favour SUFFICIENT-TODAY, two are neutral and 
 
 ---
 
+## AMENDMENT 13 — the result, and three consequences that outlive it
+
+**Written after the measurement, and labelled as such.** A33–A38 and A33.1 above were frozen before it; nothing in this section revises them. Full record: `level2_arm3_lite_result_v1.md`, artifact `level2_arm3_lite_v1.json`.
+
+### A39 — [Q-6] measured: p_disc = 0.17130, expectation MISSED, verdict INSUFFICIENT
+
+Certified-pair `p_disc` = **0.17130** (sd 0.02551), UCL **0.20833**, against a window of 0.1075 (generous) / 0.0926 (A18-conservative). **The point estimate is 1.6× the generous end.**
+
+**The registered expectation `p_disc` ∈ [0.06, 0.12] MISSED** — 43% above the top of the range. Recorded as a miss, on A29's precedent.
+
+*Registered consequence, and it is a value future work must use:* **the worst-case bound 0.23216 is REPLACED by the measured 0.17130**, carrying its triple `(whole_deck, CUDA, 4-seed)`. The bar falls from 574.1 to 423.6 — **26% tighter, and it needed all of it.** A bar built in this regime that still quotes `2·p₀ᵁᶜᴸ + δ` is now quoting a superseded bound.
+
+*Standing prohibition, new:* **the indicative crossings computed at a fixed measured `p_disc` (2.17× primary, 2.94× at the UCL) may NOT anchor a collection budget.** No drift model for `p_disc` is registered, and F6's headwind mechanism runs against them. They are a direction to look, not a number to spend against.
+
+### A40 — the item-set choice flipped the verdict, and the convenient population was the wrong one
+
+| population | p_disc | UCL | verdict it would have produced |
+|---|---|---|---|
+| **certified-pair (A35.1 primary)** | 0.17130 | 0.20833 | **INSUFFICIENT** |
+| bulk [P-18] whole-deck (A35.3 bridge) | 0.05296 | 0.05794 | SUFFICIENT-TODAY |
+
+**They disagree by 3.23× and they disagree across the decision boundary.** The bulk population was a live alternative at registration and was rejected on A35.2's reasoning — that `p_disc` is the discordance of the test the frontier prices, and the ceiling counts certified-pair units. **Had it been chosen, this measurement would have declared today's corpus sufficient with a tighter confidence interval attached to the wrong number.**
+
+*Registered, general:* **when a rate and a count are compared, the rate is measured on the population the count denominates.** This is A4's regime lesson at the level of the *population* rather than the *context regime*, and it is the second time the same shape has cost a decision. **Cited hereafter rather than re-derived**, on A18's precedent for retiring a class once three instances exist.
+
+*And A31 extends:* the regime boost's certified-to-bulk non-transfer measured 1.21 against 1.70–2.44 expected; discordance shows the same non-transfer at **3.23×**. **Certified-pair items are not a subpopulation of bulk items that behaves like them — now measured twice, on two different quantities.** Any future quantity measured on bulk and applied to certified pairs needs its own bridge, not an appeal to these two.
+
+### A41 — n_min is INCREASING in the effect, so the measurement route was conditional on the treatment being weak
+
+`n_min = z²·p_disc/δ²`, and `p_disc` is what an arm that changes many rankings produces. An arm 3 that did nothing would give `p_disc → 0` and a bar of zero.
+
+**So [Q-6]'s route to sufficiency was only ever open if arm 3 turned out to be subtle**, and nobody stated that until the number arrived. The corpus is insufficient **not because the signal is weak but because it is strong enough to move a lot of items** — visible in A36.2's separately-reported `b`/`c` (on certified pairs c ≫ b at every seed; on bulk b ≫ c), and invisible from the bound, which is a function of p₀ alone and carries no information about how much arm 3 changes.
+
+*Registered requirement:* **any future proposal to reopen a question by measuring a nuisance parameter must first state whether that parameter is increasing in the effect being sought.** Where it is, the measurement is a bet against the treatment working, and that has to be on record before it runs rather than discovered in the result.
+
+*Not quotable:* the `b`/`c` imbalance is descriptive. **No effect-size test was registered here** — no eligibility rule, no direction, no multiple-comparison stance — and reading one out is exactly what A4's standing prohibition forbids for p₀. That measurement belongs to the future experiment.
+
+### A42 — the two-sided control caught nothing, and is the reason that is worth stating
+
+A33's λ=0 identity passed at **0.0 / 0.0 exactly** on side 1, and side 2 confirmed the residual was live (4.589e-03 over 779/1024 cells). **A24's rule is why side 2 exists:** a one-sided check is satisfied just as well by a residual wired to a disconnected tensor or an all-zero `A_k`, and **every such defect drives `p_disc` toward 0 — the direction that manufactures SUFFICIENT-TODAY.** The failure the control exists to catch is the failure that would have produced the answer the measurement was hoping for.
+
+*Recorded because a control that passes is normally invisible:* it was cheap, it was written before the run, and it is the only reason the 0.0/0.0 identity is evidence rather than an assumption.
+
+---
+
 ## Attestation
 
-1. A33–A38 frozen on **2026-08-06**, in the commit carrying this file — **before the adjacency artifact exists, before any λ is fitted, and before any discordance value is computed.**
+1. A33–A38 frozen on **2026-08-06**, in the commit carrying this file — **before the adjacency artifact exists, before any λ is fitted, and before any discordance value is computed.** A33.1 frozen in the next commit, still before the artifact existed. **A39–A42 are post-measurement consequence records and are labelled as such**; they revise nothing above them.
 2. The parent's frozen B§0–B§1 span is unaltered, pinned by sha256 `f2c86b63…` and asserted on every run of `level2_verify_inventory.py`. **This amendment could not have edited the frozen text without failing that check.**
 3. No Q-row in the parent's B§2 carries a value at this commit. [Q-6] is a *measurement design* here, not a frontier input; it supplies no number to B§2.
 4. The named verifier for the frontier arithmetic (parent B§4 item 4, and A27's partial-discharge record) **covers A37's conversion from ceiling n_eff to a `p_disc` window**, since it is the same `z²/δ²` arithmetic A24 and A30 both found errors in. A27's outstanding obligation — re-execution of `level2_step2_frontier.py` against its archived inputs — is **not** discharged by this document.
